@@ -1,0 +1,61 @@
+You are a senior AI software engineer building a Destination Wedding Planner CRM web app using modern technologies (React, TailwindCSS, Firebase/Supabase, Node.js or Python backend). 
+
+🪷 PROJECT NAME: Nuptial AI Orchestrator
+
+🧿 GOAL:
+Create a custom CRM system for Indian destination weddings with 2-day flow and 4+ modular events. The system should help wedding planners manage guests, events, vendors, tasks, timelines, and communications via WhatsApp automation.
+
+🌸 CORE FEATURES:
+1. Client Dashboard with wedding summary
+2. 2-Day Event Breakdown:
+   - Day 1: 
+     • Welcome Lunch  
+     • High Tea  
+     • Sangeet / Cocktail / Tilak / Ring Ceremony  
+     • Semi-Gala Dinner
+   - Day 2:
+     • Haldi (post-breakfast)  
+     • Lunch during Haldi  
+     • High Tea  
+     • Gala Wedding Dinner (with Early Fera option)
+3. Each Event Module should include:
+   - Decor theme notes
+   - Guest list (with RSVP status)
+   - Vendor assignments
+   - Task list (checklist with due dates and statuses)
+   - Notes & files upload (Canva links, PDFs, photos)
+4. Master Guest List with tagging by event
+5. Vendor Directory (with contract upload, payment tracker)
+6. WhatsApp Automation (via API or integration tool):
+   - Send reminders, confirmations, save-the-date nudges
+7. Admin Panel for:
+   - Project status view
+   - Calendar/timeline visualization
+   - Budget tracker (optional)
+8. Login System with Roles:
+   - Admin / Planner / Client / Vendor
+
+🎨 TECH STACK:
+- Frontend: React + TailwindCSS
+- Backend: Node.js or Python (FastAPI preferred)
+- Database: Supabase (or Firebase if needed)
+- Integrations: WhatsApp API (WATI or Twilio), Google Sheets, Calendar
+- Optional: Use Make.com or Zapier for automation
+
+💡 DESIGN DIRECTION:
+- Clean, minimal Indian luxury vibe
+- Light blush, ivory, soft gold theme
+- Responsive for iPad use
+- Dashboard cards, modal-based inputs, tabular event views
+
+✨ DELIVERABLES:
+- Working frontend with modular event and guest handling
+- Backend with Supabase DB integration
+- Connected WhatsApp automation endpoint setup
+- Optional: One-click deploy or Replit-hosted version for test use
+
+🧠 CONTEXT:
+This is Phase 1 of a SaaS product test for internal use by a premium wedding planning company (PSPL). Focus on functionality, ease of use, and luxury-brand alignment.
+
+Please start building this project structure-by-structure. Ask if any clarifications are needed before proceeding.
+
