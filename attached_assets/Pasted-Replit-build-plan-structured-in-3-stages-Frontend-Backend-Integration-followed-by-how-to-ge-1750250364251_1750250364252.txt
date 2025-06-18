@@ -1,0 +1,91 @@
+Replit build plan, structured in 3 stages — Frontend → Backend → Integration — followed by how to generate a working starter template you can copy-paste directly into Replit (or GitHub > Replit import):
+
+⚙️ STAGE 1: FRONTEND – React + Tailwind (Wedding CRM UI)
+
+🔧 What You’ll Build:
+Dashboard UI
+Event & Timeline tabs (Day 1 & Day 2)
+Guest List table
+Vendor List table
+Task checklist
+WhatsApp message modal
+📁 Folder Structure
+
+/src
+  /components
+    Navbar.jsx
+    Sidebar.jsx
+    EventCard.jsx
+    GuestTable.jsx
+    VendorTable.jsx
+    TaskChecklist.jsx
+    WhatsAppModal.jsx
+  /pages
+    Dashboard.jsx
+    EventDetails.jsx
+  App.jsx
+  index.js
+tailwind.config.js
+📦 Install on Replit:
+
+npx create-react-app wedding-crm
+cd wedding-crm
+npm install -D tailwindcss postcss autoprefixer
+npx tailwindcss init -p
+Update tailwind.config.js:
+
+content: ["./src/**/*.{js,jsx}"],
+theme: {
+  extend: {},
+},
+plugins: [],
+Update index.css:
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+Use Tailwind to create responsive cards, modals, and tables.
+
+⚙️ STAGE 2: BACKEND – Node.js + Supabase
+
+🔧 Features to Handle:
+Store guests, vendors, events, tasks
+APIs: CRUD for each module
+WhatsApp Message webhook endpoint (to trigger messages)
+Backend Folder Setup (can be separate repo or inside /api)
+
+/server
+  /routes
+    guests.js
+    vendors.js
+    events.js
+    tasks.js
+  index.js
+.env
+package.json
+📦 Backend Replit Setup
+
+npm init -y
+npm install express cors dotenv supabase-js
+Sample Supabase Init
+
+// server/supabaseClient.js
+const { createClient } = require('@supabase/supabase-js')
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_KEY)
+module.exports = supabase
+Sample Express Endpoint
+
+app.get('/guests', async (req, res) => {
+  const { data, error } = await supabase.from('guests').select('*');
+  res.json({ data, error });
+});
+⚙️ STAGE 3: INTEGRATION – WhatsApp + Google Sheets (Optional)
+
+🔧 Use:
+WATI or Twilio WhatsApp API
+Make.com for low-code automation
+Optional: Google Sheets Sync (for team visibility)
+🟢 WhatsApp Flow Example:
+
+When new guest is added → webhook → Send save-the-date via WATI
+When event status changes → send message to vendor/client

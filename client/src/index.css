@@ -1,0 +1,164 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(32, 50%, 98%);
+  --foreground: hsl(20, 14.3%, 4.1%);
+  --muted: hsl(35, 30%, 95%);
+  --muted-foreground: hsl(25, 5.3%, 44.7%);
+  --popover: hsl(32, 50%, 98%);
+  --popover-foreground: hsl(20, 14.3%, 4.1%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(20, 14.3%, 4.1%);
+  --border: hsl(32, 20%, 90%);
+  --input: hsl(32, 20%, 90%);
+  --primary: hsl(346, 40%, 75%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(35, 30%, 95%);
+  --secondary-foreground: hsl(24, 9.8%, 10%);
+  --accent: hsl(35, 30%, 95%);
+  --accent-foreground: hsl(24, 9.8%, 10%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --ring: hsl(20, 14.3%, 4.1%);
+  --radius: 0.5rem;
+  
+  /* Custom wedding planner colors */
+  --blush-50: hsl(35, 50%, 99%);
+  --blush-100: hsl(35, 40%, 96%);
+  --blush-200: hsl(32, 30%, 92%);
+  --blush-300: hsl(30, 25%, 85%);
+  
+  --gold-50: hsl(48, 100%, 97%);
+  --gold-100: hsl(47, 85%, 85%);
+  --gold-200: hsl(45, 80%, 75%);
+  --gold-300: hsl(43, 74%, 66%);
+  
+  --rose-100: hsl(350, 40%, 94%);
+  --rose-200: hsl(350, 35%, 85%);
+  --rose-300: hsl(346, 40%, 75%);
+}
+
+.dark {
+  --background: hsl(240, 10%, 3.9%);
+  --foreground: hsl(0, 0%, 98%);
+  --muted: hsl(240, 3.7%, 15.9%);
+  --muted-foreground: hsl(240, 5%, 64.9%);
+  --popover: hsl(240, 10%, 3.9%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --card: hsl(240, 10%, 3.9%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --border: hsl(240, 3.7%, 15.9%);
+  --input: hsl(240, 3.7%, 15.9%);
+  --primary: hsl(346, 40%, 75%);
+  --primary-foreground: hsl(211, 100%, 99%);
+  --secondary: hsl(240, 3.7%, 15.9%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --accent: hsl(240, 3.7%, 15.9%);
+  --accent-foreground: hsl(0, 0%, 98%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(240, 4.9%, 83.9%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    font-family: 'Inter', sans-serif;
+  }
+  
+  .font-serif {
+    font-family: 'Playfair Display', serif;
+  }
+}
+
+@layer utilities {
+  .bg-blush-50 {
+    background-color: var(--blush-50);
+  }
+  .bg-blush-100 {
+    background-color: var(--blush-100);
+  }
+  .bg-blush-200 {
+    background-color: var(--blush-200);
+  }
+  .bg-blush-300 {
+    background-color: var(--blush-300);
+  }
+  
+  .bg-gold-50 {
+    background-color: var(--gold-50);
+  }
+  .bg-gold-100 {
+    background-color: var(--gold-100);
+  }
+  .bg-gold-200 {
+    background-color: var(--gold-200);
+  }
+  .bg-gold-300 {
+    background-color: var(--gold-300);
+  }
+  
+  .bg-rose-100 {
+    background-color: var(--rose-100);
+  }
+  .bg-rose-200 {
+    background-color: var(--rose-200);
+  }
+  .bg-rose-300 {
+    background-color: var(--rose-300);
+  }
+  
+  .border-blush-100 {
+    border-color: var(--blush-100);
+  }
+  .border-blush-200 {
+    border-color: var(--blush-200);
+  }
+  .border-blush-300 {
+    border-color: var(--blush-300);
+  }
+  
+  .border-gold-200 {
+    border-color: var(--gold-200);
+  }
+  .border-gold-300 {
+    border-color: var(--gold-300);
+  }
+  
+  .border-rose-200 {
+    border-color: var(--rose-200);
+  }
+  .border-rose-300 {
+    border-color: var(--rose-300);
+  }
+  
+  .text-gold-300 {
+    color: var(--gold-300);
+  }
+  .text-rose-300 {
+    color: var(--rose-300);
+  }
+  
+  .hover\:bg-blush-300:hover {
+    background-color: var(--blush-300);
+  }
+  .hover\:bg-gold-200:hover {
+    background-color: var(--gold-200);
+  }
+  .hover\:bg-rose-300:hover {
+    background-color: var(--rose-300);
+  }
+  
+  .hover\:text-gold-400:hover {
+    color: hsl(41, 70%, 60%);
+  }
+  .hover\:text-rose-400:hover {
+    color: hsl(346, 45%, 70%);
+  }
+}

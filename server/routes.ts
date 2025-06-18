@@ -1,0 +1,315 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema } from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Authentication routes
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { username, password } = req.body;
+      const user = await storage.getUserByUsername(username);
+      
+      if (!user || user.password !== password) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      // In production, use proper JWT tokens
+      res.json({ user: { ...user, password: undefined } });
+    } catch (error) {
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      const user = await storage.createUser(userData);
+      res.json({ user: { ...user, password: undefined } });
+    } catch (error) {
+      res.status(400).json({ message: "Registration failed" });
+    }
+  });
+
+  // Wedding routes
+  app.get("/api/weddings", async (req, res) => {
+    try {
+      const { plannerId, clientId } = req.query;
+      let weddings;
+      
+      if (plannerId) {
+        weddings = await storage.getWeddingsByPlanner(Number(plannerId));
+      } else if (clientId) {
+        weddings = await storage.getWeddingsByClient(Number(clientId));
+      } else {
+        weddings = await storage.getWeddings();
+      }
+      
+      res.json(weddings);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch weddings" });
+    }
+  });
+
+  app.get("/api/weddings/:id", async (req, res) => {
+    try {
+      const wedding = await storage.getWedding(Number(req.params.id));
+      if (!wedding) {
+        return res.status(404).json({ message: "Wedding not found" });
+      }
+      res.json(wedding);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch wedding" });
+    }
+  });
+
+  app.post("/api/weddings", async (req, res) => {
+    try {
+      const weddingData = insertWeddingSchema.parse(req.body);
+      const wedding = await storage.createWedding(weddingData);
+      res.json(wedding);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create wedding" });
+    }
+  });
+
+  app.patch("/api/weddings/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const updateData = req.body;
+      const wedding = await storage.updateWedding(id, updateData);
+      
+      if (!wedding) {
+        return res.status(404).json({ message: "Wedding not found" });
+      }
+      
+      res.json(wedding);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update wedding" });
+    }
+  });
+
+  // Event routes
+  app.get("/api/weddings/:weddingId/events", async (req, res) => {
+    try {
+      const events = await storage.getEventsByWedding(Number(req.params.weddingId));
+      res.json(events);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch events" });
+    }
+  });
+
+  app.post("/api/weddings/:weddingId/events", async (req, res) => {
+    try {
+      const eventData = insertEventSchema.parse({
+        ...req.body,
+        weddingId: Number(req.params.weddingId)
+      });
+      const event = await storage.createEvent(eventData);
+      res.json(event);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create event" });
+    }
+  });
+
+  app.patch("/api/events/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const updateData = req.body;
+      const event = await storage.updateEvent(id, updateData);
+      
+      if (!event) {
+        return res.status(404).json({ message: "Event not found" });
+      }
+      
+      res.json(event);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update event" });
+    }
+  });
+
+  // Guest routes
+  app.get("/api/weddings/:weddingId/guests", async (req, res) => {
+    try {
+      const guests = await storage.getGuestsByWedding(Number(req.params.weddingId));
+      res.json(guests);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch guests" });
+    }
+  });
+
+  app.post("/api/weddings/:weddingId/guests", async (req, res) => {
+    try {
+      const guestData = insertGuestSchema.parse({
+        ...req.body,
+        weddingId: Number(req.params.weddingId)
+      });
+      const guest = await storage.createGuest(guestData);
+      res.json(guest);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create guest" });
+    }
+  });
+
+  app.patch("/api/guests/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const updateData = req.body;
+      const guest = await storage.updateGuest(id, updateData);
+      
+      if (!guest) {
+        return res.status(404).json({ message: "Guest not found" });
+      }
+      
+      res.json(guest);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update guest" });
+    }
+  });
+
+  app.delete("/api/guests/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const deleted = await storage.deleteGuest(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Guest not found" });
+      }
+      
+      res.json({ message: "Guest deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete guest" });
+    }
+  });
+
+  // Vendor routes
+  app.get("/api/vendors", async (req, res) => {
+    try {
+      const vendors = await storage.getVendors();
+      res.json(vendors);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch vendors" });
+    }
+  });
+
+  app.get("/api/weddings/:weddingId/vendors", async (req, res) => {
+    try {
+      const vendors = await storage.getVendorsByWedding(Number(req.params.weddingId));
+      res.json(vendors);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch wedding vendors" });
+    }
+  });
+
+  app.post("/api/vendors", async (req, res) => {
+    try {
+      const vendorData = insertVendorSchema.parse(req.body);
+      const vendor = await storage.createVendor(vendorData);
+      res.json(vendor);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create vendor" });
+    }
+  });
+
+  app.patch("/api/vendors/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const updateData = req.body;
+      const vendor = await storage.updateVendor(id, updateData);
+      
+      if (!vendor) {
+        return res.status(404).json({ message: "Vendor not found" });
+      }
+      
+      res.json(vendor);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update vendor" });
+    }
+  });
+
+  // Task routes
+  app.get("/api/weddings/:weddingId/tasks", async (req, res) => {
+    try {
+      const tasks = await storage.getTasksByWedding(Number(req.params.weddingId));
+      res.json(tasks);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch tasks" });
+    }
+  });
+
+  app.post("/api/weddings/:weddingId/tasks", async (req, res) => {
+    try {
+      const taskData = insertTaskSchema.parse({
+        ...req.body,
+        weddingId: Number(req.params.weddingId)
+      });
+      const task = await storage.createTask(taskData);
+      res.json(task);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create task" });
+    }
+  });
+
+  app.patch("/api/tasks/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const updateData = req.body;
+      const task = await storage.updateTask(id, updateData);
+      
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      res.json(task);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update task" });
+    }
+  });
+
+  app.delete("/api/tasks/:id", async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const deleted = await storage.deleteTask(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+      
+      res.json({ message: "Task deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete task" });
+    }
+  });
+
+  // File upload routes
+  app.get("/api/weddings/:weddingId/files", async (req, res) => {
+    try {
+      const files = await storage.getFilesByWedding(Number(req.params.weddingId));
+      res.json(files);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch files" });
+    }
+  });
+
+  // WhatsApp integration endpoint
+  app.post("/api/whatsapp/send", async (req, res) => {
+    try {
+      const { weddingId, guestId, message, messageType } = req.body;
+      
+      // Mock WhatsApp API integration
+      // In production, integrate with WATI, Twilio, or similar service
+      console.log("Sending WhatsApp message:", { weddingId, guestId, message, messageType });
+      
+      res.json({ 
+        message: "WhatsApp message sent successfully",
+        status: "sent",
+        sentAt: new Date().toISOString()
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send WhatsApp message" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

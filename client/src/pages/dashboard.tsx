@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import Sidebar from "@/components/layout/sidebar";
+import WeddingOverviewCards from "@/components/dashboard/wedding-overview-cards";
+import EventTimeline from "@/components/dashboard/event-timeline";
+import GuestManagement from "@/components/dashboard/guest-management";
+import VendorDirectory from "@/components/dashboard/vendor-directory";
+import TaskManagement from "@/components/dashboard/task-management";
+import EventModal from "@/components/modals/event-modal";
+import GuestModal from "@/components/modals/guest-modal";
+import VendorModal from "@/components/modals/vendor-modal";
+import TaskModal from "@/components/modals/task-modal";
+import { Button } from "@/components/ui/button";
+import { Download, MessageCircle } from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import type { Wedding, Event } from "@shared/schema";
+
+export default function Dashboard() {
+  const { user } = useAuth();
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [showGuestModal, setShowGuestModal] = useState(false);
+  const [showVendorModal, setShowVendorModal] = useState(false);
+  const [showTaskModal, setShowTaskModal] = useState(false);
+
+  // Get the first wedding (in a real app, user would select from multiple weddings)
+  const { data: weddings } = useQuery({
+    queryKey: ["/api/weddings"],
+  });
+
+  const wedding = weddings?.[0] as Wedding | undefined;
+
+  if (!wedding) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-blush-50">
+        <div className="text-center">
+          <h2 className="text-2xl font-serif font-semibold text-gray-800 mb-4">
+            No Wedding Found
+          </h2>
+          <p className="text-gray-600">
+            Please create a wedding to get started.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen bg-blush-50">
+      <Sidebar />
+      
+      <div className="flex-1 overflow-auto">
+        <header className="bg-white shadow-sm border-b border-blush-200 px-8 py-4">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-serif font-semibold text-gray-800">
+                Wedding Dashboard
+              </h2>
+              <p className="text-gray-600 mt-1">
+                {wedding.groomName} & {wedding.brideName}'s Destination Wedding
+              </p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="outline"
+                className="bg-gold-100 border-gold-200 text-gray-700 hover:bg-gold-200"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Export Report
+              </Button>
+              <Button className="bg-rose-200 text-gray-800 hover:bg-rose-300">
+                <MessageCircle className="w-4 h-4 mr-2" />
+                Send Update
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <main className="p-8">
+          <WeddingOverviewCards wedding={wedding} />
+          
+          <EventTimeline 
+            wedding={wedding} 
+            onEventClick={setSelectedEvent}
+          />
+          
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <GuestManagement 
+              wedding={wedding}
+              onAddGuest={() => setShowGuestModal(true)}
+            />
+            <VendorDirectory 
+              wedding={wedding}
+              onAddVendor={() => setShowVendorModal(true)}
+            />
+          </div>
+          
+          <TaskManagement 
+            wedding={wedding}
+            onAddTask={() => setShowTaskModal(true)}
+          />
+        </main>
+      </div>
+
+      {/* Modals */}
+      {selectedEvent && (
+        <EventModal
+          event={selectedEvent}
+          wedding={wedding}
+          onClose={() => setSelectedEvent(null)}
+        />
+      )}
+      
+      {showGuestModal && (
+        <GuestModal
+          wedding={wedding}
+          onClose={() => setShowGuestModal(false)}
+        />
+      )}
+      
+      {showVendorModal && (
+        <VendorModal
+          onClose={() => setShowVendorModal(false)}
+        />
+      )}
+      
+      {showTaskModal && (
+        <TaskModal
+          wedding={wedding}
+          onClose={() => setShowTaskModal(false)}
+        />
+      )}
+    </div>
+  );
+}

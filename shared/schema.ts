@@ -1,0 +1,187 @@
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, date } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Users table with roles
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  role: text("role").notNull().default("client"), // admin, planner, client, vendor
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Weddings table
+export const weddings = pgTable("weddings", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  groomName: text("groom_name").notNull(),
+  brideName: text("bride_name").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  venue: text("venue").notNull(),
+  totalGuests: integer("total_guests").default(0),
+  status: text("status").notNull().default("planning"), // planning, confirmed, completed
+  plannerId: integer("planner_id").references(() => users.id),
+  clientId: integer("client_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Events table for 2-day modular events
+export const events = pgTable("events", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  name: text("name").notNull(),
+  day: integer("day").notNull(), // 1 or 2
+  startTime: text("start_time").notNull(),
+  endTime: text("end_time").notNull(),
+  decorTheme: text("decor_theme"),
+  expectedGuests: integer("expected_guests").default(0),
+  status: text("status").default("planned"), // planned, confirmed, completed
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Guests table
+export const guests = pgTable("guests", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  familySize: integer("family_size").default(1),
+  rsvpStatus: text("rsvp_status").default("pending"), // pending, confirmed, declined
+  dietaryPreferences: text("dietary_preferences"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Guest Event mapping for event-specific attendance
+export const guestEvents = pgTable("guest_events", {
+  id: serial("id").primaryKey(),
+  guestId: integer("guest_id").references(() => guests.id).notNull(),
+  eventId: integer("event_id").references(() => events.id).notNull(),
+  attending: boolean("attending").default(false),
+});
+
+// Vendors table
+export const vendors = pgTable("vendors", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  category: text("category").notNull(), // catering, decoration, photography, etc.
+  contactPerson: text("contact_person"),
+  phone: text("phone"),
+  email: text("email"),
+  address: text("address"),
+  status: text("status").default("pending"), // pending, confirmed, contracted
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Wedding Vendor assignments
+export const weddingVendors = pgTable("wedding_vendors", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  vendorId: integer("vendor_id").references(() => vendors.id).notNull(),
+  eventId: integer("event_id").references(() => events.id),
+  contractAmount: integer("contract_amount"),
+  status: text("status").default("assigned"), // assigned, confirmed, completed
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Tasks table
+export const tasks = pgTable("tasks", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  eventId: integer("event_id").references(() => events.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  assignedTo: integer("assigned_to").references(() => users.id),
+  dueDate: date("due_date"),
+  priority: text("priority").default("medium"), // low, medium, high
+  status: text("status").default("pending"), // pending, in_progress, completed
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Files table for document management
+export const files = pgTable("files", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  eventId: integer("event_id").references(() => events.id),
+  vendorId: integer("vendor_id").references(() => vendors.id),
+  fileName: text("file_name").notNull(),
+  fileType: text("file_type").notNull(),
+  fileUrl: text("file_url").notNull(),
+  fileSize: integer("file_size"),
+  uploadedBy: integer("uploaded_by").references(() => users.id),
+  category: text("category"), // contract, photo, design, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// WhatsApp messages log
+export const whatsappMessages = pgTable("whatsapp_messages", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  guestId: integer("guest_id").references(() => guests.id),
+  message: text("message").notNull(),
+  messageType: text("message_type").notNull(), // reminder, confirmation, update
+  status: text("status").default("pending"), // pending, sent, delivered, failed
+  sentAt: timestamp("sent_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertWeddingSchema = createInsertSchema(weddings).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertEventSchema = createInsertSchema(events).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertGuestSchema = createInsertSchema(guests).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertVendorSchema = createInsertSchema(vendors).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTaskSchema = createInsertSchema(tasks).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFileSchema = createInsertSchema(files).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type Wedding = typeof weddings.$inferSelect;
+export type InsertWedding = z.infer<typeof insertWeddingSchema>;
+export type Event = typeof events.$inferSelect;
+export type InsertEvent = z.infer<typeof insertEventSchema>;
+export type Guest = typeof guests.$inferSelect;
+export type InsertGuest = z.infer<typeof insertGuestSchema>;
+export type Vendor = typeof vendors.$inferSelect;
+export type InsertVendor = z.infer<typeof insertVendorSchema>;
+export type Task = typeof tasks.$inferSelect;
+export type InsertTask = z.infer<typeof insertTaskSchema>;
+export type File = typeof files.$inferSelect;
+export type InsertFile = z.infer<typeof insertFileSchema>;
+export type WhatsappMessage = typeof whatsappMessages.$inferSelect;
