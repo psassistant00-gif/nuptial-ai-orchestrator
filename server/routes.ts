@@ -291,22 +291,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // WhatsApp integration endpoint
-  app.post("/api/whatsapp/send", async (req, res) => {
+  // Telegram integration endpoints
+  app.post("/api/telegram/send", async (req, res) => {
     try {
-      const { weddingId, guestId, message, messageType } = req.body;
+      const { weddingId, messageType, customMessage } = req.body;
+      const { telegramService } = await import("./telegram");
       
-      // Mock WhatsApp API integration
-      // In production, integrate with WATI, Twilio, or similar service
-      console.log("Sending WhatsApp message:", { weddingId, guestId, message, messageType });
+      const result = await telegramService.sendWeddingReminder(weddingId, messageType, customMessage);
       
       res.json({ 
-        message: "WhatsApp message sent successfully",
-        status: "sent",
+        message: "Telegram messages sent",
+        sent: result.sent,
+        failed: result.failed,
         sentAt: new Date().toISOString()
       });
     } catch (error) {
-      res.status(500).json({ message: "Failed to send WhatsApp message" });
+      res.status(500).json({ message: "Failed to send Telegram messages" });
+    }
+  });
+
+  app.get("/api/telegram/templates", async (req, res) => {
+    try {
+      const { telegramService } = await import("./telegram");
+      const templates = await telegramService.getMessageTemplates();
+      res.json(templates);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch templates" });
+    }
+  });
+
+  // Budget management endpoints
+  app.get("/api/weddings/:weddingId/budget", async (req, res) => {
+    try {
+      // Mock budget data for now - in real implementation, query budgetItems table
+      const budgetItems = [
+        { id: 1, category: "venue", description: "Palace Resort Booking", estimatedCost: 500000, actualCost: 480000, paidAmount: 240000, status: "partial" },
+        { id: 2, category: "catering", description: "Royal Caterers", estimatedCost: 300000, actualCost: 320000, paidAmount: 160000, status: "partial" },
+        { id: 3, category: "decoration", description: "Floral Arrangements", estimatedCost: 150000, actualCost: null, paidAmount: 0, status: "pending" },
+        { id: 4, category: "photography", description: "Moments Studio", estimatedCost: 80000, actualCost: 75000, paidAmount: 75000, status: "paid" }
+      ];
+      res.json(budgetItems);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch budget" });
+    }
+  });
+
+  app.post("/api/weddings/:weddingId/budget", async (req, res) => {
+    try {
+      const budgetData = req.body;
+      // In real implementation, save to budgetItems table
+      console.log("Creating budget item:", budgetData);
+      res.json({ id: Date.now(), ...budgetData, createdAt: new Date() });
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create budget item" });
     }
   });
 

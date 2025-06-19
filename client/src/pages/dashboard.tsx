@@ -10,6 +10,8 @@ import EventModal from "@/components/modals/event-modal";
 import GuestModal from "@/components/modals/guest-modal";
 import VendorModal from "@/components/modals/vendor-modal";
 import TaskModal from "@/components/modals/task-modal";
+import TelegramModal from "@/components/modals/telegram-modal";
+import BudgetTracker from "@/components/dashboard/budget-tracker";
 import { Button } from "@/components/ui/button";
 import { Download, MessageCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -21,13 +23,15 @@ export default function Dashboard() {
   const [showGuestModal, setShowGuestModal] = useState(false);
   const [showVendorModal, setShowVendorModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
+  const [showTelegramModal, setShowTelegramModal] = useState(false);
+
 
   // Get the first wedding (in a real app, user would select from multiple weddings)
   const { data: weddings } = useQuery({
     queryKey: ["/api/weddings"],
   });
 
-  const wedding = weddings?.[0] as Wedding | undefined;
+  const wedding = (weddings as any)?.[0] as Wedding | undefined;
 
   if (!wedding) {
     return (
@@ -67,9 +71,12 @@ export default function Dashboard() {
                 <Download className="w-4 h-4 mr-2" />
                 Export Report
               </Button>
-              <Button className="bg-rose-200 text-gray-800 hover:bg-rose-300">
+              <Button 
+                onClick={() => setShowTelegramModal(true)}
+                className="bg-blue-600 text-white hover:bg-blue-700"
+              >
                 <MessageCircle className="w-4 h-4 mr-2" />
-                Send Update
+                Send Messages
               </Button>
             </div>
           </div>
@@ -94,10 +101,16 @@ export default function Dashboard() {
             />
           </div>
           
-          <TaskManagement 
-            wedding={wedding}
-            onAddTask={() => setShowTaskModal(true)}
-          />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <TaskManagement 
+              wedding={wedding}
+              onAddTask={() => setShowTaskModal(true)}
+            />
+            <BudgetTracker 
+              wedding={wedding}
+              onAddBudgetItem={() => {/* Budget modal not implemented yet */}}
+            />
+          </div>
         </main>
       </div>
 
@@ -127,6 +140,13 @@ export default function Dashboard() {
         <TaskModal
           wedding={wedding}
           onClose={() => setShowTaskModal(false)}
+        />
+      )}
+      
+      {showTelegramModal && (
+        <TelegramModal
+          wedding={wedding}
+          onClose={() => setShowTelegramModal(false)}
         />
       )}
     </div>

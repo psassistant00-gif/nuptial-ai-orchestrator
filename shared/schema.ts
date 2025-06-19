@@ -121,14 +121,56 @@ export const files = pgTable("files", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// WhatsApp messages log
-export const whatsappMessages = pgTable("whatsapp_messages", {
+// Budget tracker table
+export const budgetItems = pgTable("budget_items", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  vendorId: integer("vendor_id").references(() => vendors.id),
+  eventId: integer("event_id").references(() => events.id),
+  category: text("category").notNull(), // venue, catering, decoration, etc.
+  description: text("description").notNull(),
+  estimatedCost: integer("estimated_cost"),
+  actualCost: integer("actual_cost"),
+  paidAmount: integer("paid_amount").default(0),
+  status: text("status").default("pending"), // pending, approved, paid
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Payment tracking table
+export const payments = pgTable("payments", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  vendorId: integer("vendor_id").references(() => vendors.id),
+  budgetItemId: integer("budget_item_id").references(() => budgetItems.id),
+  amount: integer("amount").notNull(),
+  paymentDate: date("payment_date").notNull(),
+  paymentMethod: text("payment_method"), // cash, card, transfer, check
+  transactionId: text("transaction_id"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Telegram automation templates
+export const telegramTemplates = pgTable("telegram_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  messageType: text("message_type").notNull(), // save_date, reminder, confirmation, update
+  template: text("template").notNull(),
+  variables: text("variables").array(), // placeholders like {guest_name}, {event_name}
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Telegram messages log (replacing WhatsApp for free integration)
+export const telegramMessages = pgTable("telegram_messages", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   guestId: integer("guest_id").references(() => guests.id),
   message: text("message").notNull(),
-  messageType: text("message_type").notNull(), // reminder, confirmation, update
+  messageType: text("message_type").notNull(), // reminder, confirmation, update, save_date
   status: text("status").default("pending"), // pending, sent, delivered, failed
+  telegramChatId: text("telegram_chat_id"), // guest's telegram chat ID
   sentAt: timestamp("sent_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -169,6 +211,21 @@ export const insertFileSchema = createInsertSchema(files).omit({
   createdAt: true,
 });
 
+export const insertBudgetItemSchema = createInsertSchema(budgetItems).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPaymentSchema = createInsertSchema(payments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTelegramTemplateSchema = createInsertSchema(telegramTemplates).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -184,4 +241,10 @@ export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type File = typeof files.$inferSelect;
 export type InsertFile = z.infer<typeof insertFileSchema>;
-export type WhatsappMessage = typeof whatsappMessages.$inferSelect;
+export type TelegramMessage = typeof telegramMessages.$inferSelect;
+export type BudgetItem = typeof budgetItems.$inferSelect;
+export type InsertBudgetItem = z.infer<typeof insertBudgetItemSchema>;
+export type Payment = typeof payments.$inferSelect;
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type TelegramTemplate = typeof telegramTemplates.$inferSelect;
+export type InsertTelegramTemplate = z.infer<typeof insertTelegramTemplateSchema>;

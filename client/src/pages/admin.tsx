@@ -1,0 +1,306 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import Sidebar from "@/components/layout/sidebar";
+import CalendarView from "@/components/dashboard/calendar-view";
+import BudgetTracker from "@/components/dashboard/budget-tracker";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  BarChart3, 
+  TrendingUp, 
+  Users, 
+  Calendar, 
+  CheckSquare, 
+  MessageCircle,
+  AlertTriangle,
+  Clock
+} from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import type { Wedding } from "@shared/schema";
+
+export default function AdminPanel() {
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState("overview");
+
+  const { data: weddings } = useQuery({
+    queryKey: ["/api/weddings"],
+  });
+
+  const wedding = (weddings as any)?.[0] as Wedding | undefined;
+
+  if (!wedding) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-blush-50">
+        <div className="text-center">
+          <h2 className="text-2xl font-serif font-semibold text-gray-800 mb-4">
+            No Wedding Found
+          </h2>
+          <p className="text-gray-600">Please create a wedding to access admin panel.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const { data: guests = [] } = useQuery({
+    queryKey: [`/api/weddings/${wedding.id}/guests`],
+  }) as { data: any[] };
+
+  const { data: vendors = [] } = useQuery({
+    queryKey: [`/api/weddings/${wedding.id}/vendors`],
+  }) as { data: any[] };
+
+  const { data: tasks = [] } = useQuery({
+    queryKey: [`/api/weddings/${wedding.id}/tasks`],
+  }) as { data: any[] };
+
+  const { data: events = [] } = useQuery({
+    queryKey: [`/api/weddings/${wedding.id}/events`],
+  }) as { data: any[] };
+
+  // Calculate stats
+  const confirmedGuests = guests.filter(g => g.rsvpStatus === "confirmed").length;
+  const pendingTasks = tasks.filter(t => t.status === "pending").length;
+  const confirmedVendors = vendors.filter(v => v.status === "confirmed").length;
+  const upcomingEvents = events.filter(e => e.status === "planned").length;
+
+  const tabs = [
+    { id: "overview", label: "Overview", icon: BarChart3 },
+    { id: "calendar", label: "Calendar", icon: Calendar },
+    { id: "budget", label: "Budget", icon: TrendingUp },
+  ];
+
+  const overviewStats = [
+    {
+      title: "Confirmed Guests",
+      value: `${confirmedGuests}/${guests.length}`,
+      icon: Users,
+      bgColor: "bg-blue-50",
+      iconColor: "text-blue-600",
+      change: "+12 this week",
+      changeColor: "text-green-600"
+    },
+    {
+      title: "Pending Tasks",
+      value: pendingTasks,
+      icon: CheckSquare,
+      bgColor: "bg-orange-50",
+      iconColor: "text-orange-600",
+      change: "-3 completed",
+      changeColor: "text-green-600"
+    },
+    {
+      title: "Confirmed Vendors",
+      value: `${confirmedVendors}/${vendors.length}`,
+      icon: MessageCircle,
+      bgColor: "bg-green-50",
+      iconColor: "text-green-600",
+      change: "2 pending",
+      changeColor: "text-amber-600"
+    },
+    {
+      title: "Events Planned",
+      value: `${upcomingEvents}/${events.length}`,
+      icon: Calendar,
+      bgColor: "bg-purple-50",
+      iconColor: "text-purple-600",
+      change: "All ready",
+      changeColor: "text-green-600"
+    }
+  ];
+
+  const urgentAlerts = [
+    {
+      id: 1,
+      type: "task",
+      title: "Confirm floral arrangements",
+      description: "Due in 2 days - High priority",
+      priority: "high",
+      time: "2 days left"
+    },
+    {
+      id: 2,
+      type: "vendor",
+      title: "Catering contract pending",
+      description: "Waiting for signed contract",
+      priority: "medium",
+      time: "3 days overdue"
+    },
+    {
+      id: 3,
+      type: "guest",
+      title: "RSVP reminders needed",
+      description: "45 guests haven't responded",
+      priority: "medium",
+      time: "Send today"
+    }
+  ];
+
+  return (
+    <div className="flex h-screen bg-blush-50">
+      <Sidebar />
+      
+      <div className="flex-1 overflow-auto">
+        <header className="bg-white shadow-sm border-b border-blush-200 px-8 py-4">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-serif font-semibold text-gray-800">
+                Admin Panel
+              </h2>
+              <p className="text-gray-600 mt-1">
+                Project overview and management dashboard
+              </p>
+            </div>
+            <Badge className="bg-green-100 text-green-700">
+              {user?.role?.toUpperCase()}
+            </Badge>
+          </div>
+        </header>
+
+        <div className="p-8">
+          {/* Tab Navigation */}
+          <div className="mb-8">
+            <div className="border-b border-blush-200">
+              <nav className="-mb-px flex space-x-8">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`
+                      flex items-center space-x-2 py-2 px-1 border-b-2 font-medium text-sm
+                      ${activeTab === tab.id
+                        ? 'border-rose-300 text-rose-600'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                      }
+                    `}
+                  >
+                    <tab.icon className="w-4 h-4" />
+                    <span>{tab.label}</span>
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </div>
+
+          {/* Tab Content */}
+          {activeTab === "overview" && (
+            <div className="space-y-8">
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {overviewStats.map((stat) => (
+                  <Card key={stat.title} className="border-blush-200">
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-gray-500">{stat.title}</p>
+                          <p className="text-2xl font-bold text-gray-800">{stat.value}</p>
+                        </div>
+                        <div className={`w-12 h-12 ${stat.bgColor} rounded-lg flex items-center justify-center`}>
+                          <stat.icon className={`w-6 h-6 ${stat.iconColor}`} />
+                        </div>
+                      </div>
+                      <div className="mt-4 flex items-center text-sm">
+                        <span className={stat.changeColor}>{stat.change}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              {/* Alerts and Recent Activity */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Urgent Alerts */}
+                <Card className="border-blush-200">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-serif font-semibold text-gray-800 flex items-center">
+                      <AlertTriangle className="w-5 h-5 mr-2 text-amber-600" />
+                      Urgent Alerts
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {urgentAlerts.map((alert) => (
+                        <div key={alert.id} className="flex items-start space-x-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
+                            alert.priority === 'high' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
+                          }`}>
+                            !
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-medium text-gray-800">{alert.title}</h4>
+                            <p className="text-sm text-gray-600">{alert.description}</p>
+                            <div className="flex items-center mt-2 text-xs text-gray-500">
+                              <Clock className="w-3 h-3 mr-1" />
+                              {alert.time}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Project Status */}
+                <Card className="border-blush-200">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-serif font-semibold text-gray-800">
+                      Project Status
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-6">
+                      {/* Overall Progress */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium text-gray-700">Overall Progress</span>
+                          <span className="text-sm text-gray-600">75%</span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-3">
+                          <div className="bg-green-500 h-3 rounded-full transition-all duration-300" style={{ width: '75%' }}></div>
+                        </div>
+                      </div>
+
+                      {/* Wedding Timeline */}
+                      <div>
+                        <h4 className="font-medium text-gray-700 mb-3">Wedding Timeline</h4>
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-gray-600">Days until wedding:</span>
+                            <span className="font-medium text-gray-800">
+                              {Math.ceil((new Date(wedding.startDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))} days
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-gray-600">Venue:</span>
+                            <span className="font-medium text-gray-800">{wedding.venue}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-gray-600">Total Budget:</span>
+                            <span className="font-medium text-gray-800">₹15,30,000</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "calendar" && (
+            <CalendarView wedding={wedding} />
+          )}
+
+          {activeTab === "budget" && (
+            <div className="max-w-4xl">
+              <BudgetTracker 
+                wedding={wedding}
+                onAddBudgetItem={() => {/* Budget modal not implemented */}}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

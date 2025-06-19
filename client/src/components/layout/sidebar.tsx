@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
@@ -22,12 +22,12 @@ export default function Sidebar() {
   };
 
   const navigationItems = [
-    { icon: Home, label: "Dashboard", active: true },
-    { icon: Calendar, label: "Events" },
+    { icon: Home, label: "Dashboard", path: "/", active: true },
+    { icon: Calendar, label: "Admin Panel", path: "/admin" },
     { icon: Users, label: "Guest List" },
     { icon: Handshake, label: "Vendors" },
     { icon: CheckSquare, label: "Tasks" },
-    { icon: MessageCircle, label: "WhatsApp" },
+    { icon: MessageCircle, label: "Telegram" },
   ];
 
   return (
@@ -53,16 +53,31 @@ export default function Sidebar() {
         <ul className="space-y-2 px-4">
           {navigationItems.map((item) => (
             <li key={item.label}>
-              <button
-                className={`flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg transition-colors ${
-                  item.active
-                    ? "bg-blush-100 text-gray-800"
-                    : "text-gray-600 hover:bg-blush-100 hover:text-gray-800"
-                }`}
-              >
-                <item.icon className="w-5 h-5" />
-                <span>{item.label}</span>
-              </button>
+              {item.path ? (
+                <Link href={item.path}>
+                  <button
+                    className={`flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg transition-colors ${
+                      item.active
+                        ? "bg-blush-100 text-gray-800"
+                        : "text-gray-600 hover:bg-blush-100 hover:text-gray-800"
+                    }`}
+                  >
+                    <item.icon className="w-5 h-5" />
+                    <span>{item.label}</span>
+                  </button>
+                </Link>
+              ) : (
+                <button
+                  className={`flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg transition-colors ${
+                    item.active
+                      ? "bg-blush-100 text-gray-800"
+                      : "text-gray-600 hover:bg-blush-100 hover:text-gray-800"
+                  }`}
+                >
+                  <item.icon className="w-5 h-5" />
+                  <span>{item.label}</span>
+                </button>
+              )}
             </li>
           ))}
         </ul>
