@@ -37,9 +37,42 @@ export default function EventTimeline({ wedding, onEventClick }: EventTimelinePr
     }
   };
 
+  const getEventTypeColor = (eventName: string) => {
+    const name = eventName.toLowerCase();
+    if (name.includes('haldi')) return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    if (name.includes('mehendi') || name.includes('mehndi')) return 'bg-green-100 text-green-800 border-green-200';
+    if (name.includes('sangeet')) return 'bg-purple-100 text-purple-800 border-purple-200';
+    if (name.includes('wedding') || name.includes('gala')) return 'bg-red-100 text-red-800 border-red-200';
+    if (name.includes('lunch')) return 'bg-orange-100 text-orange-800 border-orange-200';
+    if (name.includes('tea')) return 'bg-blue-100 text-blue-800 border-blue-200';
+    if (name.includes('cocktail')) return 'bg-pink-100 text-pink-800 border-pink-200';
+    return 'bg-gray-100 text-gray-800 border-gray-200';
+  };
+
+  const getEventIcon = (eventName: string) => {
+    const name = eventName.toLowerCase();
+    if (name.includes('haldi')) return '🌻';
+    if (name.includes('mehendi') || name.includes('mehndi')) return '🌿';
+    if (name.includes('sangeet')) return '🎵';
+    if (name.includes('wedding') || name.includes('gala')) return '💍';
+    if (name.includes('lunch')) return '🍽️';
+    if (name.includes('tea')) return '☕';
+    if (name.includes('cocktail')) return '🍸';
+    return '🎉';
+  };
+
   const EventCard = ({ event, index, day }: { event: Event; index: number; day: number }) => (
-    <div className={`bg-blush-50 rounded-lg p-4 border-l-4 ${getEventBorderColor(index, day)}`}>
-      <h5 className="font-medium text-gray-800">{event.name}</h5>
+    <div className={`bg-white rounded-lg p-4 border-l-4 shadow-sm hover:shadow-md transition-shadow ${getEventBorderColor(index, day)}`}>
+      <div className="flex items-start justify-between mb-2">
+        <div className="flex items-center space-x-2">
+          <span className="text-lg">{getEventIcon(event.name)}</span>
+          <h5 className="font-medium text-gray-800">{event.name}</h5>
+        </div>
+        <span className={`text-xs px-2 py-1 rounded-full border ${getEventTypeColor(event.name)}`}>
+          {event.type || event.name.split(' ')[0]}
+        </span>
+      </div>
+      
       <p className="text-sm text-gray-600 mt-1">
         {event.startTime} - {event.endTime}
       </p>

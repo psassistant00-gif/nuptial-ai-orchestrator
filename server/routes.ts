@@ -1,6 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { telegramService } from "./telegram";
+import { whatsappReportService } from "./whatsapp-reports";
 import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -344,6 +346,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ id: Date.now(), ...budgetData, createdAt: new Date() });
     } catch (error) {
       res.status(400).json({ message: "Failed to create budget item" });
+    }
+  });
+
+  // WhatsApp Reports API
+  app.post("/api/whatsapp/weekly-report/:weddingId", async (req, res) => {
+    try {
+      const { weddingId } = req.params;
+      const { phoneNumber } = req.body;
+      
+      const result = await whatsappReportService.sendWeeklyReport(
+        parseInt(weddingId), 
+        phoneNumber
+      );
+      
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send weekly report" });
+    }
+  });
+
+  app.get("/api/whatsapp/report-preview/:weddingId", async (req, res) => {
+    try {
+      const { weddingId } = req.params;
+      const report = await whatsappReportService.generateWeeklyReport(parseInt(weddingId));
+      res.json({ preview: report });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to generate report preview" });
+    }
+  });
+
+  app.get("/api/analytics/task-status/:weddingId", async (req, res) => {
+    try {
+      const { weddingId } = req.params;
+      const analytics = await whatsappReportService.generateTaskStatusReport(parseInt(weddingId));
+      res.json(analytics);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get task analytics" });
+    }
+  });
+
+  app.get("/api/analytics/upcoming-meetings/:weddingId", async (req, res) => {
+    try {
+      const { weddingId } = req.params;
+      const meetings = await whatsappReportService.getUpcomingMeetings(parseInt(weddingId));
+      res.json(meetings);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get upcoming meetings" });
+    }
+  });
+
+  // Telegram API
+  app.post("/api/telegram/send", async (req, res) => {
+    try {
+      const { weddingId, messageType, customMessage } = req.body;
+      const result = await telegramService.sendWeddingReminder(
+        parseInt(weddingId),
+        messageType,
+        customMessage
+      );
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send Telegram messages" });
+    }
+  });
+
+  app.get("/api/telegram/templates", async (req, res) => {
+    try {
+      const templates = await telegramService.getMessageTemplates();
+      res.json(templates);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get templates" });
     }
   });
 

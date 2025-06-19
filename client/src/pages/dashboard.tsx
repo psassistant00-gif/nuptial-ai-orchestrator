@@ -6,14 +6,17 @@ import EventTimeline from "@/components/dashboard/event-timeline";
 import GuestManagement from "@/components/dashboard/guest-management";
 import VendorDirectory from "@/components/dashboard/vendor-directory";
 import TaskManagement from "@/components/dashboard/task-management";
+import PinkPriorityView from "@/components/dashboard/pink-priority-view";
+import DailyDigestCard from "@/components/dashboard/daily-digest-card";
 import EventModal from "@/components/modals/event-modal";
 import GuestModal from "@/components/modals/guest-modal";
 import VendorModal from "@/components/modals/vendor-modal";
 import TaskModal from "@/components/modals/task-modal";
 import TelegramModal from "@/components/modals/telegram-modal";
+import SmartTaskModal from "@/components/modals/smart-task-modal";
 import BudgetTracker from "@/components/dashboard/budget-tracker";
 import { Button } from "@/components/ui/button";
-import { Download, MessageCircle } from "lucide-react";
+import { Download, MessageCircle, Wand2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import type { Wedding, Event } from "@shared/schema";
 
@@ -23,6 +26,7 @@ export default function Dashboard() {
   const [showGuestModal, setShowGuestModal] = useState(false);
   const [showVendorModal, setShowVendorModal] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
+  const [showSmartTaskModal, setShowSmartTaskModal] = useState(false);
   const [showTelegramModal, setShowTelegramModal] = useState(false);
 
 
@@ -72,6 +76,13 @@ export default function Dashboard() {
                 Export Report
               </Button>
               <Button 
+                onClick={() => setShowSmartTaskModal(true)}
+                className="bg-purple-600 text-white hover:bg-purple-700"
+              >
+                <Wand2 className="w-4 h-4 mr-2" />
+                Smart Tasks
+              </Button>
+              <Button 
                 onClick={() => setShowTelegramModal(true)}
                 className="bg-blue-600 text-white hover:bg-blue-700"
               >
@@ -84,6 +95,12 @@ export default function Dashboard() {
 
         <main className="p-8">
           <WeddingOverviewCards wedding={wedding} />
+          
+          {/* Priority Views for PS/AS/HS Roles */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <PinkPriorityView wedding={wedding} />
+            <DailyDigestCard wedding={wedding} userRole={user?.role || 'planner'} />
+          </div>
           
           <EventTimeline 
             wedding={wedding} 
@@ -140,6 +157,13 @@ export default function Dashboard() {
         <TaskModal
           wedding={wedding}
           onClose={() => setShowTaskModal(false)}
+        />
+      )}
+      
+      {showSmartTaskModal && (
+        <SmartTaskModal
+          wedding={wedding}
+          onClose={() => setShowSmartTaskModal(false)}
         />
       )}
       

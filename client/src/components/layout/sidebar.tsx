@@ -5,6 +5,7 @@ import {
   Handshake, 
   CheckSquare, 
   MessageCircle,
+  BarChart3,
   LogOut,
   User
 } from "lucide-react";
@@ -24,6 +25,7 @@ export default function Sidebar() {
   const navigationItems = [
     { icon: Home, label: "Dashboard", path: "/", active: true },
     { icon: Calendar, label: "Admin Panel", path: "/admin" },
+    { icon: BarChart3, label: "Analytics", path: "/analytics" },
     { icon: Users, label: "Guest List" },
     { icon: Handshake, label: "Vendors" },
     { icon: CheckSquare, label: "Tasks" },
