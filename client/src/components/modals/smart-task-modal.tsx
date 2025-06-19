@@ -96,10 +96,7 @@ export default function SmartTaskModal({ wedding, onClose }: SmartTaskModalProps
     mutationFn: async (tasks: any[]) => {
       const results = [];
       for (const task of tasks) {
-        const result = await apiRequest(`/api/weddings/${wedding.id}/tasks`, {
-          method: "POST",
-          body: JSON.stringify(task),
-        });
+        const result = await apiRequest("POST", `/api/weddings/${wedding.id}/tasks`, task);
         results.push(result);
       }
       return results;

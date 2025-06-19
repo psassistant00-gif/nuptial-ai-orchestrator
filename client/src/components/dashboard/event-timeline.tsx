@@ -14,8 +14,8 @@ export default function EventTimeline({ wedding, onEventClick }: EventTimelinePr
     queryKey: [`/api/weddings/${wedding.id}/events`],
   });
 
-  const day1Events = events.filter((event: Event) => event.day === 1);
-  const day2Events = events.filter((event: Event) => event.day === 2);
+  const day1Events = (events as Event[]).filter((event: Event) => event.day === 1);
+  const day2Events = (events as Event[]).filter((event: Event) => event.day === 2);
 
   const getEventBorderColor = (index: number, day: number) => {
     if (day === 1) {
@@ -69,7 +69,7 @@ export default function EventTimeline({ wedding, onEventClick }: EventTimelinePr
           <h5 className="font-medium text-gray-800">{event.name}</h5>
         </div>
         <span className={`text-xs px-2 py-1 rounded-full border ${getEventTypeColor(event.name)}`}>
-          {event.type || event.name.split(' ')[0]}
+          {event.name.split(' ')[0]}
         </span>
       </div>
       
@@ -123,7 +123,7 @@ export default function EventTimeline({ wedding, onEventClick }: EventTimelinePr
             </div>
             
             <div className="ml-11 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {day1Events.map((event, index) => (
+              {day1Events.map((event: any, index: number) => (
                 <EventCard key={event.id} event={event} index={index} day={1} />
               ))}
             </div>
@@ -145,7 +145,7 @@ export default function EventTimeline({ wedding, onEventClick }: EventTimelinePr
             </div>
             
             <div className="ml-11 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {day2Events.map((event, index) => (
+              {day2Events.map((event: any, index: number) => (
                 <EventCard key={event.id} event={event} index={index} day={2} />
               ))}
               

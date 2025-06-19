@@ -114,8 +114,8 @@ _Next update in 7 days_
       
       for (const wedding of weddings) {
         try {
-          // Get client contact info (would be stored in wedding record)
-          const clientPhone = wedding.clientContact || "+919876543210";
+          // Get client contact info (simulated for demo)
+          const clientPhone = "+919876543210";
           
           await this.sendWeeklyReport(wedding.id, clientPhone);
           console.log(`Weekly report sent for wedding ${wedding.id}`);
