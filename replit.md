@@ -1,0 +1,121 @@
+# Nuptial AI Orchestrator
+
+## Overview
+
+A luxury destination wedding planner CRM system designed for managing 2-day Indian wedding events with comprehensive guest tracking, vendor coordination, and automated messaging capabilities. The system focuses on premium wedding planning with features tailored for traditional Indian ceremonies including Haldi, Mehendi, Sangeet, and Wedding events.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript
+- **Routing**: Wouter for client-side routing
+- **Styling**: TailwindCSS with custom luxury wedding theme (blush, ivory, gold)
+- **UI Components**: Radix UI primitives with shadcn/ui component library
+- **State Management**: TanStack Query for server state management
+- **Build Tool**: Vite with custom configuration for development and production
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js framework
+- **Language**: TypeScript with ES modules
+- **API Design**: RESTful API with comprehensive CRUD operations
+- **Session Management**: Express sessions with PostgreSQL store
+- **File Structure**: Modular separation of routes, storage, and services
+
+### Data Storage Solutions
+- **Primary Database**: PostgreSQL via Supabase
+- **ORM**: Drizzle ORM with type-safe schema definitions
+- **Schema Design**: Normalized relational structure with proper foreign key relationships
+- **Migration Strategy**: Drizzle Kit for database migrations and schema updates
+
+## Key Components
+
+### Core CRM Features
+1. **2-Day Event Structure**: Modular 8-event system across Day 1 & Day 2
+2. **Guest Management**: RSVP tracking, dietary preferences, family size management
+3. **Vendor Directory**: Categorized vendor management with status tracking
+4. **Task Management**: Priority-based task system with due dates and status tracking
+5. **Budget Tracker**: Cost estimation, payment tracking, and progress visualization
+6. **File Management**: Document upload and categorization system
+
+### Advanced Features
+1. **Pink Priority View**: Color-coded urgency system for critical tasks
+2. **Daily Digest Card**: Role-specific dashboard with real-time metrics
+3. **Analytics Panel**: Comprehensive charts and performance metrics using Recharts
+4. **Event Tags**: Color-coded event categorization with Indian wedding themes
+5. **WhatsApp Reporting**: Automated weekly report generation
+6. **Telegram Integration**: Template-based messaging system
+
+### Authentication & Authorization
+- Simple username/password authentication stored in localStorage
+- Role-based access control (admin, planner, client, vendor)
+- Session-based authentication for API endpoints
+
+## Data Flow
+
+### Client-Server Communication
+1. **API Layer**: RESTful endpoints for all CRUD operations
+2. **Error Handling**: Comprehensive error handling with user-friendly messages
+3. **Data Validation**: Zod schema validation on both client and server
+4. **Real-time Updates**: TanStack Query for automatic data synchronization
+
+### Database Schema Structure
+- **Users**: Authentication and role management
+- **Weddings**: Core wedding information with planner/client relationships
+- **Events**: Modular event system linked to weddings
+- **Guests**: Comprehensive guest information with RSVP tracking
+- **Vendors**: Vendor directory with wedding associations
+- **Tasks**: Task management with priority and status tracking
+- **Files**: Document management system
+
+## External Dependencies
+
+### Core Dependencies
+- **Database**: Supabase (PostgreSQL) for primary data storage
+- **UI Framework**: Radix UI and shadcn/ui for consistent component library
+- **Charts**: Recharts for analytics and data visualization
+- **Forms**: React Hook Form with Zod validation
+- **Date Handling**: date-fns for date manipulation and formatting
+
+### Optional Integrations
+- **Telegram Bot API**: For automated guest messaging (requires TELEGRAM_BOT_TOKEN)
+- **WhatsApp Business API**: For report generation (requires WHATSAPP_API_KEY)
+- **File Storage**: Built-in file management system
+
+### Build Tools
+- **TypeScript**: Full type safety across the stack
+- **ESBuild**: Production bundling for server-side code
+- **Vite**: Development server and client-side bundling
+- **TailwindCSS**: Utility-first styling with custom wedding theme
+
+## Deployment Strategy
+
+### Development Environment
+- **Replit Configuration**: Optimized for Replit development environment
+- **Hot Reload**: Vite HMR for rapid development
+- **Database**: Supabase connection via environment variables
+- **Port Configuration**: Development server on port 5000
+
+### Production Deployment
+- **Build Process**: Separate client and server builds
+- **Static Assets**: Client build served from dist/public
+- **Server Bundle**: ESBuild bundled Node.js application
+- **Environment Variables**: DATABASE_URL, TELEGRAM_BOT_TOKEN, WHATSAPP_API_KEY
+
+### Scaling Considerations
+- **Database**: PostgreSQL with connection pooling via Supabase
+- **File Storage**: Currently local, can be extended to cloud storage
+- **Caching**: TanStack Query provides client-side caching
+- **API Rate Limiting**: Can be implemented for external service calls
+
+## Changelog
+
+```
+Changelog:
+- June 25, 2025. Initial setup
+```
+
+## User Preferences
+
+```
+Preferred communication style: Simple, everyday language.
+```

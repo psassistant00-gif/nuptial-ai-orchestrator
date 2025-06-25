@@ -17,10 +17,15 @@ export function useAuth() {
     setIsLoading(false);
   }, []);
 
+  const login = (userData: User) => {
+    localStorage.setItem("user", JSON.stringify(userData));
+    setUser(userData);
+  };
+
   const logout = () => {
     localStorage.removeItem("user");
     setUser(null);
   };
 
-  return { user, isLoading, logout };
+  return { user, isLoading, login, logout };
 }
