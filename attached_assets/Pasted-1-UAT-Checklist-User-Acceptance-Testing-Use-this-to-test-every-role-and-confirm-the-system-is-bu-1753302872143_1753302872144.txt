@@ -1,0 +1,97 @@
+1. UAT Checklist (User Acceptance Testing)
+
+Use this to test every role and confirm the system is bulletproof.
+
+🎭 USER ROLES + TASKS TO TEST
+Role	Test Account Email	Tasks to Perform	✅
+Admin	admin@pspl.in	Login, view all weddings, seed demo data, edit timeline, test access to everything	
+Planner	planner@pspl.in	View assigned weddings, update timelines, assign tasks, send client messages	
+Operations	ops@pspl.in	Update guest lists, check vendor info, upload backend files	
+Sales	sales@pspl.in	Access lead data, view client progress, simulate lead update	
+Finance	finance@pspl.in	View P&L, add vendor payment, mark invoice as paid	
+Client (Dummy)	bride@demo.com	OTP login, view timeline, upload document, RSVP one guest, message planner	
+✅ Mark ✅ for each user once completed.
+🛠 Log bugs in your feedback tracker (see below).
+
+✅ 2. Bug + Feedback Tracker Sheet
+
+Create a simple Google Sheet with the following columns:
+
+Role	Issue Found	Screenshot	Priority (Low/Med/High)	Fixed (Yes/No)	Notes
+Planner	RSVP list stuck	📸	High	No	—
+Client	Confusing upload text	—	Med	Yes	Change to “Upload Wedding Files”
+✅ You can fill this with your team during test flow tonight.
+
+✅ 3. Internal Launch Message (Send This in WhatsApp Group)
+
+🌟 Internal Announcement 🌟
+
+Team — PSPL has now launched our private AI Client Operating System. This is what we’ve been building — and it’s now LIVE.
+
+🔐 All planning, onboarding, timelines, guest data, and client files will flow through this system.
+
+🗂 Logins have been created for your role.
+📚 Please check the Getting Started guide now.
+
+This is your new Empire Operating Center.
+Let’s test tonight. Launches publicly tomorrow. 💫
+✅ 4. Getting Started Message (Paste in WhatsApp per User)
+
+Hi [Name] 👋🏼  
+Here’s your PSPL Client OS Login:
+
+🔑 Link: [your domain here]  
+🧑‍💻 Role: [e.g., Planner]  
+📩 Email: [assigned]  
+🧾 OTP: 123456 (demo)
+
+Please log in tonight and complete your checklist:
+✅ Access assigned weddings  
+✅ Try updating a timeline or file  
+✅ Message a client  
+✅ Report any issues via the shared Google Sheet
+
+Let me know once done!
+✅ 5. Client Welcome Email (Send Tomorrow)
+
+Subject: ✨ Your Wedding Planning Portal Is Now Live
+
+Dear [Client Name],
+
+We’re thrilled to welcome you to your personalized PSPL Wedding Planning Portal.
+
+🔐 Secure OTP login  
+📁 All your files, timelines & RSVP in one place  
+💬 Message your planner anytime
+
+👉 Login now: [portal link]  
+🪪 OTP for demo: 123456  
+(You’ll get your real OTP on launch)
+
+This is our way of making your wedding journey beautifully organized, seamless, and stress-free.
+
+With love,  
+Pankhury Sharma & Team PSPL
+✅ 6. 1-PAGE CANVA DECK (Client/Investor Facing)
+
+Title: "Your Wedding, Reimagined — The PSPL AI Portal"
+Slides:
+
+Cover with logo + visual
+What It Is: “A Luxury Planning Dashboard for Our Clients”
+Key Features: Timeline, Guest RSVP, Messages, File Upload
+How It Works: OTP Login → Guided Dashboard → Planner Access
+Why It’s Unique: First Indian planner with proprietary AI tech
+Call to Action: “Let’s Begin Your Journey. Log In Today.”
+✅ Want me to make this for you now in Canva? Say “Design It” and I’ll generate it in 15 min.
+
+✅ Now You’re Ready to Launch Tomorrow
+
+Tonight’s Completion Targets:
+
+ UAT Checklist ✅
+ Bug Tracker Sheet ✅
+ Team Logins Tested ✅
+ WhatsApp Messages Sent ✅
+ Client Welcome Email Drafted ✅
+ Canva Deck Created or Loaded ✅

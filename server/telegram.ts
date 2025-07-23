@@ -27,6 +27,7 @@ export class TelegramService {
 
   async sendMessage(chatId: string, message: string): Promise<{ success: boolean; messageId?: number; error?: string }> {
     if (!this.bot || !this.isInitialized) {
+      console.log('📱 Telegram message (bot not configured):', message);
       return { success: false, error: 'Telegram bot not initialized' };
     }
 
@@ -37,6 +38,142 @@ export class TelegramService {
       console.error('Failed to send Telegram message:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
     }
+  }
+
+  // Enhanced business reporting methods
+  async sendDailyDigest(chatId: string, digestData: any): Promise<{ success: boolean; error?: string }> {
+    const message = `
+🎉 <b>PSPL Wedding Planning - Daily Digest</b>
+📅 ${new Date().toLocaleDateString()}
+
+📊 <b>Business Metrics:</b>
+• New Leads: ${digestData.newLeads || 0}
+• Revenue Today: ₹${(digestData.revenue || 0).toLocaleString()}
+• Pending Tasks: ${digestData.pendingTasks || 0}
+• Security Alerts: ${digestData.redFlags || 0}
+
+👥 <b>Active Leads:</b>
+${digestData.activeLeads?.map(lead => 
+  `• ${lead.clientName} - ₹${(lead.budgetEstimate/100000).toFixed(1)}L (${lead.probability}%)`
+).join('\n') || 'No active leads'}
+
+${digestData.coldLeads?.length > 0 ? `
+❄️ <b>Cold Leads Requiring Attention:</b>
+${digestData.coldLeads.map(lead => 
+  `• ${lead.clientName} - ${lead.daysSinceUpdate} days inactive`
+).join('\n')}
+` : ''}
+
+🚀 <b>Quick Actions:</b>
+<a href="${process.env.APP_URL || 'https://your-domain.replit.app'}">View Dashboard</a>
+
+<i>Nuptial AI Orchestrator - Luxury Wedding Planning</i>
+    `;
+
+    return this.sendMessage(chatId, message);
+  }
+
+  async sendColdLeadAlert(chatId: string, lead: any): Promise<{ success: boolean; error?: string }> {
+    const message = `
+❄️ <b>COLD LEAD ALERT</b>
+
+<b>Client:</b> ${lead.clientName}
+<b>Budget:</b> ₹${(lead.budgetEstimate/100000).toFixed(1)}L
+<b>Stage:</b> ${lead.currentStage}
+<b>Days Inactive:</b> ${lead.daysSinceUpdate}
+<b>Probability:</b> ${lead.probability}%
+
+⚡ <b>Action Required:</b>
+• Schedule follow-up call
+• Send proposal update
+• Review budget alignment
+
+<a href="${process.env.APP_URL}/leads">View Lead Details</a>
+
+<i>PSPL Wedding CRM Alert System</i>
+    `;
+
+    return this.sendMessage(chatId, message);
+  }
+
+  async sendSecurityAlert(chatId: string, alertData: any): Promise<{ success: boolean; error?: string }> {
+    const message = `
+🚨 <b>SECURITY ALERT</b>
+
+<b>Type:</b> ${alertData.type}
+<b>Severity:</b> ${alertData.severity}
+<b>User:</b> ${alertData.user || 'Unknown'}
+<b>Time:</b> ${new Date().toLocaleString()}
+
+<b>Details:</b> ${alertData.description}
+
+${alertData.actionRequired ? '⚠️ <b>Immediate Action Required</b>' : ''}
+
+<a href="${process.env.APP_URL}/admin-security">Security Dashboard</a>
+
+<i>PSPL Security Monitoring System</i>
+    `;
+
+    return this.sendMessage(chatId, message);
+  }
+
+  async sendClientOnboardingNotification(chatId: string, clientData: any): Promise<{ success: boolean; error?: string }> {
+    const message = `
+💫 <b>NEW CLIENT ONBOARDED</b>
+
+<b>Client:</b> ${clientData.clientName}
+<b>Wedding Date:</b> ${clientData.weddingDate}
+<b>Budget:</b> ₹${(clientData.budget/100000).toFixed(1)}L
+<b>Planner:</b> ${clientData.plannerName}
+
+<b>Portal Access:</b>
+• OTP Generated: ${clientData.otp}
+• Email Sent: ✅
+• Portal URL: /client-portal
+
+<b>Next Steps:</b>
+• Schedule welcome call
+• Upload initial documents
+• Confirm timeline
+
+<a href="${process.env.APP_URL}/client-portal">View Client Dashboard</a>
+
+<i>PSPL Client Success Team</i>
+    `;
+
+    return this.sendMessage(chatId, message);
+  }
+
+  async sendWeeklyReport(chatId: string, reportData: any): Promise<{ success: boolean; error?: string }> {
+    const message = `
+📈 <b>PSPL WEEKLY BUSINESS REPORT</b>
+📅 Week of ${reportData.weekStart} - ${reportData.weekEnd}
+
+💰 <b>Financial Summary:</b>
+• Total Revenue: ₹${(reportData.totalRevenue || 0).toLocaleString()}
+• New Bookings: ${reportData.newBookings || 0}
+• Pipeline Value: ₹${(reportData.pipelineValue || 0).toLocaleString()}
+• Profit Margin: ${reportData.profitMargin || 0}%
+
+🎯 <b>Lead Performance:</b>
+• New Leads: ${reportData.newLeads || 0}
+• Conversion Rate: ${reportData.conversionRate || 0}%
+• Average Deal Size: ₹${(reportData.avgDealSize || 0).toLocaleString()}
+
+👥 <b>Team Highlights:</b>
+• Active Weddings: ${reportData.activeWeddings || 0}
+• Client Satisfaction: ${reportData.satisfaction || 0}/5
+• Tasks Completed: ${reportData.tasksCompleted || 0}
+
+🔥 <b>Top Performers:</b>
+${reportData.topPerformers?.map(p => `• ${p.name}: ${p.metric}`).join('\n') || 'No data available'}
+
+<a href="${process.env.APP_URL}/analytics">View Full Analytics</a>
+
+<i>PSPL Leadership Dashboard</i>
+    `;
+
+    return this.sendMessage(chatId, message);
   }
 
   async sendWeddingReminder(weddingId: number, messageType: 'save_date' | 'reminder' | 'confirmation' | 'update', customMessage?: string): Promise<{ sent: number; failed: number }> {
