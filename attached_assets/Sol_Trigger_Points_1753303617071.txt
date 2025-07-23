@@ -1,0 +1,7 @@
+Trigger Automations for Sol:
+
+1. Daily 9:00 AM Message → Based on today's Sheet
+2. 6:00 PM Check → "Anything pending for launch?"
+3. If any role hasn't logged in in 24h → Send update
+4. If "High Priority" bug exists → Ping within 30 mins
+5. If "Canva Deck" marked incomplete → Alert hourly

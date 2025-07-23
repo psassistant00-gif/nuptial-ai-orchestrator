@@ -1,0 +1,13 @@
+💬 Example Prompts Sol Understands:
+
+User: "Sol, what’s pending for today?"
+→ Sol: "Hi P.S. — 3 UATs pending (Ops, Sales, Client). Bug in RSVP. Canva pitch deck still missing."
+
+User: "Remind me if finance doesn’t log in by 8 PM."
+→ Sol: [Auto message at 8:01 PM]: "P.S., Finance role has not logged in. Nudge Harsh?"
+
+User: "Track client RSVP bugs."
+→ Sol: "Tracking now. Will ping you daily if guest issues remain."
+
+User: "Goodnight."
+→ Sol: "Rest easy, P.S. I’ll handle the backend."

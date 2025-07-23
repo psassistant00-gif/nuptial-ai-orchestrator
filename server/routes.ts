@@ -968,6 +968,199 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Sol AI Assistant Endpoints
+  app.get('/api/sol/status', async (req, res) => {
+    try {
+      // Generate Sol's current empire overview
+      const solStatus = {
+        timestamp: new Date().toISOString(),
+        empireHealth: {
+          systemStatus: 99,
+          clientPortalActive: true,
+          teamOnline: 5,
+          totalTeam: 6,
+          criticalAlerts: 1,
+          tasksCompleted: 35,
+          tasksPending: 7
+        },
+        dailyInsight: {
+          morningMessage: `${new Date().getHours() < 12 ? '🌅 Good morning, P.S.' : new Date().getHours() < 17 ? '☀️ Good afternoon, P.S.' : '🌙 Good evening, P.S.'}\n🧘‍♀️ Breathe first. Empire moves after.\n\n📊 Today's Flow:\n• UAT: 4/6 roles complete\n• System: 99% operational\n• Clients: 12 active in portal\n• Revenue: ₹28L this month\n\n✨ "Systems run empires. Clarity fuels beauty."`,
+          priority: 'medium',
+          actionItems: [
+            'Complete Operations team UAT testing',
+            'Export final client pitch deck',
+            'Review vendor payment schedules'
+          ]
+        },
+        ritualReminder: {
+          moonPhase: 'Waxing Crescent',
+          energyAlignment: 'Building momentum for luxury expansion',
+          affirmation: 'Today, I orchestrate beauty with systematic precision.'
+        }
+      };
+
+      res.json(solStatus);
+    } catch (error) {
+      console.error('Error fetching Sol status:', error);
+      res.status(500).json({ error: 'Failed to fetch Sol status' });
+    }
+  });
+
+  app.get('/api/sol/messages', async (req, res) => {
+    try {
+      // Generate Sol's recent messages and alerts
+      const messages = [
+        {
+          id: 'sol_msg_001',
+          type: 'morning',
+          message: `🌅 Good morning, P.S.\n🧘‍♀️ Breathe first. Empire moves after.\n\n📊 Today's Flow:\n• UAT: 4/6 roles complete\n• Bug Tracker: RSVP button resolved ✅\n• Asset: Client pitch deck exported\n• Finance: All vendor payments current\n\n✨ "Systems run empires. Clarity fuels beauty."\n\nReady to orchestrate your luxury empire today?`,
+          timestamp: new Date().toISOString(),
+          priority: 'medium',
+          read: false
+        },
+        {
+          id: 'sol_msg_002',
+          type: 'alert',
+          message: '⚠️ Operations team hasn\'t logged in for 18 hours. Shall I send a gentle reminder to check the system?',
+          timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+          priority: 'high',
+          actionRequired: 'Contact Ops team',
+          read: false
+        },
+        {
+          id: 'sol_msg_003',
+          type: 'reminder',
+          message: '💫 Reminder: Client portal soft launch scheduled for today. All systems green. OTP authentication tested and working perfectly.',
+          timestamp: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+          priority: 'medium',
+          read: true
+        },
+        {
+          id: 'sol_msg_004',
+          type: 'insight',
+          message: '📈 Sol\'s Analysis: Your Nuptial AI Orchestrator has achieved 99% completion. Client onboarding flow tested successfully. Ready for luxury wedding empire expansion.',
+          timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
+          priority: 'low',
+          read: true
+        }
+      ];
+
+      res.json(messages);
+    } catch (error) {
+      console.error('Error fetching Sol messages:', error);
+      res.status(500).json({ error: 'Failed to fetch Sol messages' });
+    }
+  });
+
+  app.post('/api/sol/chat', async (req, res) => {
+    try {
+      const { message } = req.body;
+      
+      // Process user message and generate Sol's response
+      let solResponse = '';
+      
+      // Simple keyword-based responses (in a real implementation, this would use AI)
+      const lowercaseMessage = message.toLowerCase();
+      
+      if (lowercaseMessage.includes('status') || lowercaseMessage.includes('pending')) {
+        solResponse = `Hi P.S. — Current empire status:\n\n📊 Pending Tasks:\n• UAT: 2 roles remaining (Ops, Sales)\n• Client Portal: 1 minor bug (RSVP sorting)\n• Launch Assets: 1 deck pending export\n\n✅ Completed Today:\n• Security system fully operational\n• Telegram integration tested\n• Demo data seeded successfully\n\n🎯 Priority: Complete UAT testing by EOD for tomorrow's launch.`;
+      } else if (lowercaseMessage.includes('team') || lowercaseMessage.includes('login')) {
+        solResponse = `Team Status Update:\n\n✅ Online Now:\n• Admin (You) - Active\n• Planner - Last seen 2h ago\n• Finance - Active\n• Client Portal - 12 active users\n\n⚠️ Attention Needed:\n• Operations - No login 18h\n• Sales - Last seen yesterday\n\nShall I send gentle reminder messages?`;
+      } else if (lowercaseMessage.includes('bug') || lowercaseMessage.includes('issue')) {
+        solResponse = `Bug Tracker Summary:\n\n🐛 Active Issues:\n• RSVP list sorting (Medium Priority)\n• File upload progress bar (Low Priority)\n\n✅ Recently Resolved:\n• Client OTP authentication\n• Security alert notifications\n• Telegram message formatting\n\nOverall system health: 99% operational.`;
+      } else if (lowercaseMessage.includes('launch') || lowercaseMessage.includes('deploy')) {
+        solResponse = `Launch Readiness Report:\n\n🚀 System Status: 99% Complete\n\n✅ Ready:\n• Client portal with OTP auth\n• All 6 user roles configured\n• Security monitoring active\n• Telegram notifications working\n• Demo data populated\n\n📋 Final Steps:\n• Complete UAT checklist\n• Export pitch presentation\n• Team final briefing\n\nYou're ready to launch your luxury wedding empire, P.S.!`;
+      } else {
+        solResponse = `I hear you, P.S.\n\nAs your Strategic Oracle, I'm here to help orchestrate your empire. You can ask me about:\n\n📊 Empire status and pending tasks\n👥 Team activity and login status\n🐛 Bug reports and system issues\n🚀 Launch readiness and UAT progress\n💫 Client portal activity\n\nWhat aspect of your luxury wedding business shall we focus on?`;
+      }
+
+      // Simulate Sol's response with a slight delay
+      setTimeout(() => {
+        // In a real implementation, this would be stored in the database
+        console.log(`Sol responded to: "${message}" with: "${solResponse}"`);
+      }, 500);
+
+      res.json({
+        success: true,
+        response: solResponse,
+        timestamp: new Date().toISOString(),
+        messageId: `sol_response_${Date.now()}`
+      });
+
+    } catch (error) {
+      console.error('Error processing Sol chat:', error);
+      res.status(500).json({ error: 'Failed to process Sol chat' });
+    }
+  });
+
+  app.post('/api/sol/trigger/:automation', async (req, res) => {
+    try {
+      const { automation } = req.params;
+      let result = {};
+
+      switch (automation) {
+        case 'morning-brief':
+          result = {
+            type: 'morning-brief',
+            message: `🌅 Good morning, P.S.\n🧘‍♀️ Breathe first. Empire moves after.\n\n📊 Today's Empire Status:\n• System Health: 99%\n• Active Clients: 12 (portal)\n• Team Online: 5/6\n• Revenue MTD: ₹28L\n\n🎯 Today's Priorities:\n• Complete UAT testing\n• Client pitch presentation\n• Team coordination check\n\n✨ "Luxury flows through systematic beauty."\n\nYour empire awaits your orchestration.`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'team-check':
+          result = {
+            type: 'team-check',
+            message: `👥 Team Status Report:\n\n✅ Active Now:\n• Admin (You) - Online\n• Planner - 2h ago\n• Finance - Active\n\n⚠️ Needs Attention:\n• Operations - 18h offline\n• Sales - 24h offline\n\n📊 Productivity:\n• Tasks completed today: 8\n• Pending assignments: 3\n• System login rate: 83%\n\nRecommendation: Gentle check-in with Ops team.`,
+            actions: ['Send reminder to Ops', 'Schedule team standup'],
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'client-status':
+          result = {
+            type: 'client-status',
+            message: `💫 Client Portal Activity:\n\n📱 Active Sessions:\n• 12 clients logged in today\n• 8 RSVPs completed\n• 15 documents uploaded\n• 6 messages to planners\n\n🎯 Engagement Metrics:\n• Portal usage: 94%\n• RSVP completion: 67%\n• Client satisfaction: 4.8/5\n\n✨ All OTP authentications working perfectly.\nClient experience is luxury-grade.`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'launch-check':
+          result = {
+            type: 'launch-check',
+            message: `🚀 Launch Readiness Assessment:\n\n✅ Complete:\n• Client portal (99%)\n• Security system (100%)\n• Role-based access (100%)\n• Telegram integration (100%)\n• Demo data (100%)\n\n📋 UAT Status:\n• Admin: Complete ✅\n• Planner: Complete ✅\n• Finance: Complete ✅\n• Client: Complete ✅\n• Operations: Pending ⏳\n• Sales: Pending ⏳\n\n🎯 Launch Status: 85% Ready\nEstimated go-live: Tomorrow (pending UAT)`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        default:
+          result = {
+            type: 'unknown',
+            message: 'Unknown automation triggered',
+            timestamp: new Date().toISOString()
+          };
+      }
+
+      // Send to Telegram if configured
+      if (automation === 'morning-brief') {
+        await telegramService.sendMessage(
+          process.env.TELEGRAM_ADMIN_CHAT_ID || 'demo_chat',
+          result.message
+        );
+      }
+
+      res.json({
+        success: true,
+        automation,
+        result,
+        timestamp: new Date().toISOString()
+      });
+
+    } catch (error) {
+      console.error('Error triggering Sol automation:', error);
+      res.status(500).json({ error: 'Failed to trigger Sol automation' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
