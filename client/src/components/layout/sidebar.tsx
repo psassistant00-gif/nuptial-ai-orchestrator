@@ -7,7 +7,9 @@ import {
   MessageCircle,
   BarChart3,
   LogOut,
-  User
+  User,
+  Target,
+  DollarSign
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -24,6 +26,8 @@ export default function Sidebar() {
 
   const navigationItems = [
     { icon: Home, label: "Dashboard", path: "/" },
+    { icon: Target, label: "Leads Pipeline", path: "/leads" },
+    { icon: DollarSign, label: "P&L Dashboard", path: "/admin-pl" },
     { icon: Calendar, label: "Admin Panel", path: "/admin" },
     { icon: BarChart3, label: "Analytics", path: "/analytics" },
     { icon: Users, label: "Guest List", path: "#", disabled: true },

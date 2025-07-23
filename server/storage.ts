@@ -1,10 +1,11 @@
 import { 
   users, weddings, events, guests, guestEvents, vendors, weddingVendors, 
-  tasks, files, whatsappMessages, 
+  tasks, files, telegramMessages, leadsPipeline, budgetItems, payments,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
-  type File, type InsertFile
+  type File, type InsertFile, type Lead, type InsertLead,
+  type BudgetItem, type InsertBudgetItem
 } from "@shared/schema";
 
 export interface IStorage {
@@ -52,6 +53,20 @@ export interface IStorage {
   getFilesByWedding(weddingId: number): Promise<File[]>;
   createFile(file: InsertFile): Promise<File>;
   deleteFile(id: number): Promise<boolean>;
+  
+  // Leads Pipeline methods
+  getLeads(): Promise<Lead[]>;
+  getLead(id: number): Promise<Lead | undefined>;
+  getLeadsByStage(stage: string): Promise<Lead[]>;
+  getLeadsByAssignee(userId: number): Promise<Lead[]>;
+  createLead(lead: InsertLead): Promise<Lead>;
+  updateLead(id: number, lead: Partial<InsertLead>): Promise<Lead | undefined>;
+  deleteLead(id: number): Promise<boolean>;
+  
+  // Budget methods
+  getBudgetByWedding(weddingId: number): Promise<BudgetItem[]>;
+  createBudgetItem(item: InsertBudgetItem): Promise<BudgetItem>;
+  updateBudgetItem(id: number, item: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -392,6 +407,64 @@ export class MemStorage implements IStorage {
   async deleteFile(id: number): Promise<boolean> {
     return this.files.delete(id);
   }
+
+  // Leads Pipeline methods - stub implementations for MemStorage
+  async getLeads(): Promise<Lead[]> {
+    return [];
+  }
+
+  async getLead(id: number): Promise<Lead | undefined> {
+    return undefined;
+  }
+
+  async getLeadsByStage(stage: string): Promise<Lead[]> {
+    return [];
+  }
+
+  async getLeadsByAssignee(userId: number): Promise<Lead[]> {
+    return [];
+  }
+
+  async createLead(lead: InsertLead): Promise<Lead> {
+    const id = this.currentId++;
+    const newLead: Lead = {
+      ...lead,
+      id,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    return newLead;
+  }
+
+  async updateLead(id: number, lead: Partial<InsertLead>): Promise<Lead | undefined> {
+    return undefined;
+  }
+
+  async deleteLead(id: number): Promise<boolean> {
+    return false;
+  }
+
+  // Budget methods - stub implementations for MemStorage
+  async getBudgetByWedding(weddingId: number): Promise<BudgetItem[]> {
+    return [];
+  }
+
+  async createBudgetItem(item: InsertBudgetItem): Promise<BudgetItem> {
+    const id = this.currentId++;
+    const newItem: BudgetItem = {
+      ...item,
+      id,
+      createdAt: new Date(),
+    };
+    return newItem;
+  }
+
+  async updateBudgetItem(id: number, item: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined> {
+    return undefined;
+  }
 }
 
-export const storage = new MemStorage();
+// Use DatabaseStorage if DATABASE_URL is available, otherwise fallback to MemStorage
+import { DatabaseStorage } from "./database";
+
+export const storage = process.env.DATABASE_URL ? new DatabaseStorage() : new MemStorage();

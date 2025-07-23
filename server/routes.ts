@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { telegramService } from "./telegram";
 import { whatsappReportService } from "./whatsapp-reports";
-import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema } from "@shared/schema";
+import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema, insertLeadsPipelineSchema, insertBudgetItemSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -420,6 +420,143 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Leads Pipeline API endpoints
+  app.get("/api/leads", async (req, res) => {
+    try {
+      const { stage, assignedTo } = req.query;
+      let leads;
+      
+      if (stage) {
+        leads = await storage.getLeadsByStage(stage as string);
+      } else if (assignedTo) {
+        leads = await storage.getLeadsByAssignee(Number(assignedTo));
+      } else {
+        leads = await storage.getLeads();
+      }
+      
+      res.json(leads);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch leads" });
+    }
+  });
+
+  app.get("/api/leads/:id", async (req, res) => {
+    try {
+      const lead = await storage.getLead(Number(req.params.id));
+      if (!lead) {
+        return res.status(404).json({ message: "Lead not found" });
+      }
+      res.json(lead);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch lead" });
+    }
+  });
+
+  app.post("/api/leads", async (req, res) => {
+    try {
+      const leadData = insertLeadsPipelineSchema.parse(req.body);
+      const lead = await storage.createLead(leadData);
+      res.json(lead);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create lead" });
+    }
+  });
+
+  app.patch("/api/leads/:id", async (req, res) => {
+    try {
+      const leadData = req.body;
+      const lead = await storage.updateLead(Number(req.params.id), leadData);
+      if (!lead) {
+        return res.status(404).json({ message: "Lead not found" });
+      }
+      res.json(lead);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update lead" });
+    }
+  });
+
+  app.delete("/api/leads/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteLead(Number(req.params.id));
+      if (!deleted) {
+        return res.status(404).json({ message: "Lead not found" });
+      }
+      res.json({ message: "Lead deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete lead" });
+    }
+  });
+
+  // P&L Dashboard Analytics API
+  app.get("/api/analytics/revenue-forecast", async (req, res) => {
+    try {
+      const leads = await storage.getLeads();
+      const activeLeads = leads.filter(lead => lead.status === "active");
+      
+      const pipelineValue = activeLeads.reduce((total, lead) => {
+        const weightedValue = (lead.budgetEstimate || 0) * (lead.probability || 0) / 100;
+        return total + weightedValue;
+      }, 0);
+
+      const confirmedRevenue = leads
+        .filter(lead => lead.status === "won")
+        .reduce((total, lead) => total + (lead.budgetEstimate || 0), 0);
+
+      const lostRevenue = leads
+        .filter(lead => lead.status === "lost")
+        .reduce((total, lead) => total + (lead.budgetEstimate || 0), 0);
+
+      const stageDistribution = activeLeads.reduce((acc, lead) => {
+        acc[lead.currentStage] = (acc[lead.currentStage] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+
+      res.json({
+        pipelineValue,
+        confirmedRevenue,
+        lostRevenue,
+        totalLeads: leads.length,
+        activeLeads: activeLeads.length,
+        conversionRate: leads.length > 0 ? (leads.filter(l => l.status === "won").length / leads.length * 100) : 0,
+        stageDistribution,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch revenue forecast" });
+    }
+  });
+
+  app.get("/api/analytics/profit-loss", async (req, res) => {
+    try {
+      const { timeframe = "month" } = req.query;
+      
+      // Get revenue data from leads and weddings
+      const leads = await storage.getLeads();
+      const weddings = await storage.getWeddings();
+      
+      const confirmedRevenue = leads
+        .filter(lead => lead.status === "won")
+        .reduce((total, lead) => total + (lead.budgetEstimate || 0), 0);
+
+      // Mock expense data - in real implementation, calculate from budget items
+      const expenses = confirmedRevenue * 0.7; // Assume 70% expense ratio
+      const netProfit = confirmedRevenue - expenses;
+      const profitMargin = confirmedRevenue > 0 ? (netProfit / confirmedRevenue * 100) : 0;
+
+      res.json({
+        revenue: confirmedRevenue,
+        expenses,
+        netProfit,
+        profitMargin,
+        timeframe,
+        eventCount: weddings.filter(w => w.status === "confirmed").length,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch P&L data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
+
+

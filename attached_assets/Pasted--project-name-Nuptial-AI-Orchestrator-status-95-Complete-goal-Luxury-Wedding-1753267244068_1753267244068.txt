@@ -1,0 +1,117 @@
+{
+  "project_name": "Nuptial AI Orchestrator",
+  "status": "95% Complete",
+  "goal": "Luxury Wedding CRM + Sales AI + Team Operations + Guest Automation + Revenue Intelligence",
+  "stack": {
+    "frontend": "React + TypeScript + TailwindCSS",
+    "backend": "Express.js with Node.js",
+    "database": "Supabase PostgreSQL (use drizzle-orm)",
+    "auth": "Google OAuth via Supabase",
+    "integrations": ["WhatsApp Reports", "Telegram Messaging Bot"],
+    "visuals": ["Luxury Indian Wedding UI Theme", "Color-coded Event Tags"]
+  },
+  "features": {
+    "✅ Completed": [
+      "8-Event Indian Wedding Workflow (Pre-Wedding to Vidaai)",
+      "Guest RSVP System + Smart Guest Search",
+      "Vendor Directory with Status Management",
+      "Budget Tracker with Payment Milestone Progress",
+      "Task Board with Priority Labels (Pink Priority Mode)",
+      "Voice-activated Smart Task Creation",
+      "Daily Digest Card with Metrics per Role",
+      "File Management System with Upload & Preview",
+      "Color-Coded Tags for Indian Rituals (Haldi, Mehendi, etc.)",
+      "Telegram Messaging Framework",
+      "Authentication System with Session Support",
+      "Analytics Panel with Live Charts",
+      "Weekly WhatsApp Auto-Report"
+    ],
+    "🔧 Remaining / Missing Features": {
+      "Database Setup": {
+        "description": "Replace in-memory data with persistent Supabase PostgreSQL",
+        "env_config": {
+          "DATABASE_URL": "Paste from Supabase project settings into .env"
+        }
+      },
+      "Google Auth Integration": {
+        "description": "Allow users to log in via Gmail",
+        "provider": "Google OAuth via Supabase",
+        "redirect_uri": "https://yourproject.supabase.co/auth/v1/callback",
+        "steps": [
+          "Create OAuth App in Google Cloud",
+          "Get Client ID and Secret",
+          "Enable Google in Supabase Auth Providers",
+          "Update frontend with signInWithOAuth({ provider: 'google' })"
+        ]
+      },
+      "Leads Pipeline & Forecasting": {
+        "description": "Kanban-style board to track incoming leads, their status, and financial forecast",
+        "table_name": "leads_pipeline",
+        "fields": [
+          "id", "client_name", "event_type", "event_date", "budget_estimate",
+          "current_stage", "probability", "status", "notes", "created_at"
+        ],
+        "ui": {
+          "kanban_columns": ["New", "Call Booked", "Proposal Sent", "Follow-Up", "Confirmed (Won)", "Lost"],
+          "forecast_widgets": [
+            "Expected Monthly Revenue",
+            "Probability-Weighted Pipeline Total",
+            "Value of Lost Deals",
+            "Hot Deal Alerts",
+            "Conversion Funnel Graph"
+          ],
+          "pink_priority_logic": "Deals above ₹10L, no movement in 3+ days = Pink Highlight"
+        }
+      },
+      "Admin P&L Dashboard": {
+        "description": "Real-time Profit & Loss view for Master Admin",
+        "data_sources": [
+          "budget_tracker",
+          "leads_pipeline",
+          "vendor_payments"
+        ],
+        "metrics": [
+          "Total Revenue Booked",
+          "Projected Revenue from Pipeline",
+          "Confirmed Event Budgets",
+          "Actual Expenses per Event",
+          "Net Profit per Event",
+          "Profit Margin %",
+          "Top Performing Lead Sources"
+        ],
+        "filters": [
+          "Time Period",
+          "Event Type",
+          "Lead Source",
+          "Planner Assigned"
+        ],
+        "visuals": ["Bar Chart", "Line Chart", "Pie Chart", "Net Profit Cards"]
+      },
+      "Optional Enhancements": [
+        "Mobile Responsive Layout for All Panels",
+        "Automated Email Campaigns (e.g., proposal follow-up reminders)",
+        "AI-based Lead Scoring & Lost Deal Prediction",
+        "Role-Based Dashboards: Bride | Groom | Planner | Admin | Vendor",
+        "Reminder System for Payment Deadlines + Guest RSVP Reminders"
+      ]
+    }
+  },
+  "deployment": {
+    "strategy": [
+      "1. Connect Supabase as live database",
+      "2. Enable Google Auth",
+      "3. Test Lead Pipeline and P&L Modules",
+      "4. Deploy on Replit Pro or Vercel + Supabase",
+      "5. Set up automated reports and backups"
+    ],
+    "final_note": "App is production-ready once DB + Auth + Forecast modules are live"
+  },
+  "priority_order": [
+    "1. Supabase Database Integration",
+    "2. Google OAuth Authentication",
+    "3. Leads Pipeline (Kanban + Forecast)",
+    "4. Admin P&L Dashboard",
+    "5. Optional AI + UI Upgrades",
+    "6. Final Deployment"
+  ]
+}

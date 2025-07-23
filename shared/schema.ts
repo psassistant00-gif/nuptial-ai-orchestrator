@@ -175,6 +175,27 @@ export const telegramMessages = pgTable("telegram_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Leads Pipeline for sales forecasting and revenue tracking
+export const leadsPipeline = pgTable("leads_pipeline", {
+  id: serial("id").primaryKey(),
+  clientName: text("client_name").notNull(),
+  clientEmail: text("client_email"),
+  clientPhone: text("client_phone"),
+  eventType: text("event_type").notNull(), // wedding, engagement, corporate
+  eventDate: date("event_date"),
+  budgetEstimate: integer("budget_estimate"),
+  currentStage: text("current_stage").notNull().default("new"), // new, call_booked, proposal_sent, follow_up, confirmed, lost
+  probability: integer("probability").default(20), // % probability of conversion
+  status: text("status").default("active"), // active, won, lost
+  notes: text("notes"),
+  leadSource: text("lead_source"), // referral, social_media, website, etc.
+  assignedTo: integer("assigned_to").references(() => users.id),
+  lastContact: timestamp("last_contact"),
+  nextFollowUp: date("next_follow_up"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -226,6 +247,12 @@ export const insertTelegramTemplateSchema = createInsertSchema(telegramTemplates
   createdAt: true,
 });
 
+export const insertLeadsPipelineSchema = createInsertSchema(leadsPipeline).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -248,3 +275,5 @@ export type Payment = typeof payments.$inferSelect;
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type TelegramTemplate = typeof telegramTemplates.$inferSelect;
 export type InsertTelegramTemplate = z.infer<typeof insertTelegramTemplateSchema>;
+export type Lead = typeof leadsPipeline.$inferSelect;
+export type InsertLead = z.infer<typeof insertLeadsPipelineSchema>;

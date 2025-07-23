@@ -8,6 +8,8 @@ import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 import AdminPanel from "@/pages/admin";
 import Analytics from "@/pages/analytics";
+import Leads from "@/pages/leads";
+import AdminPL from "@/pages/admin-pl";
 import { useAuth } from "@/lib/auth";
 
 function Router() {
@@ -29,6 +31,12 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/admin">
         {user ? <AdminPanel /> : <Login />}
+      </Route>
+      <Route path="/admin-pl">
+        {user ? <AdminPL /> : <Login />}
+      </Route>
+      <Route path="/leads">
+        {user ? <Leads /> : <Login />}
       </Route>
       <Route path="/analytics">
         {user ? <Analytics /> : <Login />}

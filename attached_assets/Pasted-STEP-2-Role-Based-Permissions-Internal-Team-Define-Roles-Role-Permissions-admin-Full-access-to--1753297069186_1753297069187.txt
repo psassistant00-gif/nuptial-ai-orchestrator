@@ -1,0 +1,81 @@
+STEP 2: Role-Based Permissions (Internal Team)
+
+Define Roles:
+Role	Permissions
+admin	Full access to CRM, edit all pipelines, view P&L, manage users
+planner	Access only to their assigned events and leads
+finance	View P&L, mark payments, see budgets
+viewer	Read-only, useful for interns or limited roles
+Set roles via Supabase Auth user metadata or a separate user_roles table.
+
+🎯 STEP 3: Future Client Access (Beta-Ready)
+
+Later, you'll allow brides/grooms/families to:
+
+View event checklist progress
+Upload documents (outfits, cards)
+See guest RSVP dashboard
+Chat with assigned planner (via Telegram/WhatsApp)
+We’ll build this with limited dashboard access using the same auth flow, but filtered by user_id.
+
+📊 STEP 4: P&L Charts with Chart.js
+
+Add to AdminPnLDashboard.tsx
+Install Chart.js:
+
+npm install chart.js react-chartjs-2
+Add Line Chart:
+
+import { Line } from 'react-chartjs-2';
+
+const pnlChartData = {
+  labels: pnlData.map(entry => entry.event_name),
+  datasets: [
+    {
+      label: 'Revenue',
+      data: pnlData.map(e => e.revenue),
+      borderColor: '#10B981',
+    },
+    {
+      label: 'Expenses',
+      data: pnlData.map(e => e.expenses),
+      borderColor: '#EF4444',
+    }
+  ]
+};
+
+<Line data={pnlChartData} />
+✨ STEP 5: AI Cold Lead Detection Module
+
+Add logic like:
+
+function detectColdLeads(leads) {
+  return leads.filter(lead => {
+    const daysSinceUpdate = (new Date() - new Date(lead.updated_at)) / (1000 * 60 * 60 * 24);
+    return (
+      lead.current_stage === "Proposal Sent" &&
+      daysSinceUpdate > 5 &&
+      lead.probability < 0.5
+    );
+  });
+}
+Show suggestion:
+
+⚠️ This lead is inactive for 5+ days. Move to “Lost”?
+Integrate this as a sidebar notification or inside the Kanban card UI.
+
+📤 STEP 6: Export Reports as PDF or WhatsApp Summary
+
+Use html2pdf.js or Replit PDF export for:
+
+PDF download of event budgets, guest list, lead pipeline
+Monthly P&L snapshot for admin
+Printable vendor payment tracker
+WhatsApp Summary Bot (daily):
+
+Integrate with Twilio or WATI
+Send digest like:
+📝 Daily PSPL Summary:
+• 2 Hot Leads (₹24L forecast)
+• 1 Lead inactive for 7 days
+• Net P&L This Month: ₹3.5L Profit
