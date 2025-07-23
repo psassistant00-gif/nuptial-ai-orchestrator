@@ -15,7 +15,7 @@ import { useLocation, Link } from "wouter";
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -23,13 +23,13 @@ export default function Sidebar() {
   };
 
   const navigationItems = [
-    { icon: Home, label: "Dashboard", path: "/", active: true },
+    { icon: Home, label: "Dashboard", path: "/" },
     { icon: Calendar, label: "Admin Panel", path: "/admin" },
     { icon: BarChart3, label: "Analytics", path: "/analytics" },
-    { icon: Users, label: "Guest List" },
-    { icon: Handshake, label: "Vendors" },
-    { icon: CheckSquare, label: "Tasks" },
-    { icon: MessageCircle, label: "Telegram" },
+    { icon: Users, label: "Guest List", path: "#", disabled: true },
+    { icon: Handshake, label: "Vendors", path: "#", disabled: true },
+    { icon: CheckSquare, label: "Tasks", path: "#", disabled: true },
+    { icon: MessageCircle, label: "Telegram", path: "#", disabled: true },
   ];
 
   return (
@@ -53,35 +53,39 @@ export default function Sidebar() {
 
       <nav className="mt-6">
         <ul className="space-y-2 px-4">
-          {navigationItems.map((item) => (
-            <li key={item.label}>
-              {item.path ? (
-                <Link href={item.path}>
+          {navigationItems.map((item) => {
+            const isActive = location === item.path;
+            const isDisabled = item.disabled;
+            
+            if (item.path === "#" || isDisabled) {
+              return (
+                <li key={item.label}>
                   <button
-                    className={`flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg transition-colors ${
-                      item.active
-                        ? "bg-blush-100 text-gray-800"
-                        : "text-gray-600 hover:bg-blush-100 hover:text-gray-800"
-                    }`}
+                    disabled
+                    className="flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg text-gray-400 cursor-not-allowed opacity-50"
                   >
                     <item.icon className="w-5 h-5" />
                     <span>{item.label}</span>
                   </button>
+                </li>
+              );
+            }
+            
+            return (
+              <li key={item.label}>
+                <Link href={item.path}>
+                  <a className={`flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg transition-colors no-underline ${
+                    isActive
+                      ? "bg-blush-100 text-gray-800 font-medium"
+                      : "text-gray-600 hover:bg-blush-50 hover:text-gray-800"
+                  }`}>
+                    <item.icon className="w-5 h-5" />
+                    <span>{item.label}</span>
+                  </a>
                 </Link>
-              ) : (
-                <button
-                  className={`flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg transition-colors ${
-                    item.active
-                      ? "bg-blush-100 text-gray-800"
-                      : "text-gray-600 hover:bg-blush-100 hover:text-gray-800"
-                  }`}
-                >
-                  <item.icon className="w-5 h-5" />
-                  <span>{item.label}</span>
-                </button>
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </nav>
 

@@ -75,6 +75,29 @@
   .font-serif {
     font-family: 'Playfair Display', serif;
   }
+  
+  /* Remove any default button styling */
+  button {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  
+  /* Remove any circle backgrounds on navigation elements */
+  nav button, nav a {
+    background-color: transparent !important;
+    border-radius: 0.5rem;
+    transition: background-color 0.2s ease;
+  }
+  
+  nav button:hover, nav a:hover {
+    background-color: var(--blush-50) !important;
+  }
 }
 
 @layer utilities {
@@ -89,6 +112,13 @@
   }
   .bg-blush-300 {
     background-color: var(--blush-300);
+  }
+  
+  .hover\:bg-blush-50:hover {
+    background-color: var(--blush-50);
+  }
+  .hover\:bg-blush-100:hover {
+    background-color: var(--blush-100);
   }
   
   .bg-gold-50 {
