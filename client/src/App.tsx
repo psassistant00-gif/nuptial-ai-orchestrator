@@ -10,6 +10,7 @@ import AdminPanel from "@/pages/admin";
 import Analytics from "@/pages/analytics";
 import Leads from "@/pages/leads";
 import AdminPL from "@/pages/admin-pl";
+import RoleTestPage from "@/pages/role-test";
 import { useAuth } from "@/lib/auth";
 
 function Router() {
@@ -40,6 +41,9 @@ function Router() {
       </Route>
       <Route path="/analytics">
         {user ? <Analytics /> : <Login />}
+      </Route>
+      <Route path="/role-test">
+        <RoleTestPage />
       </Route>
       <Route path="/">
         {user ? <Dashboard /> : <Login />}

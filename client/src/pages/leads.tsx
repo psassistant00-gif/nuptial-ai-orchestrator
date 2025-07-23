@@ -16,6 +16,7 @@ import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
 import { Plus, Phone, Mail, Calendar, DollarSign, User, TrendingUp } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 
 type LeadFormData = z.infer<typeof insertLeadsPipelineSchema>;
 
@@ -36,6 +37,14 @@ const statusColors = {
 } as const;
 
 export default function LeadsPage() {
+  return (
+    <PermissionGate permission="canViewLeads" showError>
+      <LeadsPageContent />
+    </PermissionGate>
+  );
+}
+
+function LeadsPageContent() {
   const [selectedStage, setSelectedStage] = useState<string>("all");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const queryClient = useQueryClient();

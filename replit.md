@@ -47,8 +47,12 @@ A luxury destination wedding planner CRM system designed for managing 2-day Indi
 
 ### Authentication & Authorization
 - Simple username/password authentication stored in localStorage
-- Role-based access control (admin, planner, client, vendor)
+- Role-based access control with 6 distinct roles: admin, planner, finance, viewer, client, vendor
+- Granular permission system with 16 specific permissions (canViewDashboard, canEditLeads, etc.)
+- Event-based access control with assigned_events array for user-specific event access
+- Custom permission overrides via permissions JSONB column
 - Session-based authentication for API endpoints
+- PermissionGate and RoleGate components for UI access control
 
 ## Data Flow
 
@@ -68,6 +72,7 @@ A luxury destination wedding planner CRM system designed for managing 2-day Indi
 - **Files**: Document management system
 - **Leads Pipeline**: Sales funnel with UUID IDs, stages (New, Call Booked, Proposal Sent, Follow-Up, Won, Lost)
 - **P&L Entries**: Profit and loss tracking with auto-calculated net profit and profit margin columns
+- **Role-Based Permissions**: Comprehensive permission system with assigned_events and custom permissions support
 
 ## External Dependencies
 
@@ -115,6 +120,7 @@ A luxury destination wedding planner CRM system designed for managing 2-day Indi
 Changelog:
 - June 25, 2025. Initial setup
 - July 23, 2025. Added P&L entries table with UUID primary keys, auto-calculated profit margins, and lead relationship tracking
+- July 23, 2025. Implemented comprehensive role-based access control system with 6 roles, 16 granular permissions, event-based access, and UI permission gates
 ```
 
 ## User Preferences

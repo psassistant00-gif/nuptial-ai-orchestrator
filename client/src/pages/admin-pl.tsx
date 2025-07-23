@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { TrendingUp, TrendingDown, DollarSign, Users, Calendar, Target, Percent, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { useState } from "react";
 import type { PnlEntry } from "@shared/schema";
+import { PermissionGate } from "@/components/auth/PermissionGate";
 
 // P&L Dashboard Component
 function AdminPnLDashboard({ pnlData }: { pnlData: PnlEntry[] }) {
@@ -59,6 +60,14 @@ const COLORS = ['#f43f5e', '#ec4899', '#8b5cf6', '#3b82f6', '#06b6d4'];
 export default function AdminPLPage() {
   const [timeframe, setTimeframe] = useState("month");
 
+  return (
+    <PermissionGate permission="canViewPnL" showError>
+      <AdminPLPageContent timeframe={timeframe} setTimeframe={setTimeframe} />
+    </PermissionGate>
+  );
+}
+
+function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; setTimeframe: (value: string) => void }) {
   const { data: revenueData, isLoading: revenueLoading } = useQuery<RevenueData>({
     queryKey: ["/api/analytics/revenue-forecast"],
   });

@@ -9,7 +9,9 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  role: text("role").notNull().default("client"), // admin, planner, client, vendor
+  role: text("role").notNull().default("client"), // admin, planner, finance, viewer, client, vendor
+  assignedEvents: text("assigned_events").array(), // Event IDs user has access to
+  permissions: jsonb("permissions"), // Custom permissions object
   createdAt: timestamp("created_at").defaultNow(),
 });
 

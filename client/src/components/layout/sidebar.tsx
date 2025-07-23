@@ -9,11 +9,15 @@ import {
   LogOut,
   User,
   Target,
-  DollarSign
+  DollarSign,
+  Shield,
+  Eye
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
 import { useLocation, Link } from "wouter";
+import { hasPermission } from "@/lib/permissions";
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
@@ -25,16 +29,87 @@ export default function Sidebar() {
   };
 
   const navigationItems = [
-    { icon: Home, label: "Dashboard", path: "/" },
-    { icon: Target, label: "Leads Pipeline", path: "/leads" },
-    { icon: DollarSign, label: "P&L Dashboard", path: "/admin-pl" },
-    { icon: Calendar, label: "Admin Panel", path: "/admin" },
-    { icon: BarChart3, label: "Analytics", path: "/analytics" },
-    { icon: Users, label: "Guest List", path: "#", disabled: true },
-    { icon: Handshake, label: "Vendors", path: "#", disabled: true },
-    { icon: CheckSquare, label: "Tasks", path: "#", disabled: true },
-    { icon: MessageCircle, label: "Telegram", path: "#", disabled: true },
+    { 
+      icon: Home, 
+      label: "Dashboard", 
+      path: "/", 
+      permission: "canViewDashboard",
+      roles: ["admin", "planner", "finance", "viewer", "client"]
+    },
+    { 
+      icon: Target, 
+      label: "Leads Pipeline", 
+      path: "/leads", 
+      permission: "canViewLeads",
+      roles: ["admin", "planner", "finance", "viewer"],
+      badge: user?.role === "admin" ? "Admin" : undefined
+    },
+    { 
+      icon: DollarSign, 
+      label: "P&L Dashboard", 
+      path: "/admin-pl", 
+      permission: "canViewPnL",
+      roles: ["admin", "finance"]
+    },
+    { 
+      icon: Calendar, 
+      label: "Admin Panel", 
+      path: "/admin", 
+      permission: "canAccessAdmin",
+      roles: ["admin"]
+    },
+    { 
+      icon: BarChart3, 
+      label: "Analytics", 
+      path: "/analytics", 
+      permission: "canViewAnalytics",
+      roles: ["admin", "finance"]
+    },
+    { 
+      icon: Users, 
+      label: "Guest Management", 
+      path: "#", 
+      permission: "canViewGuests",
+      roles: ["admin", "planner", "viewer", "client"],
+      disabled: true 
+    },
+    { 
+      icon: Handshake, 
+      label: "Vendor Directory", 
+      path: "#", 
+      permission: "canViewVendors",
+      roles: ["admin", "planner", "finance", "viewer", "client"],
+      disabled: true 
+    },
+    { 
+      icon: CheckSquare, 
+      label: "Task Management", 
+      path: "#", 
+      permission: "canViewTasks",
+      roles: ["admin", "planner", "viewer", "client", "vendor"],
+      disabled: true 
+    },
+    { 
+      icon: MessageCircle, 
+      label: "Communications", 
+      path: "#", 
+      permission: "canViewTasks",
+      roles: ["admin", "planner"],
+      disabled: true 
+    },
   ];
+
+  const filteredNavigationItems = navigationItems.filter(item => {
+    if (!user) return false;
+    
+    // Check role access
+    if (!item.roles.includes(user.role)) return false;
+    
+    // Check specific permission
+    if (item.permission && !hasPermission(user, item.permission as any)) return false;
+    
+    return true;
+  });
 
   return (
     <div className="w-64 bg-white shadow-lg border-r border-blush-200">
@@ -50,14 +125,22 @@ export default function Sidebar() {
           </div>
           <div>
             <p className="font-medium text-gray-800">{user?.name}</p>
-            <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
+            <div className="flex items-center space-x-2">
+              <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
+              {(user?.role === "admin" || user?.role === "finance") && (
+                <Badge variant="outline" className="text-xs px-1 py-0">
+                  <Shield className="w-3 h-3 mr-1" />
+                  {user.role === "admin" ? "Full Access" : "Financial"}
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       <nav className="mt-6">
         <ul className="space-y-2 px-4">
-          {navigationItems.map((item) => {
+          {filteredNavigationItems.map((item) => {
             const isActive = location === item.path;
             const isDisabled = item.disabled;
             
