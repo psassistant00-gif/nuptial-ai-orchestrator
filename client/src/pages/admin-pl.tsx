@@ -17,7 +17,7 @@ function AdminPnLDashboard({ pnlData }: { pnlData: PnlEntry[] }) {
   const margin = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(2) : '0.00';
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6">
       <PnLCard title="Total Revenue" value={`₹${totalRevenue.toLocaleString()}`} />
       <PnLCard title="Total Expenses" value={`₹${totalExpenses.toLocaleString()}`} />
       <PnLCard title="Net Profit" value={`₹${netProfit.toLocaleString()}`} />
