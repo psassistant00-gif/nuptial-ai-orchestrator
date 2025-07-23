@@ -20,11 +20,12 @@ import { formatDistanceToNow } from "date-fns";
 type LeadFormData = z.infer<typeof insertLeadsPipelineSchema>;
 
 const stageColors = {
-  "initial-contact": "bg-blue-100 text-blue-800",
-  "qualification": "bg-yellow-100 text-yellow-800", 
-  "proposal": "bg-purple-100 text-purple-800",
-  "negotiation": "bg-orange-100 text-orange-800",
-  "closure": "bg-green-100 text-green-800",
+  "New": "bg-blue-100 text-blue-800",
+  "Call Booked": "bg-yellow-100 text-yellow-800", 
+  "Proposal Sent": "bg-purple-100 text-purple-800",
+  "Follow-Up": "bg-orange-100 text-orange-800",
+  "Won": "bg-green-100 text-green-800",
+  "Lost": "bg-red-100 text-red-800",
 } as const;
 
 const statusColors = {
@@ -72,17 +73,13 @@ export default function LeadsPage() {
     resolver: zodResolver(insertLeadsPipelineSchema),
     defaultValues: {
       clientName: "",
-      clientEmail: "",
-      clientPhone: "",
+      eventType: "",
       eventDate: "",
-      eventType: "wedding",
       budgetEstimate: 0,
-      currentStage: "initial-contact",
+      currentStage: "New",
       status: "active",
-      probability: 25,
-      leadSource: "",
+      probability: 0.25,
       notes: "",
-      assignedTo: 1,
     },
   });
 
@@ -92,11 +89,12 @@ export default function LeadsPage() {
 
   const stages = [
     { value: "all", label: "All Stages", count: leads.length },
-    { value: "initial-contact", label: "Initial Contact", count: leads.filter((l: Lead) => l.currentStage === "initial-contact").length },
-    { value: "qualification", label: "Qualification", count: leads.filter((l: Lead) => l.currentStage === "qualification").length },
-    { value: "proposal", label: "Proposal", count: leads.filter((l: Lead) => l.currentStage === "proposal").length },
-    { value: "negotiation", label: "Negotiation", count: leads.filter((l: Lead) => l.currentStage === "negotiation").length },
-    { value: "closure", label: "Closure", count: leads.filter((l: Lead) => l.currentStage === "closure").length },
+    { value: "New", label: "New", count: leads.filter((l: Lead) => l.currentStage === "New").length },
+    { value: "Call Booked", label: "Call Booked", count: leads.filter((l: Lead) => l.currentStage === "Call Booked").length },
+    { value: "Proposal Sent", label: "Proposal Sent", count: leads.filter((l: Lead) => l.currentStage === "Proposal Sent").length },
+    { value: "Follow-Up", label: "Follow-Up", count: leads.filter((l: Lead) => l.currentStage === "Follow-Up").length },
+    { value: "Won", label: "Won", count: leads.filter((l: Lead) => l.currentStage === "Won").length },
+    { value: "Lost", label: "Lost", count: leads.filter((l: Lead) => l.currentStage === "Lost").length },
   ];
 
   const handleStageUpdate = (leadId: number, newStage: string) => {
@@ -146,43 +144,14 @@ export default function LeadsPage() {
             </DialogHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="clientName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Client Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter client name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="clientPhone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Phone Number</FormLabel>
-                        <FormControl>
-                          <Input placeholder="+1 (555) 123-4567" {...field} value={field.value || ""} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                
                 <FormField
                   control={form.control}
-                  name="clientEmail"
+                  name="clientName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email Address</FormLabel>
+                      <FormLabel>Client Name</FormLabel>
                       <FormControl>
-                        <Input type="email" placeholder="client@example.com" {...field} value={field.value || ""} />
+                        <Input placeholder="Enter client name" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -192,12 +161,12 @@ export default function LeadsPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
-                    name="eventDate"
+                    name="eventType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Wedding Date</FormLabel>
+                        <FormLabel>Event Type</FormLabel>
                         <FormControl>
-                          <Input type="date" {...field} value={field.value || ""} />
+                          <Input placeholder="Wedding, Reception, Corporate" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -205,12 +174,12 @@ export default function LeadsPage() {
                   />
                   <FormField
                     control={form.control}
-                    name="eventType"
+                    name="eventDate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Event Type</FormLabel>
+                        <FormLabel>Event Date</FormLabel>
                         <FormControl>
-                          <Input placeholder="Wedding, Reception" {...field} value={field.value || ""} />
+                          <Input type="date" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -226,7 +195,7 @@ export default function LeadsPage() {
                       <FormItem>
                         <FormLabel>Budget Estimate (₹)</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} value={field.value || 0} onChange={e => field.onChange(Number(e.target.value))} />
+                          <Input type="number" {...field} onChange={e => field.onChange(Number(e.target.value) || 0)} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -237,9 +206,9 @@ export default function LeadsPage() {
                     name="probability"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Win Probability (%)</FormLabel>
+                        <FormLabel>Win Probability (0-1)</FormLabel>
                         <FormControl>
-                          <Input type="number" min="0" max="100" {...field} value={field.value || 0} onChange={e => field.onChange(Number(e.target.value))} />
+                          <Input type="number" min="0" max="1" step="0.1" {...field} onChange={e => field.onChange(Number(e.target.value) || 0)} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -258,11 +227,12 @@ export default function LeadsPage() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="initial-contact">Initial Contact</SelectItem>
-                            <SelectItem value="qualification">Qualification</SelectItem>
-                            <SelectItem value="proposal">Proposal</SelectItem>
-                            <SelectItem value="negotiation">Negotiation</SelectItem>
-                            <SelectItem value="closure">Closure</SelectItem>
+                            <SelectItem value="New">New</SelectItem>
+                            <SelectItem value="Call Booked">Call Booked</SelectItem>
+                            <SelectItem value="Proposal Sent">Proposal Sent</SelectItem>
+                            <SelectItem value="Follow-Up">Follow-Up</SelectItem>
+                            <SelectItem value="Won">Won</SelectItem>
+                            <SelectItem value="Lost">Lost</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -270,20 +240,6 @@ export default function LeadsPage() {
                     )}
                   />
                 </div>
-
-                <FormField
-                  control={form.control}
-                  name="leadSource"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Lead Source</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Website, Referral, Instagram" {...field} value={field.value || ""} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
 
                 <FormField
                   control={form.control}
@@ -340,7 +296,7 @@ export default function LeadsPage() {
                   <CardTitle className="text-lg text-gray-900">{lead.clientName}</CardTitle>
                   <CardDescription className="flex items-center mt-1">
                     <Calendar className="w-4 h-4 mr-1" />
-                    {lead.weddingDate ? new Date(lead.weddingDate).toLocaleDateString() : "Date TBD"}
+                    {lead.eventDate ? new Date(lead.eventDate).toLocaleDateString() : "Date TBD"}
                   </CardDescription>
                 </div>
                 <div className="flex flex-col gap-1">
@@ -356,31 +312,20 @@ export default function LeadsPage() {
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="flex items-center text-gray-600">
-                  <User className="w-4 h-4 mr-1" />
-                  {lead.guestCount} guests
+                  <Calendar className="w-4 h-4 mr-1" />
+                  {lead.eventType || "Event Type TBD"}
                 </span>
                 <span className="flex items-center text-gray-600">
                   <DollarSign className="w-4 h-4 mr-1" />
-                  ₹{lead.budgetEstimate?.toLocaleString() || "TBD"}
+                  ₹{Number(lead.budgetEstimate)?.toLocaleString() || "TBD"}
                 </span>
               </div>
               
               <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">{lead.destination}</span>
                 <span className="flex items-center text-green-600">
                   <TrendingUp className="w-4 h-4 mr-1" />
-                  {lead.probability}%
+                  {Math.round((Number(lead.probability) || 0) * 100)}%
                 </span>
-              </div>
-
-              <div className="flex items-center space-x-2 text-sm text-gray-500">
-                <Phone className="w-4 h-4" />
-                <span>{lead.contactPhone}</span>
-              </div>
-              
-              <div className="flex items-center space-x-2 text-sm text-gray-500">
-                <Mail className="w-4 h-4" />
-                <span className="truncate">{lead.contactEmail}</span>
               </div>
 
               {lead.notes && (
@@ -393,18 +338,19 @@ export default function LeadsPage() {
                     Added {formatDistanceToNow(new Date(lead.createdAt))} ago
                   </span>
                   <Select 
-                    value={lead.currentStage} 
+                    value={lead.currentStage || "New"} 
                     onValueChange={(value) => handleStageUpdate(lead.id, value)}
                   >
                     <SelectTrigger className="w-32 h-8 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="initial-contact">Initial Contact</SelectItem>
-                      <SelectItem value="qualification">Qualification</SelectItem>
-                      <SelectItem value="proposal">Proposal</SelectItem>
-                      <SelectItem value="negotiation">Negotiation</SelectItem>
-                      <SelectItem value="closure">Closure</SelectItem>
+                      <SelectItem value="New">New</SelectItem>
+                      <SelectItem value="Call Booked">Call Booked</SelectItem>
+                      <SelectItem value="Proposal Sent">Proposal Sent</SelectItem>
+                      <SelectItem value="Follow-Up">Follow-Up</SelectItem>
+                      <SelectItem value="Won">Won</SelectItem>
+                      <SelectItem value="Lost">Lost</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

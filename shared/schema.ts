@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb, date } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, date, uuid, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -177,23 +177,16 @@ export const telegramMessages = pgTable("telegram_messages", {
 
 // Leads Pipeline for sales forecasting and revenue tracking
 export const leadsPipeline = pgTable("leads_pipeline", {
-  id: serial("id").primaryKey(),
+  id: uuid("id").primaryKey().defaultRandom(),
   clientName: text("client_name").notNull(),
-  clientEmail: text("client_email"),
-  clientPhone: text("client_phone"),
-  eventType: text("event_type").notNull(), // wedding, engagement, corporate
+  eventType: text("event_type"),
   eventDate: date("event_date"),
-  budgetEstimate: integer("budget_estimate"),
-  currentStage: text("current_stage").notNull().default("new"), // new, call_booked, proposal_sent, follow_up, confirmed, lost
-  probability: integer("probability").default(20), // % probability of conversion
-  status: text("status").default("active"), // active, won, lost
+  budgetEstimate: numeric("budget_estimate"),
+  currentStage: text("current_stage"), // New, Call Booked, Proposal Sent, Follow-Up, Won, Lost
+  probability: numeric("probability"), // 0 to 1
+  status: text("status"), // active, won, lost
   notes: text("notes"),
-  leadSource: text("lead_source"), // referral, social_media, website, etc.
-  assignedTo: integer("assigned_to").references(() => users.id),
-  lastContact: timestamp("last_contact"),
-  nextFollowUp: date("next_follow_up"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 // Insert schemas
@@ -250,7 +243,6 @@ export const insertTelegramTemplateSchema = createInsertSchema(telegramTemplates
 export const insertLeadsPipelineSchema = createInsertSchema(leadsPipeline).omit({
   id: true,
   createdAt: true,
-  updatedAt: true,
 });
 
 // Types
