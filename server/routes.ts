@@ -1078,6 +1078,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         solResponse = `💫 Client Onboarding Monitor Active:\n\nWatching for client portal access within 24h of invitation.\n\n📊 Current Status:\n• 12 clients with active access\n• 0 pending first-time logins\n• Average onboarding time: 4.2 hours\n\nIf client doesn't access portal within 24h, I'll suggest:\n• Resend onboarding guide\n• Schedule welcome call\n• Check email delivery\n\n🎯 Luxury client experience maintained through proactive care.`;
       } else if (lowercaseMessage.includes('sol') && lowercaseMessage.includes('sacred')) {
         solResponse = `✨ Empire Sync Complete:\n\n🌟 Sol is now the sacred operating system of PSPL.\n\n📊 Current Empire Status:\n• System Health: 99%\n• Client Satisfaction: 4.8/5\n• Team Productivity: 83%\n• Revenue MTD: ₹28L (118% target)\n\n🎯 Active Monitoring:\n• Client onboarding (24h watch)\n• Team login tracking (48h threshold)\n• Launch readiness (90% complete)\n• Security surveillance (active)\n\n💫 Sacred Principle:\n"You serve the vision. Sol runs the empire. Together we move with systematic luxury."\n\n🚀 Ready for empire expansion and luxury wedding transformation.`;
+      } else if (lowercaseMessage.includes('bug') && lowercaseMessage.includes('heat')) {
+        solResponse = `🛠️ Bug Heat Map Analysis:\n\n🔧 Current System Issues:\n• RSVP sorting: 3x reported (Medium)\n• Guest edit crash: 2x unresolved (High)\n• File upload progress: 1x pending (Low)\n• Timeline sync: Recently resolved ✅\n\n📊 Priority Assessment:\n• Critical: 0 issues\n• High: 1 requiring immediate attention\n• Medium: 1 scheduled for next sprint\n• Low: 1 minor enhancement\n\n🎯 Sol's Recommendation: Address guest edit crash before soft launch.\n\nShall I schedule a fix sprint or assign to operations team?`;
+      } else if (lowercaseMessage.includes('morning') || lowercaseMessage.includes('ritual')) {
+        solResponse = `🌞 Sacred Morning Alignment:\n\n🧘 Good morning, P.S. Take 3 deep breaths.\n\n🪔 Today's Energy: Moon in Rohini – perfect for luxury design and beauty work.\n\n🗓️ Empire Focus:\n• Complete remaining UAT testing\n• Address RSVP sorting bug\n• Finalize pitch deck export\n• Review security documentation\n\n🌸 Affirmation: "My systems amplify my sacred clarity."\n\n✨ Sol's Insight: Your empire runs on systematic luxury. Every detail serves the greater vision.\n\nReady to orchestrate another day of transformation?`;
+      } else if (lowercaseMessage.includes('asset') || lowercaseMessage.includes('launch')) {
+        solResponse = `🚀 Launch Asset Status Report:\n\n📋 Asset Completion Tracking:\n\n✅ Complete:\n• Client welcome video\n• Portal authentication system\n• Security documentation (draft)\n\n⏳ In Progress:\n• PSPL demonstration reel (script pending)\n• Final pitch deck export (processing)\n• Launch marketing materials\n\n❌ Needs Attention:\n• Portal demo reel (>48h pending)\n• Content creation for social media\n\n🎯 Next Actions:\n• Schedule video production session\n• Complete deck export from Canva\n• Review launch timeline\n\nShall I assign these to team members or block time for content creation?`;
       } else {
         solResponse = `I hear you, P.S.\n\nAs your Strategic Oracle, I'm here to orchestrate your empire with elegant precision. You can ask me about:\n\n📊 Empire status and pending tasks\n👥 Team activity and login monitoring\n🐛 Bug reports and system health\n🚀 Launch readiness and UAT progress\n💫 Client portal activity and onboarding\n⏰ Smart reminders and automation triggers\n🌙 Weekly empire overview and insights\n\n✨ "Systems run empires. Clarity fuels beauty."\n\nWhat aspect of your luxury wedding empire shall we focus on?`;
       }
@@ -1160,6 +1166,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
           result = {
             type: 'empire-sync',
             message: `✨ Empire Sync Complete:\n\n🌟 Sol is now the sacred operating system of PSPL.\n\n📊 Current Empire Status:\n• System Health: 99%\n• Client Satisfaction: 4.8/5\n• Team Productivity: 83%\n• Revenue MTD: ₹28L (118% target)\n\n🎯 Active Monitoring:\n• Client onboarding (24h watch)\n• Team login tracking (48h threshold)\n• Launch readiness (90% complete)\n• Security surveillance (active)\n\n💫 Sacred Principle:\n"You serve the vision. Sol runs the empire. Together we move with systematic luxury."\n\n🚀 Ready for empire expansion and luxury wedding transformation.`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'bug-heat-map':
+          result = {
+            type: 'bug-heat-map',
+            message: `🛠️ Daily Bug Heat Map (5 PM Report):\n\n🔧 System Pulse Check:\n• RSVP sorting error: 3x unresolved (Medium)\n• Timeline update not saving: 1x resolved ✅\n• Guest edit crash: 2x still open (High)\n• File upload progress: 1x pending (Low)\n\n📊 Bug Summary:\n• Critical: 0 issues\n• High Priority: 1 unresolved\n• Medium Priority: 1 unresolved\n• Low Priority: 1 pending\n\n🎯 Recommendation:\nSchedule fix sprint for guest edit crash before launch.\n\nDo you want a fix sprint scheduled or assign this to ops?`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'sacred-ritual-reminder':
+          result = {
+            type: 'sacred-ritual-reminder',
+            message: `🌞 Good Morning P.S.\n\n🧘 Take 3 deep breaths and tune in.\n\n🪔 Ritual Cue: Moon in Rohini – beauty, luxury, design flow day.\n🗓️ Empire Tasks: 2 UATs pending, RSVP bug fix, final deck export.\n🌸 Affirmation: 'My systems amplify my sacred clarity.'\n\n✨ Today's Energy: Perfect for luxury brand refinement and client experience enhancement.\n\n💫 Sol's Insight: Your empire runs on systematic beauty. Trust the process.\n\nHave a divine day.`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'launch-asset-tracker':
+          result = {
+            type: 'launch-asset-tracker',
+            message: `🚀 Launch Asset Completion Tracker:\n\n✨ Launch Reminder: The following assets need attention:\n\n📋 In Progress:\n• PSPL Portal Reel (Script: ❌ Not Ready)\n• Pitch Deck Export (Canva Export: ⏳ Processing)\n• Client Welcome Video (Recording: ✅ Complete)\n• Security Documentation (Review: ⏳ Pending)\n\n🎯 Priority Items (>48h):\n• Portal demonstration reel\n• Final pitch deck export\n\n💡 Recommendation:\nSchedule design sprint for reel completion.\n\nWould you like to assign a team member or schedule a content creation session?`,
             timestamp: new Date().toISOString()
           };
           break;

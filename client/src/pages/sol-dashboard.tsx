@@ -343,6 +343,46 @@ export default function SolDashboard() {
               </Button>
 
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+              
+              <Button
+                variant="outline"
+                className="h-auto p-4 border-red-200 hover:bg-red-50"
+                onClick={() => triggerAutomationMutation.mutate('bug-heat-map')}
+              >
+                <div className="text-center">
+                  <div className="text-2xl mb-2">🛠️</div>
+                  <div className="font-medium">Bug Heat Map</div>
+                  <div className="text-xs text-gray-500">Daily 5 PM system pulse</div>
+                </div>
+              </Button>
+
+              <Button
+                variant="outline"
+                className="h-auto p-4 border-amber-200 hover:bg-amber-50"
+                onClick={() => triggerAutomationMutation.mutate('sacred-ritual-reminder')}
+              >
+                <div className="text-center">
+                  <div className="text-2xl mb-2">🌞</div>
+                  <div className="font-medium">Sacred Ritual</div>
+                  <div className="text-xs text-gray-500">9 AM morning alignment</div>
+                </div>
+              </Button>
+
+              <Button
+                variant="outline"
+                className="h-auto p-4 border-blue-200 hover:bg-blue-50"
+                onClick={() => triggerAutomationMutation.mutate('launch-asset-tracker')}
+              >
+                <div className="text-center">
+                  <div className="text-2xl mb-2">🚀</div>
+                  <div className="font-medium">Launch Assets</div>
+                  <div className="text-xs text-gray-500">Track reels, decks, docs</div>
+                </div>
+              </Button>
+
+            </div>
             
             <div className="mt-6 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
               <div className="flex items-center gap-2 mb-2">
