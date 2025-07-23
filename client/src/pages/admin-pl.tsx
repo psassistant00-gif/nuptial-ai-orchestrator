@@ -7,6 +7,33 @@ import { Progress } from "@/components/ui/progress";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
 import { TrendingUp, TrendingDown, DollarSign, Users, Calendar, Target, Percent, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { useState } from "react";
+import type { PnlEntry } from "@shared/schema";
+
+// P&L Dashboard Component
+function AdminPnLDashboard({ pnlData }: { pnlData: PnlEntry[] }) {
+  const totalRevenue = pnlData.reduce((sum, e) => sum + (Number(e.revenue) || 0), 0);
+  const totalExpenses = pnlData.reduce((sum, e) => sum + (Number(e.expenses) || 0), 0);
+  const netProfit = totalRevenue - totalExpenses;
+  const margin = totalRevenue > 0 ? ((netProfit / totalRevenue) * 100).toFixed(2) : '0.00';
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <PnLCard title="Total Revenue" value={`₹${totalRevenue.toLocaleString()}`} />
+      <PnLCard title="Total Expenses" value={`₹${totalExpenses.toLocaleString()}`} />
+      <PnLCard title="Net Profit" value={`₹${netProfit.toLocaleString()}`} />
+      <PnLCard title="Profit Margin" value={`${margin}%`} />
+    </div>
+  );
+}
+
+function PnLCard({ title, value }: { title: string; value: string }) {
+  return (
+    <div className="bg-white shadow-lg rounded-lg p-4 text-center border">
+      <h4 className="text-sm text-gray-500 mb-1">{title}</h4>
+      <div className="text-xl font-bold text-pink-600">{value}</div>
+    </div>
+  );
+}
 
 interface RevenueData {
   pipelineValue: number;
@@ -41,7 +68,11 @@ export default function AdminPLPage() {
     queryFn: () => fetch(`/api/analytics/profit-loss?timeframe=${timeframe}`).then(res => res.json()),
   });
 
-  if (revenueLoading || plLoading) {
+  const { data: pnlEntries, isLoading: pnlLoading } = useQuery<PnlEntry[]>({
+    queryKey: ["/api/pnl-entries"],
+  });
+
+  if (revenueLoading || plLoading || pnlLoading) {
     return (
       <div className="container mx-auto p-6 max-w-7xl">
         <div className="animate-pulse space-y-6">
@@ -135,6 +166,9 @@ export default function AdminPLPage() {
           </SelectContent>
         </Select>
       </div>
+
+      {/* P&L Summary Cards */}
+      {pnlEntries && <AdminPnLDashboard pnlData={pnlEntries} />}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
