@@ -91,11 +91,11 @@ export default function Sidebar() {
     },
     { 
       icon: MessageCircle, 
-      label: "Communications", 
-      path: "#", 
-      permission: "canViewTasks",
-      roles: ["admin", "planner"],
-      disabled: true 
+      label: "Daily Summary", 
+      path: "/daily-summary", 
+      permission: "canViewDashboard",
+      roles: ["admin", "planner", "finance"],
+      disabled: false 
     },
   ];
 

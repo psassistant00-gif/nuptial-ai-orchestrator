@@ -9,6 +9,8 @@ import { TrendingUp, TrendingDown, DollarSign, Users, Calendar, Target, Percent,
 import { useState } from "react";
 import type { PnlEntry } from "@shared/schema";
 import { PermissionGate } from "@/components/auth/PermissionGate";
+import { PnLChart } from "@/components/reports/PnLChart";
+import { ExportTools } from "@/components/reports/ExportTools";
 
 // P&L Dashboard Component
 function AdminPnLDashboard({ pnlData }: { pnlData: PnlEntry[] }) {
@@ -178,6 +180,16 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
 
       {/* P&L Summary Cards */}
       {pnlEntries && <AdminPnLDashboard pnlData={pnlEntries} />}
+
+      {/* Charts and Export Tools */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        {pnlEntries && <PnLChart pnlData={pnlEntries} />}
+        <ExportTools 
+          leads={[]} 
+          pnlEntries={pnlEntries || []} 
+          type="pnl" 
+        />
+      </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

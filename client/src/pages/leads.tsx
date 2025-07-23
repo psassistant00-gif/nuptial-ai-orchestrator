@@ -17,6 +17,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { Plus, Phone, Mail, Calendar, DollarSign, User, TrendingUp } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { PermissionGate } from "@/components/auth/PermissionGate";
+import { ColdLeadAlert } from "@/components/notifications/ColdLeadAlert";
+import { ExportTools } from "@/components/reports/ExportTools";
 
 type LeadFormData = z.infer<typeof insertLeadsPipelineSchema>;
 
@@ -293,6 +295,14 @@ function LeadsPageContent() {
             {stage.label} ({stage.count})
           </button>
         ))}
+      </div>
+
+      {/* Cold Lead Alert */}
+      <ColdLeadAlert leads={leads} />
+
+      {/* Export Tools */}
+      <div className="mb-6">
+        <ExportTools leads={leads} pnlEntries={[]} type="leads" />
       </div>
 
       {/* Leads Grid */}
