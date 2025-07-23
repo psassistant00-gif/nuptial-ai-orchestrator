@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { telegramService } from "./telegram";
 import { whatsappReportService } from "./whatsapp-reports";
-import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema, insertLeadsPipelineSchema, insertBudgetItemSchema } from "@shared/schema";
+import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema, insertLeadsPipelineSchema, insertBudgetItemSchema, insertPnlEntrySchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -552,6 +552,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch P&L data" });
+    }
+  });
+
+  // P&L Entries API endpoints
+  app.get("/api/pnl-entries", async (req, res) => {
+    try {
+      const { leadId } = req.query;
+      let entries;
+      
+      if (leadId) {
+        entries = await storage.getPnlEntriesByLead(leadId as string);
+      } else {
+        entries = await storage.getPnlEntries();
+      }
+      
+      res.json(entries);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch P&L entries" });
+    }
+  });
+
+  app.get("/api/pnl-entries/:id", async (req, res) => {
+    try {
+      const entry = await storage.getPnlEntry(req.params.id);
+      if (!entry) {
+        return res.status(404).json({ message: "P&L entry not found" });
+      }
+      res.json(entry);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch P&L entry" });
+    }
+  });
+
+  app.post("/api/pnl-entries", async (req, res) => {
+    try {
+      const entryData = insertPnlEntrySchema.parse(req.body);
+      const entry = await storage.createPnlEntry(entryData);
+      res.json(entry);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to create P&L entry" });
+    }
+  });
+
+  app.patch("/api/pnl-entries/:id", async (req, res) => {
+    try {
+      const entryData = req.body;
+      const entry = await storage.updatePnlEntry(req.params.id, entryData);
+      if (!entry) {
+        return res.status(404).json({ message: "P&L entry not found" });
+      }
+      res.json(entry);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update P&L entry" });
+    }
+  });
+
+  app.delete("/api/pnl-entries/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deletePnlEntry(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "P&L entry not found" });
+      }
+      res.json({ message: "P&L entry deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete P&L entry" });
     }
   });
 

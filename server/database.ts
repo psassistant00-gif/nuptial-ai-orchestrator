@@ -210,15 +210,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateLead(id: number, lead: Partial<InsertLead>): Promise<Lead | undefined> {
-    const result = await db.update(leadsPipeline).set({
-      ...lead,
-      updatedAt: new Date(),
-    }).where(eq(leadsPipeline.id, id)).returning();
+    const result = await db.update(leadsPipeline).set(lead).where(eq(leadsPipeline.id, id as any)).returning();
     return result[0];
   }
 
   async deleteLead(id: number): Promise<boolean> {
-    const result = await db.delete(leadsPipeline).where(eq(leadsPipeline.id, id));
+    const result = await db.delete(leadsPipeline).where(eq(leadsPipeline.id, id as any));
     return result.rowCount > 0;
   }
 
@@ -235,5 +232,34 @@ export class DatabaseStorage implements IStorage {
   async updateBudgetItem(id: number, item: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined> {
     const result = await db.update(budgetItems).set(item).where(eq(budgetItems.id, id)).returning();
     return result[0];
+  }
+
+  // P&L Entry methods
+  async getPnlEntries(): Promise<PnlEntry[]> {
+    return await db.select().from(pnlEntries).orderBy(pnlEntries.createdAt);
+  }
+
+  async getPnlEntry(id: string): Promise<PnlEntry | undefined> {
+    const result = await db.select().from(pnlEntries).where(eq(pnlEntries.id, id));
+    return result[0];
+  }
+
+  async getPnlEntriesByLead(leadId: string): Promise<PnlEntry[]> {
+    return await db.select().from(pnlEntries).where(eq(pnlEntries.leadId, leadId));
+  }
+
+  async createPnlEntry(entry: InsertPnlEntry): Promise<PnlEntry> {
+    const result = await db.insert(pnlEntries).values(entry).returning();
+    return result[0];
+  }
+
+  async updatePnlEntry(id: string, entry: Partial<InsertPnlEntry>): Promise<PnlEntry | undefined> {
+    const result = await db.update(pnlEntries).set(entry).where(eq(pnlEntries.id, id)).returning();
+    return result[0];
+  }
+
+  async deletePnlEntry(id: string): Promise<boolean> {
+    const result = await db.delete(pnlEntries).where(eq(pnlEntries.id, id));
+    return result.rowCount > 0;
   }
 }

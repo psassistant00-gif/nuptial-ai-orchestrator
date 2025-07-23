@@ -189,6 +189,19 @@ export const leadsPipeline = pgTable("leads_pipeline", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// P&L Entries for profit and loss tracking
+export const pnlEntries = pgTable("pnl_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventName: text("event_name"),
+  leadId: uuid("lead_id").references(() => leadsPipeline.id),
+  revenue: numeric("revenue"),
+  expenses: numeric("expenses"),
+  netProfit: numeric("net_profit"), // Generated column
+  profitMargin: numeric("profit_margin"), // Generated column
+  dateRange: text("date_range"), // Using text for daterange type compatibility
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -245,6 +258,13 @@ export const insertLeadsPipelineSchema = createInsertSchema(leadsPipeline).omit(
   createdAt: true,
 });
 
+export const insertPnlEntrySchema = createInsertSchema(pnlEntries).omit({
+  id: true,
+  netProfit: true, // Generated column
+  profitMargin: true, // Generated column
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -269,3 +289,5 @@ export type TelegramTemplate = typeof telegramTemplates.$inferSelect;
 export type InsertTelegramTemplate = z.infer<typeof insertTelegramTemplateSchema>;
 export type Lead = typeof leadsPipeline.$inferSelect;
 export type InsertLead = z.infer<typeof insertLeadsPipelineSchema>;
+export type PnlEntry = typeof pnlEntries.$inferSelect;
+export type InsertPnlEntry = z.infer<typeof insertPnlEntrySchema>;

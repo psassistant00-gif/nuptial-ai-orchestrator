@@ -24,8 +24,8 @@ A luxury destination wedding planner CRM system designed for managing 2-day Indi
 ### Data Storage Solutions
 - **Primary Database**: PostgreSQL via Supabase
 - **ORM**: Drizzle ORM with type-safe schema definitions
-- **Schema Design**: Normalized relational structure with proper foreign key relationships
-- **Migration Strategy**: Drizzle Kit for database migrations and schema updates
+- **Schema Design**: Normalized relational structure with UUID primary keys and proper foreign key relationships
+- **Migration Strategy**: Direct SQL execution for schema updates with generated columns for calculated fields
 
 ## Key Components
 
@@ -66,6 +66,8 @@ A luxury destination wedding planner CRM system designed for managing 2-day Indi
 - **Vendors**: Vendor directory with wedding associations
 - **Tasks**: Task management with priority and status tracking
 - **Files**: Document management system
+- **Leads Pipeline**: Sales funnel with UUID IDs, stages (New, Call Booked, Proposal Sent, Follow-Up, Won, Lost)
+- **P&L Entries**: Profit and loss tracking with auto-calculated net profit and profit margin columns
 
 ## External Dependencies
 
@@ -112,6 +114,7 @@ A luxury destination wedding planner CRM system designed for managing 2-day Indi
 ```
 Changelog:
 - June 25, 2025. Initial setup
+- July 23, 2025. Added P&L entries table with UUID primary keys, auto-calculated profit margins, and lead relationship tracking
 ```
 
 ## User Preferences

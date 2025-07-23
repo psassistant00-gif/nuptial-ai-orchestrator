@@ -1,11 +1,11 @@
 import { 
   users, weddings, events, guests, guestEvents, vendors, weddingVendors, 
-  tasks, files, telegramMessages, leadsPipeline, budgetItems, payments,
+  tasks, files, telegramMessages, leadsPipeline, budgetItems, payments, pnlEntries,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
   type File, type InsertFile, type Lead, type InsertLead,
-  type BudgetItem, type InsertBudgetItem
+  type BudgetItem, type InsertBudgetItem, type PnlEntry, type InsertPnlEntry
 } from "@shared/schema";
 
 export interface IStorage {
@@ -67,6 +67,14 @@ export interface IStorage {
   getBudgetByWedding(weddingId: number): Promise<BudgetItem[]>;
   createBudgetItem(item: InsertBudgetItem): Promise<BudgetItem>;
   updateBudgetItem(id: number, item: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined>;
+  
+  // P&L Entry methods
+  getPnlEntries(): Promise<PnlEntry[]>;
+  getPnlEntry(id: string): Promise<PnlEntry | undefined>;
+  getPnlEntriesByLead(leadId: string): Promise<PnlEntry[]>;
+  createPnlEntry(entry: InsertPnlEntry): Promise<PnlEntry>;
+  updatePnlEntry(id: string, entry: Partial<InsertPnlEntry>): Promise<PnlEntry | undefined>;
+  deletePnlEntry(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
