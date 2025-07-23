@@ -11,6 +11,8 @@ import type { PnlEntry } from "@shared/schema";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { PnLChart } from "@/components/reports/PnLChart";
 import { ExportTools } from "@/components/reports/ExportTools";
+import { SecureScreenOverlay } from "@/components/security/WatermarkLayer";
+import { useSecurityMonitoring } from "@/hooks/useSecurityMonitoring";
 
 // P&L Dashboard Component
 function AdminPnLDashboard({ pnlData }: { pnlData: PnlEntry[] }) {
@@ -60,6 +62,13 @@ interface PLData {
 const COLORS = ['#f43f5e', '#ec4899', '#8b5cf6', '#3b82f6', '#06b6d4'];
 
 export default function AdminPLPage() {
+  // Enable security monitoring for sensitive financial data
+  useSecurityMonitoring({
+    enableScreenshotDetection: true,
+    enableWatermark: true,
+    sensitiveScreen: true,
+    enableAccessTracking: true
+  });
   const [timeframe, setTimeframe] = useState("month");
 
   return (

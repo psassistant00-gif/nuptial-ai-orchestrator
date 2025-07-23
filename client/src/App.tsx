@@ -13,6 +13,7 @@ import AdminPL from "@/pages/admin-pl";
 import RoleTestPage from "@/pages/role-test";
 import DailySummaryPage from "@/pages/daily-summary";
 import ClientPortalPage from "@/pages/client-portal";
+import AdminSecurityPage from "@/pages/admin-security";
 import { useAuth } from "@/lib/auth";
 
 function Router() {
@@ -52,6 +53,9 @@ function Router() {
       </Route>
       <Route path="/client-portal">
         <ClientPortalPage />
+      </Route>
+      <Route path="/admin/security">
+        {user ? <AdminSecurityPage /> : <Login />}
       </Route>
       <Route path="/">
         {user ? <Dashboard /> : <Login />}

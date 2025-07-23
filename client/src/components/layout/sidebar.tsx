@@ -97,6 +97,15 @@ export default function Sidebar() {
       roles: ["admin", "planner", "finance"],
       disabled: false 
     },
+    { 
+      icon: Shield, 
+      label: "Security Center", 
+      path: "/admin/security", 
+      permission: "canAccessAdmin",
+      roles: ["admin"],
+      disabled: false,
+      badge: "SECURE"
+    },
   ];
 
   const filteredNavigationItems = navigationItems.filter(item => {

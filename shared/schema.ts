@@ -235,6 +235,48 @@ export const clientDocuments = pgTable("client_documents", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Screenshot surveillance for security monitoring
+export const screenshotLogs = pgTable("screenshot_logs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").references(() => users.id),
+  screenName: text("screen_name"),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  triggerType: text("trigger_type"), // blur, printscr, devtools, etc.
+  possibleContentHash: text("possible_content_hash"),
+  imageUrl: text("image_url"),
+  aiFlag: text("ai_flag"), // clean, moderate, red_flag
+  reviewed: boolean("reviewed").default(false),
+  userAgent: text("user_agent"),
+  ipAddress: text("ip_address"),
+});
+
+// Client access tracking for heatmap analytics
+export const clientAccessLogs = pgTable("client_access_logs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  leadId: uuid("lead_id").references(() => leadsPipeline.id),
+  sessionId: text("session_id").notNull(),
+  pageUrl: text("page_url"),
+  action: text("action"), // click, scroll, hover, focus
+  element: text("element"), // CSS selector or element description
+  coordinates: jsonb("coordinates"), // x, y position
+  timeSpent: integer("time_spent"), // seconds
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+});
+
+// Admin security alerts
+export const securityAlerts = pgTable("security_alerts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  alertType: text("alert_type").notNull(), // red_flag_screenshot, suspicious_access, etc.
+  severity: text("severity").notNull(), // low, medium, high, critical
+  userId: uuid("user_id").references(() => users.id),
+  message: text("message").notNull(),
+  metadata: jsonb("metadata"), // Additional context data
+  resolved: boolean("resolved").default(false),
+  resolvedBy: uuid("resolved_by").references(() => users.id),
+  resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,

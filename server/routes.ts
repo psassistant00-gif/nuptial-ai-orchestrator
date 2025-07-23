@@ -620,8 +620,157 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Security monitoring endpoints
+  app.post('/api/screenshot-logs', async (req, res) => {
+    try {
+      const { userId, screenName, triggerType, userAgent, timestamp, imageData, contentHash } = req.body;
+      
+      // Classify content using AI
+      const aiFlag = classifyScreenshotContent(contentHash || '');
+      
+      // Log the screenshot attempt (simplified for demo)
+      const screenshotLog = {
+        id: crypto.randomUUID(),
+        userId,
+        screenName,
+        triggerType,
+        userAgent,
+        timestamp: new Date(timestamp),
+        possibleContentHash: contentHash,
+        imageUrl: imageData ? `screenshot_${Date.now()}.jpg` : null,
+        aiFlag,
+        reviewed: false,
+        ipAddress: req.ip
+      };
+
+      // Create security alert if red flag detected
+      if (aiFlag === 'red_flag') {
+        console.warn('🚨 RED FLAG SCREENSHOT DETECTED:', {
+          userId,
+          screenName,
+          triggerType,
+          contentPreview: contentHash?.substring(0, 100)
+        });
+      }
+
+      res.json(screenshotLog);
+    } catch (error) {
+      console.error('Error logging screenshot:', error);
+      res.status(500).json({ error: 'Failed to log screenshot' });
+    }
+  });
+
+  app.get('/api/security-alerts', async (req, res) => {
+    try {
+      // Mock security alerts for demo
+      const alerts = [
+        {
+          id: '1',
+          alertType: 'red_flag_screenshot',
+          severity: 'high',
+          userId: 'demo-user',
+          message: 'Sensitive financial data accessed via screenshot',
+          metadata: { triggerType: 'printscr', screenName: '/admin/pl' },
+          resolved: false,
+          createdAt: new Date().toISOString(),
+          user: { name: 'Demo User', email: 'demo@example.com' }
+        }
+      ];
+      res.json(alerts);
+    } catch (error) {
+      console.error('Error fetching security alerts:', error);
+      res.status(500).json({ error: 'Failed to fetch security alerts' });
+    }
+  });
+
+  app.get('/api/screenshot-logs', async (req, res) => {
+    try {
+      // Mock screenshot logs for demo
+      const logs = [
+        {
+          id: '1',
+          userId: 'demo-user',
+          screenName: '/admin/pl',
+          timestamp: new Date().toISOString(),
+          triggerType: 'printscr',
+          aiFlag: 'red_flag',
+          reviewed: false,
+          user: { name: 'Demo User', email: 'demo@example.com' }
+        }
+      ];
+      res.json(logs);
+    } catch (error) {
+      console.error('Error fetching screenshot logs:', error);
+      res.status(500).json({ error: 'Failed to fetch screenshot logs' });
+    }
+  });
+
+  app.get('/api/client-access-logs/heatmap', async (req, res) => {
+    try {
+      // Mock heatmap data for demo
+      const heatmapData = [
+        { x: 300, y: 200, intensity: 5, action: 'click', timestamp: new Date().toISOString() },
+        { x: 450, y: 150, intensity: 3, action: 'scroll', timestamp: new Date().toISOString() },
+        { x: 600, y: 300, intensity: 8, action: 'click', timestamp: new Date().toISOString() }
+      ];
+      res.json(heatmapData);
+    } catch (error) {
+      console.error('Error fetching heatmap data:', error);
+      res.status(500).json({ error: 'Failed to fetch heatmap data' });
+    }
+  });
+
+  app.get('/api/client-access-logs/stats', async (req, res) => {
+    try {
+      // Mock access stats for demo
+      const stats = {
+        totalClicks: 142,
+        avgTimeSpent: 180,
+        uniquePages: 8,
+        sessions: 12
+      };
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching access stats:', error);
+      res.status(500).json({ error: 'Failed to fetch access stats' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+}
+
+function classifyScreenshotContent(contentText: string): 'clean' | 'moderate' | 'red_flag' {
+  if (!contentText) return 'clean';
+  
+  const lowered = contentText.toLowerCase();
+  
+  // Red flag indicators (sensitive financial/personal data)
+  const redFlagKeywords = [
+    'budget', 'payment', 'revenue', 'profit', 'expense', 'invoice',
+    'bank account', 'credit card', 'phone number', 'address',
+    'confidential', 'private', 'internal', 'p&l', 'profit margin'
+  ];
+  
+  // Moderate indicators (business data but not critical)
+  const moderateKeywords = [
+    'guest', 'rsvp', 'vendor', 'quote', 'proposal',
+    'timeline', 'schedule', 'checklist', 'lead', 'client'
+  ];
+  
+  for (const keyword of redFlagKeywords) {
+    if (lowered.includes(keyword)) {
+      return 'red_flag';
+    }
+  }
+  
+  for (const keyword of moderateKeywords) {
+    if (lowered.includes(keyword)) {
+      return 'moderate';
+    }
+  }
+  
+  return 'clean';
 }
 
 
