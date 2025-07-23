@@ -1,0 +1,16 @@
+🎯 Automation Trigger #1 – Client Onboarding Watcher
+
+Function:
+If a new client has not logged into the portal within 24 hours of invitation, Sol sends a gentle nudge.
+
+Trigger:
+- New row in "Client Portal Sheet" marked as "Invited"
+- No "Login Timestamp" after 24h
+
+Sol’s Message:
+"Hi P.S. 🌙 — Client [Name] hasn’t logged into the PSPL portal yet.
+Would you like to resend the onboarding email or nudge them via WhatsApp?"
+
+Config Needs:
+- Google Sheets or Notion DB with columns: Name | Invited On | Last Login
+- Time delay trigger via Make.com or Replit Scheduler

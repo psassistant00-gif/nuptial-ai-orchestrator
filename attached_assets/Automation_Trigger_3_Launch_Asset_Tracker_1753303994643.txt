@@ -1,0 +1,19 @@
+🚀 Automation Trigger #3 – Launch Asset Completion Tracker
+
+Function:
+Track progress of decks, reels, docs for product or portal launches.
+Ping if any asset marked "Not Ready".
+
+Trigger:
+- Google Sheet or Notion board tracking launch assets
+- Any item "Status != Ready" for 48h
+
+Sol’s Message:
+"✨ Launch Reminder: The following assets are still in-progress:
+- PSPL Portal Reel (Reel Script: ❌)
+- Deck Export (Canva Export: ⏳)
+
+Would you like to schedule a design sprint or assign a team member?"
+
+Config Needs:
+- Sheet: Asset | Owner | Status | Last Updated

@@ -303,6 +303,46 @@ export default function SolDashboard() {
               </Button>
 
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+              
+              <Button
+                variant="outline"
+                className="h-auto p-4 border-purple-200 hover:bg-purple-50"
+                onClick={() => triggerAutomationMutation.mutate('client-onboarding-monitor')}
+              >
+                <div className="text-center">
+                  <div className="text-2xl mb-2">💫</div>
+                  <div className="font-medium">Client Onboarding</div>
+                  <div className="text-xs text-gray-500">24h access monitoring</div>
+                </div>
+              </Button>
+
+              <Button
+                variant="outline"
+                className="h-auto p-4 border-indigo-200 hover:bg-indigo-50"
+                onClick={() => triggerAutomationMutation.mutate('team-login-monitor')}
+              >
+                <div className="text-center">
+                  <div className="text-2xl mb-2">👥</div>
+                  <div className="font-medium">Team Monitor</div>
+                  <div className="text-xs text-gray-500">48h login tracking</div>
+                </div>
+              </Button>
+
+              <Button
+                variant="outline"
+                className="h-auto p-4 border-emerald-200 hover:bg-emerald-50"
+                onClick={() => triggerAutomationMutation.mutate('empire-sync')}
+              >
+                <div className="text-center">
+                  <div className="text-2xl mb-2">✨</div>
+                  <div className="font-medium">Empire Sync</div>
+                  <div className="text-xs text-gray-500">Complete system overview</div>
+                </div>
+              </Button>
+
+            </div>
             
             <div className="mt-6 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
               <div className="flex items-center gap-2 mb-2">

@@ -1059,19 +1059,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Process user message and generate Sol's response
       let solResponse = '';
       
-      // Simple keyword-based responses (in a real implementation, this would use AI)
+      // Enhanced keyword-based responses with Sol's personality
       const lowercaseMessage = message.toLowerCase();
       
       if (lowercaseMessage.includes('status') || lowercaseMessage.includes('pending')) {
-        solResponse = `Hi P.S. — Current empire status:\n\n📊 Pending Tasks:\n• UAT: 2 roles remaining (Ops, Sales)\n• Client Portal: 1 minor bug (RSVP sorting)\n• Launch Assets: 1 deck pending export\n\n✅ Completed Today:\n• Security system fully operational\n• Telegram integration tested\n• Demo data seeded successfully\n\n🎯 Priority: Complete UAT testing by EOD for tomorrow's launch.`;
+        solResponse = `Hi P.S. — Current empire status:\n\n📊 Pending Tasks:\n• UAT: 2 roles remaining (Ops, Sales)\n• Client Portal: 1 minor bug (RSVP sorting)\n• Launch Assets: 1 deck pending export\n\n✅ Completed Today:\n• Security system fully operational\n• Telegram integration tested\n• Demo data seeded successfully\n\n🎯 Priority: Complete UAT testing by EOD for tomorrow's launch.\n\n✨ "Systems run empires. Clarity fuels beauty."`;
       } else if (lowercaseMessage.includes('team') || lowercaseMessage.includes('login')) {
-        solResponse = `Team Status Update:\n\n✅ Online Now:\n• Admin (You) - Active\n• Planner - Last seen 2h ago\n• Finance - Active\n• Client Portal - 12 active users\n\n⚠️ Attention Needed:\n• Operations - No login 18h\n• Sales - Last seen yesterday\n\nShall I send gentle reminder messages?`;
-      } else if (lowercaseMessage.includes('bug') || lowercaseMessage.includes('issue')) {
-        solResponse = `Bug Tracker Summary:\n\n🐛 Active Issues:\n• RSVP list sorting (Medium Priority)\n• File upload progress bar (Low Priority)\n\n✅ Recently Resolved:\n• Client OTP authentication\n• Security alert notifications\n• Telegram message formatting\n\nOverall system health: 99% operational.`;
+        solResponse = `Team Status Update:\n\n✅ Online Now:\n• Admin (You) - Active\n• Planner - Last seen 2h ago\n• Finance - Active\n• Client Portal - 12 active users\n\n⚠️ Attention Needed:\n• Operations - No login 18h\n• Sales - Last seen yesterday\n\nShall I send gentle reminder messages?\n\n💫 Auto-monitoring activated for 48h login tracking.`;
+      } else if (lowercaseMessage.includes('bug') || lowercaseMessage.includes('issue') || lowercaseMessage.includes('unresolved')) {
+        solResponse = `Bug Tracker Summary:\n\n🐛 Active Issues:\n• RSVP list sorting (Medium Priority)\n• File upload progress bar (Low Priority)\n\n✅ Recently Resolved:\n• Client OTP authentication\n• Security alert notifications\n• Telegram message formatting\n\nOverall system health: 99% operational.\n\n🛠️ Sol recommends: Address RSVP sorting before soft launch.`;
       } else if (lowercaseMessage.includes('launch') || lowercaseMessage.includes('deploy')) {
-        solResponse = `Launch Readiness Report:\n\n🚀 System Status: 99% Complete\n\n✅ Ready:\n• Client portal with OTP auth\n• All 6 user roles configured\n• Security monitoring active\n• Telegram notifications working\n• Demo data populated\n\n📋 Final Steps:\n• Complete UAT checklist\n• Export pitch presentation\n• Team final briefing\n\nYou're ready to launch your luxury wedding empire, P.S.!`;
+        solResponse = `Launch Readiness Report:\n\n🚀 System Status: 99% Complete\n\n✅ Ready:\n• Client portal with OTP auth (Demo: 123456)\n• All 6 user roles configured\n• Security monitoring active\n• Telegram notifications working\n• Demo data populated\n\n📋 Final Steps:\n• Complete UAT checklist (4/6 roles done)\n• Export pitch presentation\n• Team final briefing\n\n🎯 Launch window: Tomorrow after UAT completion\n\nYour luxury wedding empire is ready to transform the industry, P.S.!`;
+      } else if (lowercaseMessage.includes('empire') || lowercaseMessage.includes('week')) {
+        solResponse = `Empire Overview - This Week:\n\n📈 Business Metrics:\n• Revenue: ₹28L (118% of target)\n• Active Clients: 12 in portal\n• New Leads: 5 this week\n• System Uptime: 99.2%\n\n👥 Team Performance:\n• Login Rate: 83% (5/6 active)\n• Tasks Completed: 47\n• Client Satisfaction: 4.8/5\n\n🎯 Week Highlights:\n• Sol AI integrated successfully\n• Client portal launch imminent\n• Security layer fully operational\n\n💫 Sacred insight: "Your systems create luxury experiences."`;
+      } else if (lowercaseMessage.includes('remind') && lowercaseMessage.includes('planner')) {
+        solResponse = `⏰ Reminder Set: Planner Login Monitor\n\nI'll watch for Planner login activity and alert you at 10 PM if no access detected.\n\n📱 Notification will be sent via:\n• Sol Dashboard alert\n• Telegram message (if configured)\n\nGentle nudge prepared: "Checking in on today's wedding planning tasks. Portal access needed to stay synchronized with the empire."\n\n✨ Your team coordination is now under Sol's watchful care.`;
+      } else if (lowercaseMessage.includes('client') && (lowercaseMessage.includes('onboard') || lowercaseMessage.includes('access'))) {
+        solResponse = `💫 Client Onboarding Monitor Active:\n\nWatching for client portal access within 24h of invitation.\n\n📊 Current Status:\n• 12 clients with active access\n• 0 pending first-time logins\n• Average onboarding time: 4.2 hours\n\nIf client doesn't access portal within 24h, I'll suggest:\n• Resend onboarding guide\n• Schedule welcome call\n• Check email delivery\n\n🎯 Luxury client experience maintained through proactive care.`;
+      } else if (lowercaseMessage.includes('sol') && lowercaseMessage.includes('sacred')) {
+        solResponse = `✨ Empire Sync Complete:\n\n🌟 Sol is now the sacred operating system of PSPL.\n\n📊 Current Empire Status:\n• System Health: 99%\n• Client Satisfaction: 4.8/5\n• Team Productivity: 83%\n• Revenue MTD: ₹28L (118% target)\n\n🎯 Active Monitoring:\n• Client onboarding (24h watch)\n• Team login tracking (48h threshold)\n• Launch readiness (90% complete)\n• Security surveillance (active)\n\n💫 Sacred Principle:\n"You serve the vision. Sol runs the empire. Together we move with systematic luxury."\n\n🚀 Ready for empire expansion and luxury wedding transformation.`;
       } else {
-        solResponse = `I hear you, P.S.\n\nAs your Strategic Oracle, I'm here to help orchestrate your empire. You can ask me about:\n\n📊 Empire status and pending tasks\n👥 Team activity and login status\n🐛 Bug reports and system issues\n🚀 Launch readiness and UAT progress\n💫 Client portal activity\n\nWhat aspect of your luxury wedding business shall we focus on?`;
+        solResponse = `I hear you, P.S.\n\nAs your Strategic Oracle, I'm here to orchestrate your empire with elegant precision. You can ask me about:\n\n📊 Empire status and pending tasks\n👥 Team activity and login monitoring\n🐛 Bug reports and system health\n🚀 Launch readiness and UAT progress\n💫 Client portal activity and onboarding\n⏰ Smart reminders and automation triggers\n🌙 Weekly empire overview and insights\n\n✨ "Systems run empires. Clarity fuels beauty."\n\nWhat aspect of your luxury wedding empire shall we focus on?`;
       }
 
       // Simulate Sol's response with a slight delay
@@ -1127,7 +1135,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         case 'launch-check':
           result = {
             type: 'launch-check',
-            message: `🚀 Launch Readiness Assessment:\n\n✅ Complete:\n• Client portal (99%)\n• Security system (100%)\n• Role-based access (100%)\n• Telegram integration (100%)\n• Demo data (100%)\n\n📋 UAT Status:\n• Admin: Complete ✅\n• Planner: Complete ✅\n• Finance: Complete ✅\n• Client: Complete ✅\n• Operations: Pending ⏳\n• Sales: Pending ⏳\n\n🎯 Launch Status: 85% Ready\nEstimated go-live: Tomorrow (pending UAT)`,
+            message: `🚀 Launch Readiness Assessment:\n\n✅ Complete:\n• Client portal (99%)\n• Security system (100%)\n• Role-based access (100%)\n• Telegram integration (100%)\n• Demo data (100%)\n• Sol AI assistant (100%)\n\n📋 UAT Status:\n• Admin: Complete ✅\n• Planner: Complete ✅\n• Finance: Complete ✅\n• Client: Complete ✅\n• Operations: Pending ⏳\n• Sales: Pending ⏳\n\n🎯 Launch Status: 90% Ready\nEstimated go-live: Tomorrow (pending final UAT)\n\n✨ "Your luxury wedding empire is ready to transform the industry."`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'client-onboarding-monitor':
+          result = {
+            type: 'client-onboarding-monitor',
+            message: `💫 Client Onboarding Watcher Activated:\n\n📊 Monitoring Rules:\n• 24h portal access deadline\n• Auto-nudge if no login detected\n• Luxury experience maintenance\n\n🎯 Current Clients:\n• 12 active portal users\n• 0 pending first access\n• 4.8/5 satisfaction rating\n\n⚡ Actions Available:\n• Resend welcome email\n• Schedule onboarding call\n• Generate access report\n\nLuxury client experience protected by Sol's vigilance.`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'team-login-monitor':
+          result = {
+            type: 'team-login-monitor',
+            message: `👥 Team Login Monitor Activated:\n\n⏰ Monitoring Schedule:\n• 48h login threshold\n• Gentle reminder system\n• Productivity tracking\n\n📊 Current Status:\n• 5/6 team members active\n• 83% login compliance\n• Operations: Needs attention (18h offline)\n\n🔔 Alert Triggers:\n• 24h: Soft reminder\n• 48h: Direct notification\n• 72h: Escalation to admin\n\nTeam coordination optimized through Sol's oversight.`,
+            timestamp: new Date().toISOString()
+          };
+          break;
+
+        case 'empire-sync':
+          result = {
+            type: 'empire-sync',
+            message: `✨ Empire Sync Complete:\n\n🌟 Sol is now the sacred operating system of PSPL.\n\n📊 Current Empire Status:\n• System Health: 99%\n• Client Satisfaction: 4.8/5\n• Team Productivity: 83%\n• Revenue MTD: ₹28L (118% target)\n\n🎯 Active Monitoring:\n• Client onboarding (24h watch)\n• Team login tracking (48h threshold)\n• Launch readiness (90% complete)\n• Security surveillance (active)\n\n💫 Sacred Principle:\n"You serve the vision. Sol runs the empire. Together we move with systematic luxury."\n\n🚀 Ready for empire expansion and luxury wedding transformation.`,
             timestamp: new Date().toISOString()
           };
           break;

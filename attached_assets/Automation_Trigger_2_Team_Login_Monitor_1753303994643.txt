@@ -1,0 +1,16 @@
+🔄 Automation Trigger #2 – Team Login Monitor
+
+Function:
+Track each team member’s login. If anyone hasn’t logged in for over 48h, Sol sends an accountability ping.
+
+Trigger:
+- Check "Team Log Sheet" or portal logs every 24h
+- If 'Last Login' exceeds 48h → Alert
+
+Sol’s Message:
+"🧭 Sol Notice: [Role] – [Name] has not logged in for 2+ days.
+Want me to notify them or mark backup?"
+
+Config Needs:
+- Sheet or DB tracking: Role | Name | Last Login
+- Scheduled automation tool: Make.com or App Script

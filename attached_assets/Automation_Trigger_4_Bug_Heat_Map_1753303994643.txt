@@ -1,0 +1,20 @@
+🛠 Automation Trigger #4 – Bug Heat Map Generator
+
+Function:
+Sol summarizes top bugs daily with frequency or unresolved count.
+
+Trigger:
+- Daily at 5 PM
+- Read "Bug Tracker Sheet"
+
+Sol’s Message:
+"🔧 System Pulse Check:
+- RSVP Error: 3 times unresolved
+- Timeline update not saving: 1x resolved
+- Guest Edit Crash: 2x still open
+
+Do you want a fix sprint scheduled or assign this to ops?"
+
+Config Needs:
+- Bug Tracker Sheet with: Bug | Priority | Times Seen | Status
+- Summary logic + visualization (optional)
