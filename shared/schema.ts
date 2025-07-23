@@ -181,14 +181,21 @@ export const telegramMessages = pgTable("telegram_messages", {
 export const leadsPipeline = pgTable("leads_pipeline", {
   id: uuid("id").primaryKey().defaultRandom(),
   clientName: text("client_name").notNull(),
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
   eventType: text("event_type"),
   eventDate: date("event_date"),
   budgetEstimate: numeric("budget_estimate"),
   currentStage: text("current_stage"), // New, Call Booked, Proposal Sent, Follow-Up, Won, Lost
   probability: numeric("probability"), // 0 to 1
   status: text("status"), // active, won, lost
+  source: text("source"), // referral, website, social media, etc.
   notes: text("notes"),
+  lastContactDate: timestamp("last_contact_date"),
+  nextFollowUpDate: timestamp("next_follow_up_date"),
+  assignedPlanner: uuid("assigned_planner").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // P&L Entries for profit and loss tracking
@@ -201,6 +208,30 @@ export const pnlEntries = pgTable("pnl_entries", {
   netProfit: numeric("net_profit"), // Generated column
   profitMargin: numeric("profit_margin"), // Generated column
   dateRange: text("date_range"), // Using text for daterange type compatibility
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Client access table for future beta features
+export const clientAccess = pgTable("client_access", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clientEmail: text("client_email").notNull(),
+  leadId: uuid("lead_id").references(() => leadsPipeline.id),
+  accessToken: text("access_token").notNull(),
+  permissions: jsonb("permissions"), // specific client permissions
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Document uploads for client portal
+export const clientDocuments = pgTable("client_documents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  leadId: uuid("lead_id").references(() => leadsPipeline.id),
+  documentType: text("document_type").notNull(), // outfit, invitation, contract, etc.
+  fileName: text("file_name").notNull(),
+  filePath: text("file_path").notNull(),
+  uploadedBy: text("uploaded_by"), // client or planner
+  status: text("status").default("pending"), // pending, approved, rejected
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

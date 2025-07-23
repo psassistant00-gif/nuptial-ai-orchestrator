@@ -121,6 +121,8 @@ Changelog:
 - June 25, 2025. Initial setup
 - July 23, 2025. Added P&L entries table with UUID primary keys, auto-calculated profit margins, and lead relationship tracking
 - July 23, 2025. Implemented comprehensive role-based access control system with 6 roles, 16 granular permissions, event-based access, and UI permission gates
+- July 23, 2025. Enhanced leads pipeline with contact tracking, follow-up dates, and planner assignments
+- July 23, 2025. Added client portal foundation with document uploads and progress tracking for future beta release
 ```
 
 ## User Preferences
