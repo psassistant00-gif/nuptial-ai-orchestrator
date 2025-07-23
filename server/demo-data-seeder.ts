@@ -39,6 +39,7 @@ export class DemoDataSeeder {
     const users = [
       {
         username: 'admin',
+        password: 'admin',
         email: 'admin@nuptialaiorchestrator.com',
         name: 'System Administrator',
         role: 'admin' as const,
@@ -47,6 +48,7 @@ export class DemoDataSeeder {
       },
       {
         username: 'priya_planner',
+        password: 'password',
         email: 'priya@nuptialaiorchestrator.com',
         name: 'Priya Sharma',
         role: 'planner' as const,
@@ -55,6 +57,7 @@ export class DemoDataSeeder {
       },
       {
         username: 'rahul_finance',
+        password: 'password',
         email: 'rahul@nuptialaiorchestrator.com',
         name: 'Rahul Gupta',
         role: 'finance' as const,
@@ -63,6 +66,7 @@ export class DemoDataSeeder {
       },
       {
         username: 'client_bhavya',
+        password: 'password',
         email: 'bhavya@example.com',
         name: 'Bhavya Patel',
         role: 'client' as const,

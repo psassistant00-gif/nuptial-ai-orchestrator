@@ -56,6 +56,13 @@ export default function Login() {
           <p className="text-gray-600">Orchestrator</p>
         </CardHeader>
         <CardContent>
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+            <p className="text-sm font-medium text-amber-800 mb-2">Demo Credentials:</p>
+            <div className="text-xs text-amber-700 space-y-1">
+              <div><strong>Quick Login:</strong> admin / admin</div>
+              <div><em>Full admin access for demo</em></div>
+            </div>
+          </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
@@ -64,7 +71,7 @@ export default function Login() {
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
+                placeholder="Try: admin"
                 required
               />
             </div>
@@ -75,7 +82,7 @@ export default function Login() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder="Try: admin"
                 required
               />
             </div>
@@ -87,11 +94,7 @@ export default function Login() {
               {isLoading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
-          <div className="mt-4 text-center text-sm text-gray-600">
-            <p>Demo credentials:</p>
-            <p>Username: priya.sharma</p>
-            <p>Password: password123</p>
-          </div>
+
         </CardContent>
       </Card>
     </div>

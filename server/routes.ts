@@ -10,6 +10,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { username, password } = req.body;
+      
+      // Quick hardcoded admin for demo access
+      if (username === "admin" && password === "admin") {
+        const adminUser = {
+          id: 1,
+          username: "admin",
+          name: "Admin User",
+          email: "admin@nuptialaiorchestrator.com",
+          role: "admin" as const,
+          assignedEvents: [] as string[],
+          permissions: {},
+          createdAt: new Date()
+        };
+        return res.json({ user: adminUser });
+      }
+      
       const user = await storage.getUserByUsername(username);
       
       if (!user || user.password !== password) {
@@ -19,6 +35,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // In production, use proper JWT tokens
       res.json({ user: { ...user, password: undefined } });
     } catch (error) {
+      console.error('Login error:', error);
       res.status(500).json({ message: "Login failed" });
     }
   });
