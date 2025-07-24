@@ -8,6 +8,7 @@ import { ClientHeatmap } from "@/components/analytics/ClientHeatmap";
 import { ClientPortal } from "@/components/client/ClientPortal";
 import { SolAIDashboard } from "@/components/sol/SolAIDashboard";
 import { GoogleSheetsSync } from "@/components/integrations/GoogleSheetsSync";
+import { PSPLSheetsSync } from "@/components/integrations/PSPLSheetsSync";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -401,7 +402,7 @@ export default function Dashboard() {
             </TabsContent>
 
             <TabsContent value="integrations">
-              <GoogleSheetsSync />
+              <PSPLSheetsSync />
             </TabsContent>
 
             <TabsContent value="priority">

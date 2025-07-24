@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import SolTelegramService from "./telegram";
 import { whatsappReportService } from "./whatsapp-reports";
 import { googleSheetsService } from "./google-sheets";
+import { PSPLSheetsIntegration } from "./pspl-sheets-integration";
 import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema, insertLeadsPipelineSchema, insertBudgetItemSchema, insertPnlEntrySchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -1300,6 +1301,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  // PSPL Sheets Integration (Your Live Google Sheets)
+  app.post("/api/pspl-sheets/sync", async (req, res) => {
+    try {
+      const psplSync = new PSPLSheetsIntegration(storage);
+      
+      const isConfigured = await psplSync.isConfigured();
+      if (!isConfigured) {
+        return res.status(400).json({ 
+          error: 'PSPL Sheets integration requires Google Service Account credentials' 
+        });
+      }
+
+      const { operation } = req.body;
+      
+      let result;
+      switch (operation) {
+        case 'sync-clients':
+          result = await psplSync.syncClientsFromSheet();
+          break;
+        case 'sync-projects':
+          result = await psplSync.syncProjectsFromSheet();
+          break;
+        case 'full-sync':
+          result = await psplSync.performFullSync();
+          break;
+        default:
+          return res.status(400).json({ error: 'Invalid operation. Use: sync-clients, sync-projects, or full-sync' });
+      }
+
+      res.json({ success: true, data: result });
+    } catch (error: any) {
+      console.error('PSPL Sheets sync error:', error);
+      res.status(500).json({ error: 'PSPL sync operation failed: ' + (error?.message || 'Unknown error') });
+    }
+  });
+
+  app.get("/api/pspl-sheets/daily-update", async (req, res) => {
+    try {
+      const psplSync = new PSPLSheetsIntegration(storage);
+      const dailyUpdate = await psplSync.generateSolDailyUpdate();
+      res.json({ success: true, update: dailyUpdate });
+    } catch (error: any) {
+      console.error('Sol daily update error:', error);
+      res.status(500).json({ error: 'Failed to generate Sol daily update' });
+    }
+  });
+
   return httpServer;
 }
 
