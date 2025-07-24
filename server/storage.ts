@@ -86,6 +86,9 @@ export class MemStorage implements IStorage {
   private weddingVendors: Map<number, any>;
   private tasks: Map<number, Task>;
   private files: Map<number, File>;
+  private leads: Map<number, Lead>;
+  private budgetItems: Map<number, BudgetItem>;
+  private pnlEntries: Map<string, PnlEntry>;
   private currentId: number;
 
   constructor() {
@@ -97,6 +100,9 @@ export class MemStorage implements IStorage {
     this.weddingVendors = new Map();
     this.tasks = new Map();
     this.files = new Map();
+    this.leads = new Map();
+    this.budgetItems = new Map();
+    this.pnlEntries = new Map();
     this.currentId = 1;
     
     // Initialize with sample data
@@ -416,59 +422,105 @@ export class MemStorage implements IStorage {
     return this.files.delete(id);
   }
 
-  // Leads Pipeline methods - stub implementations for MemStorage
+  // Leads Pipeline methods
   async getLeads(): Promise<Lead[]> {
-    return [];
+    return Array.from(this.leads.values());
   }
 
   async getLead(id: number): Promise<Lead | undefined> {
-    return undefined;
+    return this.leads.get(id);
   }
 
   async getLeadsByStage(stage: string): Promise<Lead[]> {
-    return [];
+    return Array.from(this.leads.values()).filter(l => l.currentStage === stage);
   }
 
   async getLeadsByAssignee(userId: number): Promise<Lead[]> {
-    return [];
+    return Array.from(this.leads.values()).filter(l => l.assignedTo === userId);
   }
 
-  async createLead(lead: InsertLead): Promise<Lead> {
+  async createLead(insertLead: InsertLead): Promise<Lead> {
     const id = this.currentId++;
-    const newLead: Lead = {
-      ...lead,
-      id,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    return newLead;
+    const lead: Lead = { ...insertLead, id, createdAt: new Date(), updatedAt: new Date() };
+    this.leads.set(id, lead);
+    return lead;
   }
 
-  async updateLead(id: number, lead: Partial<InsertLead>): Promise<Lead | undefined> {
-    return undefined;
+  async updateLead(id: number, updateData: Partial<InsertLead>): Promise<Lead | undefined> {
+    const lead = this.leads.get(id);
+    if (!lead) return undefined;
+    
+    const updatedLead = { ...lead, ...updateData, updatedAt: new Date() };
+    this.leads.set(id, updatedLead);
+    return updatedLead;
   }
 
   async deleteLead(id: number): Promise<boolean> {
-    return false;
+    return this.leads.delete(id);
   }
 
-  // Budget methods - stub implementations for MemStorage
+  // Budget methods
   async getBudgetByWedding(weddingId: number): Promise<BudgetItem[]> {
-    return [];
+    return Array.from(this.budgetItems.values()).filter(b => b.weddingId === weddingId);
   }
 
-  async createBudgetItem(item: InsertBudgetItem): Promise<BudgetItem> {
+  async createBudgetItem(insertItem: InsertBudgetItem): Promise<BudgetItem> {
     const id = this.currentId++;
-    const newItem: BudgetItem = {
-      ...item,
-      id,
-      createdAt: new Date(),
-    };
-    return newItem;
+    const item: BudgetItem = { ...insertItem, id, createdAt: new Date() };
+    this.budgetItems.set(id, item);
+    return item;
   }
 
-  async updateBudgetItem(id: number, item: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined> {
-    return undefined;
+  async updateBudgetItem(id: number, updateData: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined> {
+    const item = this.budgetItems.get(id);
+    if (!item) return undefined;
+    
+    const updatedItem = { ...item, ...updateData };
+    this.budgetItems.set(id, updatedItem);
+    return updatedItem;
+  }
+
+  // P&L Entry methods
+  async getPnlEntries(): Promise<PnlEntry[]> {
+    return Array.from(this.pnlEntries.values());
+  }
+
+  async getPnlEntry(id: string): Promise<PnlEntry | undefined> {
+    return this.pnlEntries.get(id);
+  }
+
+  async getPnlEntriesByLead(leadId: string): Promise<PnlEntry[]> {
+    return Array.from(this.pnlEntries.values()).filter(p => p.leadId === leadId);
+  }
+
+  async createPnlEntry(insertEntry: InsertPnlEntry): Promise<PnlEntry> {
+    const entry: PnlEntry = { 
+      ...insertEntry, 
+      createdAt: new Date(),
+      netProfit: insertEntry.revenue - insertEntry.expenses,
+      profitMargin: insertEntry.revenue > 0 ? ((insertEntry.revenue - insertEntry.expenses) / insertEntry.revenue) * 100 : 0
+    };
+    this.pnlEntries.set(entry.id, entry);
+    return entry;
+  }
+
+  async updatePnlEntry(id: string, updateData: Partial<InsertPnlEntry>): Promise<PnlEntry | undefined> {
+    const entry = this.pnlEntries.get(id);
+    if (!entry) return undefined;
+    
+    const updatedEntry = { 
+      ...entry, 
+      ...updateData,
+      netProfit: (updateData.revenue || entry.revenue) - (updateData.expenses || entry.expenses),
+      profitMargin: (updateData.revenue || entry.revenue) > 0 ? 
+        (((updateData.revenue || entry.revenue) - (updateData.expenses || entry.expenses)) / (updateData.revenue || entry.revenue)) * 100 : 0
+    };
+    this.pnlEntries.set(id, updatedEntry);
+    return updatedEntry;
+  }
+
+  async deletePnlEntry(id: string): Promise<boolean> {
+    return this.pnlEntries.delete(id);
   }
 }
 
