@@ -463,25 +463,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (stage) {
         leads = await storage.getLeadsByStage(stage as string);
       } else if (assignedTo) {
-        leads = await storage.getLeadsByAssignee(Number(assignedTo));
+        leads = await storage.getLeadsByAssignee(assignedTo as string);
       } else {
         leads = await storage.getLeads();
       }
       
       res.json(leads);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch leads" });
+      console.error('Failed to fetch leads:', error);
+      res.status(500).json({ message: "Failed to fetch leads", error: error.message });
     }
   });
 
   app.get("/api/leads/:id", async (req, res) => {
     try {
-      const lead = await storage.getLead(Number(req.params.id));
+      const lead = await storage.getLead(req.params.id);
       if (!lead) {
         return res.status(404).json({ message: "Lead not found" });
       }
       res.json(lead);
     } catch (error) {
+      console.error('Failed to fetch lead:', error);
       res.status(500).json({ message: "Failed to fetch lead" });
     }
   });
@@ -499,24 +501,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/leads/:id", async (req, res) => {
     try {
       const leadData = req.body;
-      const lead = await storage.updateLead(Number(req.params.id), leadData);
+      const lead = await storage.updateLead(req.params.id, leadData);
       if (!lead) {
         return res.status(404).json({ message: "Lead not found" });
       }
       res.json(lead);
     } catch (error) {
+      console.error('Failed to update lead:', error);
       res.status(400).json({ message: "Failed to update lead" });
     }
   });
 
   app.delete("/api/leads/:id", async (req, res) => {
     try {
-      const deleted = await storage.deleteLead(Number(req.params.id));
+      const deleted = await storage.deleteLead(req.params.id);
       if (!deleted) {
         return res.status(404).json({ message: "Lead not found" });
       }
       res.json({ message: "Lead deleted successfully" });
     } catch (error) {
+      console.error('Failed to delete lead:', error);
       res.status(500).json({ message: "Failed to delete lead" });
     }
   });
@@ -603,7 +607,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(entries);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch P&L entries" });
+      console.error('Failed to fetch P&L entries:', error);
+      res.status(500).json({ message: "Failed to fetch P&L entries", error: error.message });
     }
   });
 

@@ -56,12 +56,12 @@ export interface IStorage {
   
   // Leads Pipeline methods
   getLeads(): Promise<Lead[]>;
-  getLead(id: number): Promise<Lead | undefined>;
+  getLead(id: string): Promise<Lead | undefined>;
   getLeadsByStage(stage: string): Promise<Lead[]>;
-  getLeadsByAssignee(userId: number): Promise<Lead[]>;
+  getLeadsByAssignee(userId: string): Promise<Lead[]>;
   createLead(lead: InsertLead): Promise<Lead>;
-  updateLead(id: number, lead: Partial<InsertLead>): Promise<Lead | undefined>;
-  deleteLead(id: number): Promise<boolean>;
+  updateLead(id: string, lead: Partial<InsertLead>): Promise<Lead | undefined>;
+  deleteLead(id: string): Promise<boolean>;
   
   // Budget methods
   getBudgetByWedding(weddingId: number): Promise<BudgetItem[]>;

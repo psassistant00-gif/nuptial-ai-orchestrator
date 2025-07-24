@@ -2,12 +2,12 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { 
   users, weddings, events, guests, vendors, weddingVendors, 
-  tasks, files, leadsPipeline, budgetItems, payments,
+  tasks, files, leadsPipeline, budgetItems, payments, pnlEntries,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
   type File, type InsertFile, type Lead, type InsertLead,
-  type BudgetItem, type InsertBudgetItem
+  type BudgetItem, type InsertBudgetItem, type PnlEntry, type InsertPnlEntry
 } from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import type { IStorage } from "./storage";
@@ -191,7 +191,7 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(leadsPipeline).orderBy(desc(leadsPipeline.createdAt));
   }
 
-  async getLead(id: number): Promise<Lead | undefined> {
+  async getLead(id: string): Promise<Lead | undefined> {
     const result = await db.select().from(leadsPipeline).where(eq(leadsPipeline.id, id)).limit(1);
     return result[0];
   }
@@ -200,8 +200,8 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(leadsPipeline).where(eq(leadsPipeline.currentStage, stage));
   }
 
-  async getLeadsByAssignee(userId: number): Promise<Lead[]> {
-    return await db.select().from(leadsPipeline).where(eq(leadsPipeline.assignedTo, userId));
+  async getLeadsByAssignee(userId: string): Promise<Lead[]> {
+    return await db.select().from(leadsPipeline).where(eq(leadsPipeline.assignedPlanner, userId));
   }
 
   async createLead(lead: InsertLead): Promise<Lead> {
@@ -209,13 +209,13 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
-  async updateLead(id: number, lead: Partial<InsertLead>): Promise<Lead | undefined> {
-    const result = await db.update(leadsPipeline).set(lead).where(eq(leadsPipeline.id, id as any)).returning();
+  async updateLead(id: string, lead: Partial<InsertLead>): Promise<Lead | undefined> {
+    const result = await db.update(leadsPipeline).set(lead).where(eq(leadsPipeline.id, id)).returning();
     return result[0];
   }
 
-  async deleteLead(id: number): Promise<boolean> {
-    const result = await db.delete(leadsPipeline).where(eq(leadsPipeline.id, id as any));
+  async deleteLead(id: string): Promise<boolean> {
+    const result = await db.delete(leadsPipeline).where(eq(leadsPipeline.id, id));
     return result.rowCount > 0;
   }
 
@@ -236,7 +236,7 @@ export class DatabaseStorage implements IStorage {
 
   // P&L Entry methods
   async getPnlEntries(): Promise<PnlEntry[]> {
-    return await db.select().from(pnlEntries).orderBy(pnlEntries.createdAt);
+    return await db.select().from(pnlEntries).orderBy(desc(pnlEntries.createdAt));
   }
 
   async getPnlEntry(id: string): Promise<PnlEntry | undefined> {
