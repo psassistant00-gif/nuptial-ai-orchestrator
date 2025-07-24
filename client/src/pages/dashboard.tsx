@@ -4,6 +4,7 @@ import Sidebar from "@/components/layout/sidebar";
 import PinkPriorityView from "@/components/dashboard/pink-priority-view";
 import DailyDigestCard from "@/components/dashboard/daily-digest-card";
 import { AdminCommandCenter } from "@/components/security/AdminCommandCenter";
+import { AdminSubTabs } from "@/components/admin/AdminSubTabs";
 import { ClientHeatmap } from "@/components/analytics/ClientHeatmap";
 import { ClientPortal } from "@/components/client/ClientPortal";
 import { SolAIDashboard } from "@/components/sol/SolAIDashboard";
@@ -299,7 +300,10 @@ export default function Dashboard() {
 
             <TabsContent value="security">
               {user && hasPermission(user, 'canViewAnalytics') ? (
-                <AdminCommandCenter />
+                <div className="space-y-6">
+                  <AdminCommandCenter />
+                  <AdminSubTabs />
+                </div>
               ) : (
                 <Card>
                   <CardContent className="p-8 text-center">

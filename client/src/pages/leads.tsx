@@ -14,7 +14,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { insertLeadsPipelineSchema, type Lead } from "@shared/schema";
 import { z } from "zod";
 import { apiRequest } from "@/lib/queryClient";
-import { Plus, Phone, Mail, Calendar, DollarSign, User, TrendingUp } from "lucide-react";
+import { Plus, Phone, Mail, Calendar, DollarSign, User, TrendingUp, Brain, Target, MessageSquare } from "lucide-react";
+import { AddButton } from "@/components/shared/AddButton";
+import { AISuggestionEngine } from "@/components/ai/AISuggestionEngine";
 import { formatDistanceToNow } from "date-fns";
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { ColdLeadAlert } from "@/components/notifications/ColdLeadAlert";

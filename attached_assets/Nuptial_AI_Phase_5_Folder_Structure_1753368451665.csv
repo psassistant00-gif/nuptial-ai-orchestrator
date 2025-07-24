@@ -1,0 +1,11 @@
+Folder Name,Purpose/Contents
+1_Lead_Management,"Includes structure for receiving, responding, categorizing and following up with leads. Includes message templates and auto-tracking ideas."
+2_Initial_Consultation_Customizer,"Logic for customizing the client onboarding and consultation process. Includes button toggles, flags, notes."
+3_Destination_Wedding_Workflow,"Venue sheet generator (no venue name reveal), venue payment gate logic, and callback followup automations."
+4_Client_Folder_Generator,Auto folder + contract storage system to integrate with Google Drive or local DBs.
+5_AdminPanel_CustomTabs,Structure for Admin Panel with color coding and icon-based navigation.
+6_Calendar_and_AutoFollowups,"Sprint logic for auto followups based on client type, phase, or PR/Marketing cycles."
+7_MemoryLayer_+_IntelligentSuggestions,Includes JSON-style preference memory system for AI to personalize suggestions and interactions.
+8_SocialMedia_+_PRTracker,"Tab structure for PR + Social Media tracking, APIs to connect Instagram, LinkedIn, WhatsApp etc."
+9_AI_Strategy_Helper,"Module for client negotiation ideas, AI-suggested responses, and ongoing relationship management."
+10_MBA_Structure_Inputs,"Strategy frameworks drawn from top MBA programs (Harvard, INSEAD) adapted to wedding business ops."
