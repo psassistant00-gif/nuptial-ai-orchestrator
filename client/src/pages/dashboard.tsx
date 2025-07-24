@@ -1,52 +1,33 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/layout/sidebar";
-import WeddingOverviewCards from "@/components/dashboard/wedding-overview-cards";
-import EventTimeline from "@/components/dashboard/event-timeline";
-import GuestManagement from "@/components/dashboard/guest-management";
-import VendorDirectory from "@/components/dashboard/vendor-directory";
-import TaskManagement from "@/components/dashboard/task-management";
-import PinkPriorityView from "@/components/dashboard/pink-priority-view";
-import DailyDigestCard from "@/components/dashboard/daily-digest-card";
-import EventModal from "@/components/modals/event-modal";
-import GuestModal from "@/components/modals/guest-modal";
-import VendorModal from "@/components/modals/vendor-modal";
-import TaskModal from "@/components/modals/task-modal";
-import TelegramModal from "@/components/modals/telegram-modal";
-import SmartTaskModal from "@/components/modals/smart-task-modal";
-import BudgetTracker from "@/components/dashboard/budget-tracker";
 import { Button } from "@/components/ui/button";
 import { Download, MessageCircle, Wand2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import type { Wedding, Event } from "@shared/schema";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-  const [showGuestModal, setShowGuestModal] = useState(false);
-  const [showVendorModal, setShowVendorModal] = useState(false);
-  const [showTaskModal, setShowTaskModal] = useState(false);
-  const [showSmartTaskModal, setShowSmartTaskModal] = useState(false);
-  const [showTelegramModal, setShowTelegramModal] = useState(false);
 
 
-  // Get the first wedding (in a real app, user would select from multiple weddings)
-  const { data: weddings } = useQuery({
-    queryKey: ["/api/weddings"],
+  // Get leads data for the CRM dashboard
+  const { data: leads, isLoading: leadsLoading } = useQuery({
+    queryKey: ["/api/leads"],
   });
 
-  const wedding = (weddings as any)?.[0] as Wedding | undefined;
+  const { data: pnlEntries, isLoading: pnlLoading } = useQuery({
+    queryKey: ["/api/pnl-entries"],
+  });
 
-  if (!wedding) {
+  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+    queryKey: ["/api/analytics/revenue-forecast"],
+  });
+
+  if (leadsLoading || pnlLoading || analyticsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-blush-50">
         <div className="text-center">
-          <h2 className="text-2xl font-serif font-semibold text-gray-800 mb-4">
-            No Wedding Found
-          </h2>
-          <p className="text-gray-600">
-            Please create a wedding to get started.
-          </p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-rose-300 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading your dashboard...</p>
         </div>
       </div>
     );
@@ -61,10 +42,10 @@ export default function Dashboard() {
           <div className="flex justify-between items-center">
             <div>
               <h2 className="text-2xl font-serif font-semibold text-gray-800">
-                Wedding Dashboard
+                Nuptial AI Orchestrator
               </h2>
               <p className="text-gray-600 mt-1">
-                {wedding.groomName} & {wedding.brideName}'s Destination Wedding
+                Welcome back, {user?.name} - {leads?.length || 0} active leads, ₹{((analytics as any)?.pipelineValue || 0).toLocaleString()} pipeline
               </p>
             </div>
             <div className="flex items-center space-x-4">
@@ -94,85 +75,102 @@ export default function Dashboard() {
         </header>
 
         <main className="p-8">
-          <WeddingOverviewCards wedding={wedding} />
-          
-          {/* Priority Views for PS/AS/HS Roles */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-            <PinkPriorityView wedding={wedding} />
-            <DailyDigestCard wedding={wedding} userRole={user?.role || 'planner'} />
+          {/* CRM Overview Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="bg-white rounded-lg shadow-sm border border-blush-200 p-6">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Total Leads</h3>
+              <div className="text-3xl font-bold text-gray-900">{leads?.length || 0}</div>
+              <p className="text-sm text-green-600 mt-1">Active pipeline</p>
+            </div>
+            
+            <div className="bg-white rounded-lg shadow-sm border border-blush-200 p-6">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Pipeline Value</h3>
+              <div className="text-3xl font-bold text-gray-900">₹{((analytics as any)?.pipelineValue || 0).toLocaleString()}</div>
+              <p className="text-sm text-blue-600 mt-1">Weighted forecast</p>
+            </div>
+            
+            <div className="bg-white rounded-lg shadow-sm border border-blush-200 p-6">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Confirmed Revenue</h3>
+              <div className="text-3xl font-bold text-gray-900">₹{((analytics as any)?.confirmedRevenue || 0).toLocaleString()}</div>
+              <p className="text-sm text-green-600 mt-1">Won deals</p>
+            </div>
+            
+            <div className="bg-white rounded-lg shadow-sm border border-blush-200 p-6">
+              <h3 className="text-sm font-medium text-gray-500 mb-2">Conversion Rate</h3>
+              <div className="text-3xl font-bold text-gray-900">{((analytics as any)?.conversionRate || 0).toFixed(1)}%</div>
+              <p className="text-sm text-orange-600 mt-1">Lead to client</p>
+            </div>
           </div>
-          
-          <EventTimeline 
-            wedding={wedding} 
-            onEventClick={setSelectedEvent}
-          />
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-            <GuestManagement 
-              wedding={wedding}
-              onAddGuest={() => setShowGuestModal(true)}
-            />
-            <VendorDirectory 
-              wedding={wedding}
-              onAddVendor={() => setShowVendorModal(true)}
-            />
-          </div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-            <TaskManagement 
-              wedding={wedding}
-              onAddTask={() => setShowTaskModal(true)}
-            />
-            <BudgetTracker 
-              wedding={wedding}
-              onAddBudgetItem={() => {/* Budget modal not implemented yet */}}
-            />
+
+          {/* Quick Actions Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div className="bg-white rounded-lg shadow-sm border border-blush-200 p-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">Quick Actions</h3>
+              <div className="space-y-3">
+                <button 
+                  onClick={() => window.location.href = '/leads'}
+                  className="w-full text-left p-3 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200"
+                >
+                  <div className="font-medium text-blue-900">Manage Leads Pipeline</div>
+                  <div className="text-sm text-blue-600">{leads?.length || 0} active leads</div>
+                </button>
+                <button 
+                  onClick={() => window.location.href = '/analytics'}
+                  className="w-full text-left p-3 rounded-lg bg-green-50 hover:bg-green-100 border border-green-200"
+                >
+                  <div className="font-medium text-green-900">View Analytics</div>
+                  <div className="text-sm text-green-600">P&L and business insights</div>
+                </button>
+                <button 
+                  onClick={() => window.location.href = '/sol'}
+                  className="w-full text-left p-3 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200"
+                >
+                  <div className="font-medium text-purple-900">Sol AI Assistant</div>
+                  <div className="text-sm text-purple-600">Strategic Oracle guidance</div>
+                </button>
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-lg shadow-sm border border-blush-200 p-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">Recent Leads</h3>
+              <div className="space-y-3">
+                {(leads as any)?.slice(0, 3).map((lead: any) => (
+                  <div key={lead.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <div className="font-medium text-gray-900">{lead.clientName}</div>
+                      <div className="text-sm text-gray-600">{lead.currentStage}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-medium text-gray-900">₹{(lead.budgetEstimate || 0).toLocaleString()}</div>
+                      <div className="text-xs text-gray-500">{lead.probability}% prob</div>
+                    </div>
+                  </div>
+                )) || []}
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-lg shadow-sm border border-blush-200 p-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-4">Recent P&L</h3>
+              <div className="space-y-3">
+                {(pnlEntries as any)?.slice(0, 3).map((entry: any) => (
+                  <div key={entry.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <div className="font-medium text-gray-900 text-sm">{entry.eventName}</div>
+                      <div className="text-xs text-gray-600">Margin: {(entry.profitMargin * 100).toFixed(1)}%</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-medium text-green-600">₹{(entry.netProfit || 0).toLocaleString()}</div>
+                      <div className="text-xs text-gray-500">profit</div>
+                    </div>
+                  </div>
+                )) || []}
+              </div>
+            </div>
           </div>
         </main>
       </div>
 
-      {/* Modals */}
-      {selectedEvent && (
-        <EventModal
-          event={selectedEvent}
-          wedding={wedding}
-          onClose={() => setSelectedEvent(null)}
-        />
-      )}
-      
-      {showGuestModal && (
-        <GuestModal
-          wedding={wedding}
-          onClose={() => setShowGuestModal(false)}
-        />
-      )}
-      
-      {showVendorModal && (
-        <VendorModal
-          onClose={() => setShowVendorModal(false)}
-        />
-      )}
-      
-      {showTaskModal && (
-        <TaskModal
-          wedding={wedding}
-          onClose={() => setShowTaskModal(false)}
-        />
-      )}
-      
-      {showSmartTaskModal && (
-        <SmartTaskModal
-          wedding={wedding}
-          onClose={() => setShowSmartTaskModal(false)}
-        />
-      )}
-      
-      {showTelegramModal && (
-        <TelegramModal
-          wedding={wedding}
-          onClose={() => setShowTelegramModal(false)}
-        />
-      )}
+      {/* CRM doesn't need these modals - leads management is handled on dedicated pages */}
     </div>
   );
 }
