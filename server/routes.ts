@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import SolTelegramService from "./telegram";
 import { whatsappReportService } from "./whatsapp-reports";
+import { googleSheetsService } from "./google-sheets";
 import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema, insertLeadsPipelineSchema, insertBudgetItemSchema, insertPnlEntrySchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -260,6 +261,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(vendor);
     } catch (error) {
       res.status(400).json({ message: "Failed to update vendor" });
+    }
+  });
+
+  // Global guest routes
+  app.get("/api/guests", async (req, res) => {
+    try {
+      const { weddingId } = req.query;
+      let guests;
+      
+      if (weddingId) {
+        guests = await storage.getGuestsByWedding(Number(weddingId));
+      } else {
+        guests = await storage.getGuests();
+      }
+      
+      res.json(guests);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch guests" });
+    }
+  });
+
+  // Global task routes
+  app.get("/api/tasks", async (req, res) => {
+    try {
+      const { weddingId } = req.query;
+      let tasks;
+      
+      if (weddingId) {
+        tasks = await storage.getTasksByWedding(Number(weddingId));
+      } else {
+        tasks = await storage.getTasks();
+      }
+      
+      res.json(tasks);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch tasks" });
     }
   });
 

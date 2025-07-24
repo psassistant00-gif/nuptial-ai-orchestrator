@@ -7,6 +7,7 @@ import { AdminCommandCenter } from "@/components/security/AdminCommandCenter";
 import { ClientHeatmap } from "@/components/analytics/ClientHeatmap";
 import { ClientPortal } from "@/components/client/ClientPortal";
 import { SolAIDashboard } from "@/components/sol/SolAIDashboard";
+import { GoogleSheetsSync } from "@/components/integrations/GoogleSheetsSync";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,8 @@ import {
   Camera,
   Activity,
   Target,
-  Brain
+  Brain,
+  FileSpreadsheet
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { hasPermission } from "@/lib/permissions";
@@ -100,7 +102,7 @@ export default function Dashboard() {
 
         <main className="p-8">
           <Tabs defaultValue="overview" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-7">
               <TabsTrigger value="overview" className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
                 Overview
@@ -120,6 +122,10 @@ export default function Dashboard() {
               <TabsTrigger value="sol-ai" className="flex items-center gap-2">
                 <Brain className="w-4 h-4" />
                 Sol AI
+              </TabsTrigger>
+              <TabsTrigger value="integrations" className="flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4" />
+                Google Sheets
               </TabsTrigger>
               <TabsTrigger value="priority" className="flex items-center gap-2">
                 <Target className="w-4 h-4" />
@@ -392,6 +398,10 @@ export default function Dashboard() {
 
             <TabsContent value="sol-ai">
               <SolAIDashboard />
+            </TabsContent>
+
+            <TabsContent value="integrations">
+              <GoogleSheetsSync />
             </TabsContent>
 
             <TabsContent value="priority">

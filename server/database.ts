@@ -82,6 +82,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Guest methods
+  async getGuests(): Promise<Guest[]> {
+    return await db.select().from(guests).orderBy(desc(guests.createdAt));
+  }
+
   async getGuestsByWedding(weddingId: number): Promise<Guest[]> {
     return await db.select().from(guests).where(eq(guests.weddingId, weddingId));
   }
@@ -103,7 +107,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteGuest(id: number): Promise<boolean> {
     const result = await db.delete(guests).where(eq(guests.id, id));
-    return result.rowCount > 0;
+    return result.length > 0;
   }
 
   // Vendor methods
@@ -147,6 +151,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Task methods
+  async getTasks(): Promise<Task[]> {
+    return await db.select().from(tasks).orderBy(desc(tasks.createdAt));
+  }
+
   async getTasksByWedding(weddingId: number): Promise<Task[]> {
     return await db.select().from(tasks).where(eq(tasks.weddingId, weddingId));
   }
@@ -168,7 +176,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteTask(id: number): Promise<boolean> {
     const result = await db.delete(tasks).where(eq(tasks.id, id));
-    return result.rowCount > 0;
+    return result.length > 0;
   }
 
   // File methods
@@ -183,7 +191,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFile(id: number): Promise<boolean> {
     const result = await db.delete(files).where(eq(files.id, id));
-    return result.rowCount > 0;
+    return result.length > 0;
   }
 
   // Leads Pipeline methods
@@ -216,7 +224,7 @@ export class DatabaseStorage implements IStorage {
 
   async deleteLead(id: string): Promise<boolean> {
     const result = await db.delete(leadsPipeline).where(eq(leadsPipeline.id, id));
-    return result.rowCount > 0;
+    return result.length > 0;
   }
 
   // Budget methods
@@ -260,6 +268,6 @@ export class DatabaseStorage implements IStorage {
 
   async deletePnlEntry(id: string): Promise<boolean> {
     const result = await db.delete(pnlEntries).where(eq(pnlEntries.id, id));
-    return result.rowCount > 0;
+    return result.length > 0;
   }
 }

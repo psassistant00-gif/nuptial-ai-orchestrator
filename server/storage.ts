@@ -29,6 +29,7 @@ export interface IStorage {
   updateEvent(id: number, event: Partial<InsertEvent>): Promise<Event | undefined>;
   
   // Guest methods
+  getGuests(): Promise<Guest[]>;
   getGuestsByWedding(weddingId: number): Promise<Guest[]>;
   getGuest(id: number): Promise<Guest | undefined>;
   createGuest(guest: InsertGuest): Promise<Guest>;
@@ -43,6 +44,7 @@ export interface IStorage {
   updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor | undefined>;
   
   // Task methods
+  getTasks(): Promise<Task[]>;
   getTasksByWedding(weddingId: number): Promise<Task[]>;
   getTask(id: number): Promise<Task | undefined>;
   createTask(task: InsertTask): Promise<Task>;
@@ -319,6 +321,10 @@ export class MemStorage implements IStorage {
   }
 
   // Guest methods
+  async getGuests(): Promise<Guest[]> {
+    return Array.from(this.guests.values());
+  }
+
   async getGuestsByWedding(weddingId: number): Promise<Guest[]> {
     return Array.from(this.guests.values()).filter(g => g.weddingId === weddingId);
   }
@@ -378,6 +384,10 @@ export class MemStorage implements IStorage {
   }
 
   // Task methods
+  async getTasks(): Promise<Task[]> {
+    return Array.from(this.tasks.values());
+  }
+
   async getTasksByWedding(weddingId: number): Promise<Task[]> {
     return Array.from(this.tasks.values()).filter(t => t.weddingId === weddingId);
   }
@@ -527,4 +537,104 @@ export class MemStorage implements IStorage {
 // Use DatabaseStorage if DATABASE_URL is available, otherwise fallback to MemStorage
 import { DatabaseStorage } from "./database";
 
-export const storage = process.env.DATABASE_URL ? new DatabaseStorage() : new MemStorage();
+// Initialize storage with demo data
+const memStorage = new MemStorage();
+
+// Add demo data immediately
+memStorage.guests.set(1, {
+  id: 1,
+  weddingId: 1,
+  name: "Amit Sharma",
+  email: "amit.sharma@example.com",
+  phone: "+91-98765-43210",
+  category: "family",
+  rsvpStatus: "confirmed",
+  dietaryRequirements: "vegetarian",
+  familySize: 4,
+  accommodation: "required",
+  createdAt: new Date()
+});
+
+memStorage.guests.set(2, {
+  id: 2,
+  weddingId: 1,
+  name: "Pooja Patel",
+  email: "pooja.patel@example.com",
+  phone: "+91-98765-43211",
+  category: "friend",
+  rsvpStatus: "pending",
+  dietaryRequirements: "non-vegetarian",
+  familySize: 2,
+  accommodation: "not_required",
+  createdAt: new Date()
+});
+
+memStorage.guests.set(3, {
+  id: 3,
+  weddingId: 1,
+  name: "Vikram Singh",
+  email: "vikram.singh@example.com",
+  phone: "+91-98765-43212",
+  category: "family",
+  rsvpStatus: "confirmed",
+  dietaryRequirements: "vegetarian",
+  familySize: 6,
+  accommodation: "required",
+  createdAt: new Date()
+});
+
+memStorage.tasks.set(1, {
+  id: 1,
+  weddingId: 1,
+  title: "Finalize catering menu",
+  description: "Review and approve the final menu with Royal Caterers",
+  assignedTo: "Arjun Patel",
+  priority: "high",
+  status: "pending",
+  dueDate: "2025-08-15",
+  category: "catering",
+  createdAt: new Date()
+});
+
+memStorage.tasks.set(2, {
+  id: 2,
+  weddingId: 1,
+  title: "Book photographer for pre-wedding shoot",
+  description: "Schedule and confirm pre-wedding photography session",
+  assignedTo: "Arjun Patel",
+  priority: "medium",
+  status: "in_progress",
+  dueDate: "2025-08-20",
+  category: "photography",
+  createdAt: new Date()
+});
+
+memStorage.vendors.set(1, {
+  id: 1,
+  name: "Royal Caterers Udaipur",
+  category: "catering",
+  contact: "chef@royalcaterers.com",
+  phone: "+91-98765-12345",
+  rating: 4.8,
+  priceRange: "premium",
+  location: "Udaipur, Rajasthan",
+  services: ["Traditional Rajasthani cuisine", "Live cooking stations", "Dessert counter"],
+  status: "preferred",
+  notes: "Excellent for destination weddings"
+});
+
+memStorage.vendors.set(2, {
+  id: 2,
+  name: "Lens & Light Photography",
+  category: "photography",
+  contact: "bookings@lenslight.com",
+  phone: "+91-98765-23456",
+  rating: 4.9,
+  priceRange: "premium",
+  location: "Mumbai, Maharashtra",
+  services: ["Wedding photography", "Cinematic videos", "Drone shots"],
+  status: "confirmed",
+  notes: "Award-winning wedding photographers"
+});
+
+export const storage = process.env.DATABASE_URL ? new DatabaseStorage() : memStorage;
