@@ -27,13 +27,16 @@ import {
   Activity,
   Target,
   Brain,
-  FileSpreadsheet
+  FileSpreadsheet,
+  LogOut
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { useLocation } from "wouter";
 import { hasPermission } from "@/lib/permissions";
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const [, setLocation] = useLocation();
 
 
   // Get leads data for the CRM dashboard
@@ -84,18 +87,28 @@ export default function Dashboard() {
                 Export Report
               </Button>
               <Button 
-                onClick={() => setShowSmartTaskModal(true)}
                 className="bg-purple-600 text-white hover:bg-purple-700"
               >
                 <Wand2 className="w-4 h-4 mr-2" />
                 Smart Tasks
               </Button>
               <Button 
-                onClick={() => setShowTelegramModal(true)}
                 className="bg-blue-600 text-white hover:bg-blue-700"
               >
                 <MessageCircle className="w-4 h-4 mr-2" />
                 Send Messages
+              </Button>
+              <Button
+                onClick={() => {
+                  logout();
+                  setLocation('/login');
+                }}
+                variant="outline"
+                size="sm"
+                className="border-red-200 text-red-600 hover:bg-red-50"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
               </Button>
             </div>
           </div>

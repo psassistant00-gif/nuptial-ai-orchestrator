@@ -6,7 +6,6 @@ import {
   CheckSquare, 
   MessageCircle,
   BarChart3,
-  LogOut,
   User,
   Target,
   DollarSign,
@@ -20,13 +19,8 @@ import { useLocation, Link } from "wouter";
 import { hasPermission } from "@/lib/permissions";
 
 export default function Sidebar() {
-  const { user, logout } = useAuth();
-  const [location, setLocation] = useLocation();
-
-  const handleLogout = () => {
-    logout();
-    setLocation("/login");
-  };
+  const { user } = useAuth();
+  const [location] = useLocation();
 
   const navigationItems = [
     { 
@@ -185,16 +179,7 @@ export default function Sidebar() {
         </ul>
       </nav>
 
-      <div className="absolute bottom-4 left-4 right-4">
-        <Button
-          onClick={handleLogout}
-          variant="outline"
-          className="w-full flex items-center space-x-2"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Logout</span>
-        </Button>
-      </div>
+
     </div>
   );
 }
