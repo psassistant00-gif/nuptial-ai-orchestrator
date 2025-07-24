@@ -8,6 +8,8 @@ import { LeadManagementModule } from './LeadManagementModule';
 import { ConsultationCustomizer } from './ConsultationCustomizer';
 import { DestinationWeddingWorkflow } from './DestinationWeddingWorkflow';
 import { ClientFolderGenerator } from './ClientFolderGenerator';
+import { CalendarAutoFollowups } from './CalendarAutoFollowups';
+import { MemoryLayerAI } from './MemoryLayerAI';
 import { 
   Users, 
   Settings, 
@@ -110,8 +112,8 @@ export function Phase5Dashboard() {
     {
       id: 'calendar-followups',
       name: 'Calendar & Auto Follow-ups',
-      status: 'In Development',
-      completionPercentage: 75,
+      status: 'Ready',
+      completionPercentage: 100,
       description: 'Sprint logic for automated follow-ups based on client type, phase, and PR/Marketing cycles',
       features: [
         'Automated scheduling',
@@ -125,7 +127,7 @@ export function Phase5Dashboard() {
       id: 'memory-layer',
       name: 'Memory Layer & AI Suggestions',
       status: 'Ready',
-      completionPercentage: 90,
+      completionPercentage: 100,
       description: 'JSON-style preference memory system for AI to personalize suggestions and interactions',
       features: [
         'Preference memory system',
@@ -192,6 +194,8 @@ export function Phase5Dashboard() {
     phase5Modules.reduce((acc, module) => acc + module.completionPercentage, 0) / phase5Modules.length
   );
 
+  const completedModules = phase5Modules.filter(m => m.status === 'Ready').length;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -213,12 +217,14 @@ export function Phase5Dashboard() {
       </div>
 
       <Tabs value={activeModule} onValueChange={setActiveModule} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="lead-management">Lead Mgmt</TabsTrigger>
           <TabsTrigger value="consultation">Consultation</TabsTrigger>
           <TabsTrigger value="destination">Destination</TabsTrigger>
           <TabsTrigger value="folders">Folders</TabsTrigger>
+          <TabsTrigger value="calendar">Calendar</TabsTrigger>
+          <TabsTrigger value="memory">Memory AI</TabsTrigger>
           <TabsTrigger value="advanced">Advanced</TabsTrigger>
         </TabsList>
 
@@ -283,7 +289,7 @@ export function Phase5Dashboard() {
             <Card>
               <CardContent className="p-6 text-center">
                 <CheckCircle className="w-8 h-8 mx-auto mb-2 text-green-600" />
-                <div className="text-2xl font-bold">7/10</div>
+                <div className="text-2xl font-bold">{completedModules}/10</div>
                 <div className="text-sm text-gray-600">Modules Complete</div>
               </CardContent>
             </Card>
@@ -325,6 +331,14 @@ export function Phase5Dashboard() {
 
         <TabsContent value="folders">
           <ClientFolderGenerator />
+        </TabsContent>
+
+        <TabsContent value="calendar">
+          <CalendarAutoFollowups />
+        </TabsContent>
+
+        <TabsContent value="memory">
+          <MemoryLayerAI />
         </TabsContent>
 
         <TabsContent value="advanced" className="space-y-6">
