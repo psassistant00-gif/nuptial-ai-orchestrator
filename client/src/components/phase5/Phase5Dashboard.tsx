@@ -10,6 +10,7 @@ import { DestinationWeddingWorkflow } from './DestinationWeddingWorkflow';
 import { ClientFolderGenerator } from './ClientFolderGenerator';
 import { CalendarAutoFollowups } from './CalendarAutoFollowups';
 import { MemoryLayerAI } from './MemoryLayerAI';
+import { MBAStructureInputs } from './MBAStructureInputs';
 import { 
   Users, 
   Settings, 
@@ -169,7 +170,7 @@ export function Phase5Dashboard() {
       id: 'mba-structure',
       name: 'MBA Structure Inputs',
       status: 'Ready',
-      completionPercentage: 92,
+      completionPercentage: 100,
       description: 'Strategy frameworks from Harvard & INSEAD adapted for wedding business operations',
       features: [
         'Harvard frameworks',
@@ -217,7 +218,7 @@ export function Phase5Dashboard() {
       </div>
 
       <Tabs value={activeModule} onValueChange={setActiveModule} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-9">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="lead-management">Lead Mgmt</TabsTrigger>
           <TabsTrigger value="consultation">Consultation</TabsTrigger>
@@ -225,6 +226,7 @@ export function Phase5Dashboard() {
           <TabsTrigger value="folders">Folders</TabsTrigger>
           <TabsTrigger value="calendar">Calendar</TabsTrigger>
           <TabsTrigger value="memory">Memory AI</TabsTrigger>
+          <TabsTrigger value="mba">MBA Strategy</TabsTrigger>
           <TabsTrigger value="advanced">Advanced</TabsTrigger>
         </TabsList>
 
@@ -296,14 +298,14 @@ export function Phase5Dashboard() {
             <Card>
               <CardContent className="p-6 text-center">
                 <Clock className="w-8 h-8 mx-auto mb-2 text-blue-600" />
-                <div className="text-2xl font-bold">3</div>
+                <div className="text-2xl font-bold">1</div>
                 <div className="text-sm text-gray-600">In Development</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-6 text-center">
                 <Star className="w-8 h-8 mx-auto mb-2 text-purple-600" />
-                <div className="text-2xl font-bold">45+</div>
+                <div className="text-2xl font-bold">50+</div>
                 <div className="text-sm text-gray-600">New Features</div>
               </CardContent>
             </Card>
@@ -339,6 +341,10 @@ export function Phase5Dashboard() {
 
         <TabsContent value="memory">
           <MemoryLayerAI />
+        </TabsContent>
+
+        <TabsContent value="mba">
+          <MBAStructureInputs />
         </TabsContent>
 
         <TabsContent value="advanced" className="space-y-6">
