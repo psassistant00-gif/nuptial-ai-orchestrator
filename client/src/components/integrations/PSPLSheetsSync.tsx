@@ -101,42 +101,53 @@ export function PSPLSheetsSync() {
         <CardContent className="space-y-4">
           {/* Sheet Links */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="border rounded-lg p-4">
+            <div className="border rounded-lg p-4 bg-blue-50">
               <h4 className="font-medium flex items-center gap-2 mb-2">
-                <Users className="h-4 w-4" />
-                Client Sheet
+                <Users className="h-4 w-4 text-blue-600" />
+                PSPL Client Sheet
               </h4>
               <p className="text-sm text-muted-foreground mb-3">
-                Client leads, contact info, status tracking
+                Your live client leads, contact info, status tracking
               </p>
               <Button 
                 variant="outline" 
                 size="sm"
-                onClick={() => window.open('https://docs.google.com/spreadsheets/d/1lSwueQo8PR7yzi5tf81-_rStaY6ceKnrg0an0yvBCcM/edit', '_blank')}
+                onClick={() => window.open('https://docs.google.com/spreadsheets/d/1lSwueQo8PR7yzi5tf81-_rStaY6ceKnrg0an0yvBCcM/edit?usp=sharing', '_blank')}
+                className="w-full"
               >
                 <ExternalLink className="h-3 w-3 mr-2" />
-                Open Sheet
+                Open Live Client Sheet
               </Button>
             </div>
             
-            <div className="border rounded-lg p-4">
+            <div className="border rounded-lg p-4 bg-green-50">
               <h4 className="font-medium flex items-center gap-2 mb-2">
-                <Calendar className="h-4 w-4" />
-                Project Sheet
+                <Calendar className="h-4 w-4 text-green-600" />
+                PSPL Project Sheet
               </h4>
               <p className="text-sm text-muted-foreground mb-3">
-                Tasks, timelines, vendor coordination
+                Your live tasks, timelines, vendor coordination
               </p>
               <Button 
                 variant="outline" 
                 size="sm"
-                onClick={() => window.open('https://docs.google.com/spreadsheets/d/1Fg0LsQLElf48klFBgLPNdDY_UdscWfse/edit', '_blank')}
+                onClick={() => window.open('https://docs.google.com/spreadsheets/d/1Fg0LsQLElf48klFBgLPNdDY_UdscWfse/edit?usp=sharing', '_blank')}
+                className="w-full"
               >
                 <ExternalLink className="h-3 w-3 mr-2" />
-                Open Sheet
+                Open Live Project Sheet
               </Button>
             </div>
           </div>
+
+          {/* Credentials Status */}
+          <Alert>
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Ready for activation:</strong> Your PSPL integration system is built and ready. 
+              Add your Google Service Account credentials to enable live sync with your sheets.
+            </AlertDescription>
+          </Alert>
 
           <Separator />
 
