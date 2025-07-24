@@ -6,6 +6,7 @@ import DailyDigestCard from "@/components/dashboard/daily-digest-card";
 import { AdminCommandCenter } from "@/components/security/AdminCommandCenter";
 import { ClientHeatmap } from "@/components/analytics/ClientHeatmap";
 import { ClientPortal } from "@/components/client/ClientPortal";
+import { SolAIDashboard } from "@/components/sol/SolAIDashboard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -390,31 +391,7 @@ export default function Dashboard() {
             </TabsContent>
 
             <TabsContent value="sol-ai">
-              <div className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Brain className="w-5 h-5" />
-                      Sol AI - Strategic Oracle of Light
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-center p-8">
-                      <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full mx-auto mb-4 flex items-center justify-center">
-                        <Brain className="w-8 h-8 text-white" />
-                      </div>
-                      <h3 className="text-lg font-semibold text-gray-800 mb-2">Sol AI Integration Active</h3>
-                      <p className="text-gray-600 mb-4">Your CEO's second brain is monitoring business operations</p>
-                      <Button 
-                        onClick={() => window.location.href = '/sol'}
-                        className="bg-gradient-to-r from-purple-600 to-pink-600 text-white"
-                      >
-                        Access Sol Dashboard
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+              <SolAIDashboard />
             </TabsContent>
 
             <TabsContent value="priority">

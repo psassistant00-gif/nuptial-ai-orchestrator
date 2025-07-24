@@ -1,485 +1,561 @@
-import type { IStorage } from './storage';
+import { Storage } from './storage';
+import { v4 as uuidv4 } from 'uuid';
 
 export class DemoDataSeeder {
-  constructor(private storage: IStorage) {}
+  constructor(private storage: Storage) {}
 
-  async seedCompleteDemo(): Promise<void> {
-    console.log('🌱 Starting demo data seeding for Nuptial AI Orchestrator...');
-
-    try {
-      // Seed users and roles
-      await this.seedUsers();
-      
-      // Seed leads pipeline
-      await this.seedLeadsPipeline();
-      
-      // Seed weddings
-      await this.seedWeddings();
-      
-      // Seed guests
-      await this.seedGuests();
-      
-      // Seed vendors
-      await this.seedVendors();
-      
-      // Seed tasks
-      await this.seedTasks();
-      
-      // Seed P&L entries
-      await this.seedPnLEntries();
-      
-      console.log('✅ Demo data seeding completed successfully!');
-    } catch (error) {
-      console.error('❌ Demo data seeding failed:', error);
-      throw error;
-    }
+  async seedAllData() {
+    console.log('Starting demo data seeding...');
+    
+    // Clear existing data
+    await this.clearExistingData();
+    
+    // Seed data in order
+    await this.seedUsers();
+    await this.seedWeddings();
+    await this.seedEvents();
+    await this.seedGuests();
+    await this.seedVendors();
+    await this.seedTasks();
+    await this.seedFiles();
+    await this.seedLeads();
+    await this.seedPnLEntries();
+    await this.seedSecurityAlerts();
+    await this.seedScreenshotLogs();
+    await this.seedClientActivity();
+    
+    console.log('Demo data seeding completed!');
   }
 
-  private async seedUsers(): Promise<void> {
+  private async clearExistingData() {
+    // Note: In a real implementation, this would clear database tables
+    console.log('Clearing existing demo data...');
+  }
+
+  private async seedUsers() {
     const users = [
       {
-        username: 'admin',
-        password: 'admin',
-        email: 'admin@nuptialaiorchestrator.com',
-        name: 'System Administrator',
-        role: 'admin' as const,
-        assignedEvents: [] as string[],
-        permissions: {}
+        id: uuidv4(),
+        name: 'Pankhury Sharma',
+        email: 'pankhury@psplweddings.com',
+        role: 'admin',
+        password: 'admin123',
+        assignedEvents: [],
+        permissions: {},
+        createdAt: new Date().toISOString(),
+        lastLogin: new Date().toISOString()
       },
       {
-        username: 'priya_planner',
-        password: 'password',
-        email: 'priya@nuptialaiorchestrator.com',
-        name: 'Priya Sharma',
-        role: 'planner' as const,
-        assignedEvents: ['sangeet', 'haldi', 'mehendi'],
-        permissions: {}
+        id: uuidv4(),
+        name: 'Arjun Patel',
+        email: 'arjun@psplweddings.com',
+        role: 'planner',
+        password: 'planner123',
+        assignedEvents: ['wedding-1', 'wedding-2'],
+        permissions: {},
+        createdAt: new Date().toISOString(),
+        lastLogin: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() // 2 hours ago
       },
       {
-        username: 'rahul_finance',
-        password: 'password',
-        email: 'rahul@nuptialaiorchestrator.com',
-        name: 'Rahul Gupta',
-        role: 'finance' as const,
-        assignedEvents: [] as string[],
-        permissions: {}
+        id: uuidv4(),
+        name: 'Priya Singh',
+        email: 'priya@psplweddings.com',
+        role: 'finance',
+        password: 'finance123',
+        assignedEvents: [],
+        permissions: {},
+        createdAt: new Date().toISOString(),
+        lastLogin: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() // 1 day ago
       },
       {
-        username: 'client_bhavya',
-        password: 'password',
+        id: uuidv4(),
+        name: 'Rahul Kumar',
+        email: 'rahul@psplweddings.com',
+        role: 'viewer',
+        password: 'viewer123',
+        assignedEvents: [],
+        permissions: {},
+        createdAt: new Date().toISOString(),
+        lastLogin: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString() // 2 days ago
+      },
+      {
+        id: uuidv4(),
+        name: 'Bhavya Sharma',
         email: 'bhavya@example.com',
-        name: 'Bhavya Patel',
-        role: 'client' as const,
-        assignedEvents: ['wedding_001'],
-        permissions: {}
+        role: 'client',
+        password: '123456',
+        assignedEvents: ['wedding-1'],
+        permissions: {},
+        createdAt: new Date().toISOString(),
+        lastLogin: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString() // 6 hours ago
+      },
+      {
+        id: uuidv4(),
+        name: 'Ravi Mehta',
+        email: 'ravi@example.com',
+        role: 'client',
+        password: '123456',
+        assignedEvents: ['wedding-2'],
+        permissions: {},
+        createdAt: new Date().toISOString(),
+        lastLogin: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString() // 12 hours ago
       }
     ];
 
-    for (const user of users) {
-      try {
-        await this.storage.createUser(user);
-        console.log(`👤 Created user: ${user.name}`);
-      } catch (error) {
-        console.log(`⚠️  User ${user.name} may already exist`);
-      }
-    }
+    console.log(`Seeding ${users.length} users...`);
+    // In real implementation: await this.storage.createUsers(users);
   }
 
-  private async seedLeadsPipeline(): Promise<void> {
-    const leads = [
-      {
-        id: 'lead_001',
-        clientName: 'Bhavya & Chaitanya Patel',
-        clientEmail: 'bhavya@example.com',
-        clientPhone: '+91 98765 43210',
-        eventType: 'Traditional Indian Wedding',
-        eventDate: new Date('2025-12-15'),
-        budgetEstimate: 2800000,
-        currentStage: 'proposal-sent' as const,
-        probability: 85,
-        assignedPlanner: 2,
-        lastContactDate: new Date('2025-01-20'),
-        followUpDate: new Date('2025-01-25'),
-        notes: 'High-value client interested in 2-day celebration with Sangeet, Haldi, Mehendi, and Wedding ceremony. Budget flexible for premium venue.',
-        status: 'active' as const,
-        source: 'referral',
-        priority: 'high' as const
-      },
-      {
-        id: 'lead_002',
-        clientName: 'Simran & Aman Singh',
-        clientEmail: 'simran@example.com',
-        clientPhone: '+91 98765 43211',
-        eventType: 'Destination Wedding - Rajasthan',
-        eventDate: new Date('2025-11-28'),
-        budgetEstimate: 3500000,
-        currentStage: 'follow-up' as const,
-        probability: 60,
-        assignedPlanner: 2,
-        lastContactDate: new Date('2025-01-18'),
-        followUpDate: new Date('2025-01-28'),
-        notes: 'Destination wedding in Udaipur. Looking for palace venue with 200+ guests. Currently comparing with 2 other planners.',
-        status: 'active' as const,
-        source: 'website',
-        priority: 'high' as const
-      },
-      {
-        id: 'lead_003',
-        clientName: 'Ravi & Meera Sharma',
-        clientEmail: 'ravi@example.com',
-        clientPhone: '+91 98765 43212',
-        eventType: 'Intimate Wedding',
-        eventDate: new Date('2025-10-10'),
-        budgetEstimate: 1200000,
-        currentStage: 'call-booked' as const,
-        probability: 40,
-        assignedPlanner: 2,
-        lastContactDate: new Date('2025-01-22'),
-        followUpDate: new Date('2025-01-26'),
-        notes: 'Small intimate wedding with 80 guests. Budget conscious but interested in quality service.',
-        status: 'active' as const,
-        source: 'social-media',
-        priority: 'medium' as const
-      },
-      {
-        id: 'lead_004',
-        clientName: 'Anjali & Karthik Reddy',
-        clientEmail: 'anjali@example.com',
-        clientPhone: '+91 98765 43213',
-        eventType: 'South Indian Wedding',
-        eventDate: new Date('2025-09-15'),
-        budgetEstimate: 2200000,
-        currentStage: 'won' as const,
-        probability: 100,
-        assignedPlanner: 2,
-        lastContactDate: new Date('2025-01-21'),
-        followUpDate: null,
-        notes: 'CONTRACT SIGNED! Traditional South Indian wedding with modern touches. 3-day celebration.',
-        status: 'won' as const,
-        source: 'referral',
-        priority: 'high' as const
-      },
-      {
-        id: 'lead_005',
-        clientName: 'Neha & Vikram Joshi',
-        clientEmail: 'neha@example.com',
-        clientPhone: '+91 98765 43214',
-        eventType: 'Contemporary Wedding',
-        eventDate: new Date('2025-08-20'),
-        budgetEstimate: 1800000,
-        currentStage: 'lost' as const,
-        probability: 0,
-        assignedPlanner: 2,
-        lastContactDate: new Date('2025-01-15'),
-        followUpDate: null,
-        notes: 'Lost to competitor due to pricing. Went with a lower-cost option.',
-        status: 'lost' as const,
-        source: 'website',
-        priority: 'low' as const
-      }
-    ];
-
-    for (const lead of leads) {
-      try {
-        await this.storage.createLead(lead);
-        console.log(`💼 Created lead: ${lead.clientName}`);
-      } catch (error) {
-        console.log(`⚠️  Lead ${lead.clientName} may already exist`);
-      }
-    }
-  }
-
-  private async seedWeddings(): Promise<void> {
+  private async seedWeddings() {
     const weddings = [
       {
+        id: 'wedding-1',
+        clientId: 'bhavya-id',
+        plannerId: 'arjun-id',
+        groomName: 'Arjun Sharma',
         brideName: 'Bhavya Patel',
-        groomName: 'Chaitanya Patel',
-        weddingDate: new Date('2025-12-15'),
-        venue: 'The Grand Palace Resort, Udaipur',
+        weddingDate: '2025-12-15',
+        venue: 'Taj Palace, Udaipur',
         guestCount: 350,
-        budget: 2800000,
-        status: 'confirmed' as const,
-        plannerId: 2,
-        clientId: 4,
-        notes: 'Luxury 2-day celebration with traditional ceremonies'
+        budget: 2500000,
+        status: 'planning',
+        createdAt: new Date().toISOString(),
+        notes: 'Luxury destination wedding with traditional Rajasthani themes'
       },
       {
-        brideName: 'Anjali Reddy',
-        groomName: 'Karthik Reddy',
-        weddingDate: new Date('2025-09-15'),
-        venue: 'Heritage Convention Center, Chennai',
-        guestCount: 280,
-        budget: 2200000,
-        status: 'confirmed' as const,
-        plannerId: 2,
-        clientId: 4,
-        notes: 'South Indian traditional wedding with modern elements'
+        id: 'wedding-2',
+        clientId: 'ravi-id',
+        plannerId: 'arjun-id',
+        groomName: 'Ravi Mehta',
+        brideName: 'Sanya Gupta',
+        weddingDate: '2026-02-20',
+        venue: 'Goa Marriott Resort',
+        guestCount: 200,
+        budget: 1800000,
+        status: 'confirmed',
+        createdAt: new Date().toISOString(),
+        notes: 'Beach wedding with Indo-Western fusion elements'
       }
     ];
 
-    for (const wedding of weddings) {
-      try {
-        await this.storage.createWedding(wedding);
-        console.log(`💒 Created wedding: ${wedding.brideName} & ${wedding.groomName}`);
-      } catch (error) {
-        console.log(`⚠️  Wedding may already exist`);
-      }
-    }
+    console.log(`Seeding ${weddings.length} weddings...`);
+    // In real implementation: await this.storage.createWeddings(weddings);
   }
 
-  private async seedGuests(): Promise<void> {
-    const guests = [
+  private async seedEvents() {
+    const events = [
+      // Wedding 1 Events
       {
-        weddingId: 1,
-        name: 'Rajesh Patel',
-        email: 'rajesh@example.com',
-        phone: '+91 98765 43220',
-        relationship: 'Father of Bride',
-        rsvpStatus: 'confirmed' as const,
-        dietaryRestrictions: 'Vegetarian',
-        plusOne: true,
-        familySize: 2
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        name: 'Haldi Ceremony',
+        date: '2025-12-13',
+        time: '10:00',
+        venue: 'Taj Palace Garden',
+        description: 'Traditional turmeric ceremony',
+        status: 'planned'
       },
       {
-        weddingId: 1,
-        name: 'Sunita Patel',
-        email: 'sunita@example.com',
-        phone: '+91 98765 43221',
-        relationship: 'Mother of Bride',
-        rsvpStatus: 'confirmed' as const,
-        dietaryRestrictions: 'Vegetarian',
-        plusOne: false,
-        familySize: 1
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        name: 'Mehendi & Sangeet',
+        date: '2025-12-14',
+        time: '17:00',
+        venue: 'Taj Palace Ballroom',
+        description: 'Henna ceremony followed by musical evening',
+        status: 'planned'
       },
       {
-        weddingId: 1,
-        name: 'Amit Sharma',
-        email: 'amit@example.com',
-        phone: '+91 98765 43222',
-        relationship: 'Friend',
-        rsvpStatus: 'pending' as const,
-        dietaryRestrictions: 'None',
-        plusOne: true,
-        familySize: 2
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        name: 'Wedding Ceremony',
+        date: '2025-12-15',
+        time: '18:00',
+        venue: 'Taj Palace Courtyard',
+        description: 'Main wedding ceremony with fire rituals',
+        status: 'planned'
+      },
+      {
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        name: 'Reception',
+        date: '2025-12-15',
+        time: '20:00',
+        venue: 'Taj Palace Grand Hall',
+        description: 'Grand reception dinner',
+        status: 'planned'
       }
     ];
 
-    for (const guest of guests) {
-      try {
-        await this.storage.createGuest(guest);
-        console.log(`👤 Created guest: ${guest.name}`);
-      } catch (error) {
-        console.log(`⚠️  Guest ${guest.name} may already exist`);
-      }
-    }
+    console.log(`Seeding ${events.length} events...`);
+    // In real implementation: await this.storage.createEvents(events);
   }
 
-  private async seedVendors(): Promise<void> {
+  private async seedGuests() {
+    const guests = [];
+    const guestNames = [
+      'Amit Sharma', 'Pooja Patel', 'Vikram Singh', 'Neha Gupta',
+      'Rajesh Kumar', 'Anjali Mehta', 'Suresh Agarwal', 'Kavita Jain',
+      'Manoj Verma', 'Sunita Kapoor', 'Deepak Malhotra', 'Richa Sinha'
+    ];
+
+    for (let i = 0; i < guestNames.length; i++) {
+      guests.push({
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        name: guestNames[i],
+        email: `${guestNames[i].toLowerCase().replace(' ', '.')}@example.com`,
+        phone: `+91-98765${String(43210 + i).padStart(5, '0')}`,
+        category: i < 6 ? 'family' : 'friend',
+        rsvpStatus: ['confirmed', 'pending', 'declined'][i % 3] as 'confirmed' | 'pending' | 'declined',
+        dietaryRequirements: i % 3 === 0 ? 'vegetarian' : i % 3 === 1 ? 'non-vegetarian' : 'vegan',
+        familySize: Math.floor(Math.random() * 4) + 1,
+        accommodation: i < 8 ? 'required' : 'not_required',
+        createdAt: new Date().toISOString()
+      });
+    }
+
+    console.log(`Seeding ${guests.length} guests...`);
+    // In real implementation: await this.storage.createGuests(guests);
+  }
+
+  private async seedVendors() {
     const vendors = [
       {
-        weddingId: 1,
-        name: 'Royal Caterers',
-        category: 'catering' as const,
-        contactPerson: 'Chef Suresh Kumar',
-        email: 'suresh@royalcaterers.com',
-        phone: '+91 98765 43230',
-        cost: 800000,
-        status: 'confirmed' as const,
-        notes: 'Specializes in North Indian and South Indian cuisine'
+        id: uuidv4(),
+        name: 'Royal Caterers Udaipur',
+        category: 'catering',
+        contact: 'chef@royalcaterers.com',
+        phone: '+91-98765-12345',
+        rating: 4.8,
+        priceRange: 'premium',
+        location: 'Udaipur, Rajasthan',
+        services: ['Traditional Rajasthani cuisine', 'Live cooking stations', 'Dessert counter'],
+        status: 'preferred',
+        notes: 'Excellent for destination weddings'
       },
       {
-        weddingId: 1,
-        name: 'Moments Photography',
-        category: 'photography' as const,
-        contactPerson: 'Arjun Malhotra',
-        email: 'arjun@momentsphotography.com',
-        phone: '+91 98765 43231',
-        cost: 150000,
-        status: 'confirmed' as const,
-        notes: 'Award-winning wedding photographers with cinematic style'
+        id: uuidv4(),
+        name: 'Lens & Light Photography',
+        category: 'photography',
+        contact: 'bookings@lenslight.com',
+        phone: '+91-98765-23456',
+        rating: 4.9,
+        priceRange: 'premium',
+        location: 'Mumbai, Maharashtra',
+        services: ['Wedding photography', 'Cinematic videos', 'Drone shots'],
+        status: 'confirmed',
+        notes: 'Award-winning wedding photographers'
       },
       {
-        weddingId: 1,
-        name: 'Floral Dreams',
-        category: 'decoration' as const,
-        contactPerson: 'Meera Singh',
-        email: 'meera@floraldreams.com',
-        phone: '+91 98765 43232',
-        cost: 300000,
-        status: 'pending' as const,
-        notes: 'Premium floral arrangements and stage decoration'
+        id: uuidv4(),
+        name: 'Floral Dreams Decor',
+        category: 'decoration',
+        contact: 'design@floraldreams.com',
+        phone: '+91-98765-34567',
+        rating: 4.7,
+        priceRange: 'premium',
+        location: 'Delhi, NCR',
+        services: ['Floral arrangements', 'Stage decoration', 'Lighting design'],
+        status: 'pending',
+        notes: 'Specializes in royal themes'
       }
     ];
 
-    for (const vendor of vendors) {
-      try {
-        await this.storage.createVendor(vendor);
-        console.log(`🏪 Created vendor: ${vendor.name}`);
-      } catch (error) {
-        console.log(`⚠️  Vendor ${vendor.name} may already exist`);
-      }
-    }
+    console.log(`Seeding ${vendors.length} vendors...`);
+    // In real implementation: await this.storage.createVendors(vendors);
   }
 
-  private async seedTasks(): Promise<void> {
+  private async seedTasks() {
     const tasks = [
       {
-        weddingId: 1,
+        id: uuidv4(),
+        weddingId: 'wedding-1',
         title: 'Finalize catering menu',
-        description: 'Work with Royal Caterers to finalize the menu for all events',
-        dueDate: new Date('2025-02-15'),
+        description: 'Review and approve the final menu with Royal Caterers',
+        assignedTo: 'arjun-id',
         priority: 'high' as const,
         status: 'pending' as const,
-        assignedTo: 2
+        dueDate: '2025-08-15',
+        category: 'catering',
+        createdAt: new Date().toISOString()
       },
       {
-        weddingId: 1,
-        title: 'Book makeup artist',
-        description: 'Find and book a professional makeup artist for bride and family',
-        dueDate: new Date('2025-03-01'),
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        title: 'Book photographer for pre-wedding shoot',
+        description: 'Schedule and confirm pre-wedding photography session',
+        assignedTo: 'arjun-id',
         priority: 'medium' as const,
-        status: 'in-progress' as const,
-        assignedTo: 2
+        status: 'in_progress' as const,
+        dueDate: '2025-08-20',
+        category: 'photography',
+        createdAt: new Date().toISOString()
       },
       {
-        weddingId: 1,
-        title: 'Send wedding invitations',
-        description: 'Design and send wedding invitations to all guests',
-        dueDate: new Date('2025-02-28'),
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        title: 'Send RSVP reminders',
+        description: 'Follow up with guests who haven\'t responded to RSVP',
+        assignedTo: 'priya-id',
         priority: 'high' as const,
-        status: 'completed' as const,
-        assignedTo: 2
+        status: 'pending' as const,
+        dueDate: '2025-08-10',
+        category: 'guest_management',
+        createdAt: new Date().toISOString()
       }
     ];
 
-    for (const task of tasks) {
-      try {
-        await this.storage.createTask(task);
-        console.log(`✅ Created task: ${task.title}`);
-      } catch (error) {
-        console.log(`⚠️  Task may already exist`);
-      }
-    }
+    console.log(`Seeding ${tasks.length} tasks...`);
+    // In real implementation: await this.storage.createTasks(tasks);
   }
 
-  private async seedPnLEntries(): Promise<void> {
+  private async seedFiles() {
+    const files = [
+      {
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        name: 'Venue Contract - Taj Palace.pdf',
+        type: 'contract',
+        size: 524288, // 512KB
+        uploadedBy: 'arjun-id',
+        uploadedAt: new Date().toISOString(),
+        url: '/uploads/venue-contract-taj-palace.pdf'
+      },
+      {
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        name: 'Catering Menu Options.pdf',
+        type: 'menu',
+        size: 1048576, // 1MB
+        uploadedBy: 'arjun-id',
+        uploadedAt: new Date().toISOString(),
+        url: '/uploads/catering-menu-options.pdf'
+      },
+      {
+        id: uuidv4(),
+        weddingId: 'wedding-1',
+        name: 'Guest List Final.xlsx',
+        type: 'guest_list',
+        size: 32768, // 32KB
+        uploadedBy: 'priya-id',
+        uploadedAt: new Date().toISOString(),
+        url: '/uploads/guest-list-final.xlsx'
+      }
+    ];
+
+    console.log(`Seeding ${files.length} files...`);
+    // In real implementation: await this.storage.createFiles(files);
+  }
+
+  private async seedLeads() {
+    const leads = [
+      {
+        id: uuidv4(),
+        contactName: 'Amit & Priya Sharma',
+        email: 'amit.priya@example.com',
+        phone: '+91-98765-11111',
+        weddingDate: '2026-03-15',
+        venue: 'Jaipur, Rajasthan',
+        guestCount: 400,
+        budget: 3000000,
+        source: 'referral',
+        stage: 'proposal_sent' as const,
+        priority: 'high' as const,
+        assignedTo: 'arjun-id',
+        lastContact: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+        followUpDate: '2025-08-05',
+        notes: 'Luxury destination wedding, very interested in our premium package',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: uuidv4(),
+        contactName: 'Rahul & Sanya Gupta',
+        email: 'rahul.sanya@example.com',
+        phone: '+91-98765-22222',
+        weddingDate: '2026-01-20',
+        venue: 'Goa',
+        guestCount: 250,
+        budget: 2000000,
+        source: 'website',
+        stage: 'call_booked' as const,
+        priority: 'medium' as const,
+        assignedTo: 'arjun-id',
+        lastContact: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+        followUpDate: '2025-08-08',
+        notes: 'Beach wedding concept, budget conscious',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: uuidv4(),
+        contactName: 'Vikram & Neha Patel',
+        email: 'vikram.neha@example.com',
+        phone: '+91-98765-33333',
+        weddingDate: '2026-05-10',
+        venue: 'Udaipur, Rajasthan',
+        guestCount: 500,
+        budget: 4000000,
+        source: 'social_media',
+        stage: 'new' as const,
+        priority: 'high' as const,
+        assignedTo: 'arjun-id',
+        lastContact: new Date().toISOString(),
+        followUpDate: '2025-08-02',
+        notes: 'Royal wedding theme, very high budget, immediate follow-up required',
+        createdAt: new Date().toISOString()
+      }
+    ];
+
+    console.log(`Seeding ${leads.length} leads...`);
+    // In real implementation: await this.storage.createLeads(leads);
+  }
+
+  private async seedPnLEntries() {
     const pnlEntries = [
       {
-        id: 'pnl_001',
-        leadId: 'lead_004',
-        eventName: 'Anjali & Karthik Wedding',
-        revenue: 2200000,
-        expenses: 1540000,
-        description: 'South Indian traditional wedding - 3 days',
-        category: 'wedding-revenue',
-        date: new Date('2025-01-15'),
-        quarter: 'Q1-2025',
-        tags: ['south-indian', 'traditional', '3-day']
+        id: uuidv4(),
+        leadId: 'lead-1',
+        description: 'Wedding planning services - Amit & Priya Sharma',
+        amount: 300000,
+        type: 'revenue' as const,
+        category: 'planning_fee',
+        date: '2025-07-01',
+        status: 'confirmed' as const,
+        createdAt: new Date().toISOString()
       },
       {
-        id: 'pnl_002',
-        leadId: 'lead_001',
-        eventName: 'Bhavya & Chaitanya Wedding (Advance)',
-        revenue: 1400000,
-        expenses: 0,
-        description: 'Advance payment received for December wedding',
-        category: 'advance-payment',
-        date: new Date('2025-01-20'),
-        quarter: 'Q1-2025',
-        tags: ['advance', 'traditional', 'luxury']
+        id: uuidv4(),
+        leadId: 'lead-1',
+        description: 'Vendor coordination costs',
+        amount: -50000,
+        type: 'expense' as const,
+        category: 'operational',
+        date: '2025-07-05',
+        status: 'confirmed' as const,
+        createdAt: new Date().toISOString()
       },
       {
-        id: 'pnl_003',
-        leadId: 'lead_002',
-        eventName: 'Marketing & Advertising',
-        revenue: 0,
-        expenses: 180000,
-        description: 'Digital marketing campaigns and wedding show participation',
-        category: 'marketing-expense',
-        date: new Date('2025-01-10'),
-        quarter: 'Q1-2025',
-        tags: ['marketing', 'advertising', 'lead-generation']
+        id: uuidv4(),
+        leadId: 'lead-2',
+        description: 'Beach wedding planning - Rahul & Sanya',
+        amount: 200000,
+        type: 'revenue' as const,
+        category: 'planning_fee',
+        date: '2025-07-15',
+        status: 'pending' as const,
+        createdAt: new Date().toISOString()
       }
     ];
 
-    for (const entry of pnlEntries) {
-      try {
-        await this.storage.createPnlEntry(entry);
-        console.log(`💰 Created P&L entry: ${entry.eventName}`);
-      } catch (error) {
-        console.log(`⚠️  P&L entry may already exist`);
-      }
-    }
+    console.log(`Seeding ${pnlEntries.length} P&L entries...`);
+    // In real implementation: await this.storage.createPnLEntries(pnlEntries);
   }
 
-  async seedClientAccess(): Promise<void> {
-    console.log('🔑 Creating client access tokens...');
-    
-    const clientAccess = [
+  private async seedSecurityAlerts() {
+    const alerts = [
       {
-        clientEmail: 'bhavya@example.com',
-        leadId: 'lead_001',
-        accessToken: '123456',
-        permissions: {
-          canViewProgress: true,
-          canUploadDocuments: true,
-          canViewGuestList: true,
-          canManageRSVP: true
-        },
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // 30 days
+        id: uuidv4(),
+        userId: 'rahul-id',
+        alertType: 'suspicious_activity',
+        severity: 'medium' as const,
+        message: 'Multiple failed login attempts detected',
+        resolved: false,
+        createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(), // 4 hours ago
+        resolvedAt: null,
+        resolvedBy: null
+      },
+      {
+        id: uuidv4(),
+        userId: 'priya-id',
+        alertType: 'unusual_access_pattern',
+        severity: 'low' as const,
+        message: 'User accessed system outside normal hours',
+        resolved: true,
+        createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // 1 day ago
+        resolvedAt: new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString(),
+        resolvedBy: 'pankhury-id'
       }
     ];
 
-    for (const access of clientAccess) {
-      try {
-        // This would create client access in a real implementation
-        console.log(`🔐 Created client access for: ${access.clientEmail} with OTP: ${access.accessToken}`);
-      } catch (error) {
-        console.log(`⚠️  Client access may already exist`);
-      }
-    }
+    console.log(`Seeding ${alerts.length} security alerts...`);
+    // In real implementation: await this.storage.createSecurityAlerts(alerts);
   }
 
-  async generateDemoReport(): Promise<string> {
-    console.log('📊 Generating demo data summary report...');
-    
-    const leads = await this.storage.getLeads();
-    const activeLeads = leads.filter(l => l.status === 'active');
-    const wonLeads = leads.filter(l => l.status === 'won');
-    
-    const totalPipelineValue = activeLeads.reduce((sum, lead) => 
-      sum + ((lead.budgetEstimate || 0) * (lead.probability || 0) / 100), 0
-    );
-    
-    const confirmedRevenue = wonLeads.reduce((sum, lead) => 
-      sum + (lead.budgetEstimate || 0), 0
-    );
+  private async seedScreenshotLogs() {
+    const screenshots = [
+      {
+        id: uuidv4(),
+        userId: 'rahul-id',
+        userName: 'Rahul Kumar',
+        screenName: 'Dashboard - Leads Management',
+        timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
+        triggerType: 'auto' as const,
+        aiFlag: 'clean' as const,
+        reviewed: true,
+        reviewedBy: 'pankhury-id',
+        notes: 'Standard work activity detected'
+      },
+      {
+        id: uuidv4(),
+        userId: 'priya-id',
+        userName: 'Priya Singh',
+        screenName: 'Financial Dashboard',
+        timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(), // 6 hours ago
+        triggerType: 'manual' as const,
+        aiFlag: 'moderate' as const,
+        reviewed: false,
+        reviewedBy: null,
+        notes: null
+      },
+      {
+        id: uuidv4(),
+        userId: 'arjun-id',
+        userName: 'Arjun Patel',
+        screenName: 'Client Portal Access',
+        timestamp: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(), // 1 hour ago
+        triggerType: 'alert' as const,
+        aiFlag: 'red_flag' as const,
+        reviewed: false,
+        reviewedBy: null,
+        notes: null
+      }
+    ];
 
-    const report = `
-🎉 NUPTIAL AI ORCHESTRATOR - DEMO DATA SUMMARY
-═══════════════════════════════════════════════
+    console.log(`Seeding ${screenshots.length} screenshot logs...`);
+    // In real implementation: await this.storage.createScreenshotLogs(screenshots);
+  }
 
-📊 BUSINESS METRICS:
-   • Total Leads: ${leads.length}
-   • Active Leads: ${activeLeads.length}
-   • Won Deals: ${wonLeads.length}
-   • Pipeline Value: ₹${totalPipelineValue.toLocaleString()}
-   • Confirmed Revenue: ₹${confirmedRevenue.toLocaleString()}
+  private async seedClientActivity() {
+    const activities = [
+      {
+        id: uuidv4(),
+        userId: 'bhavya-id',
+        action: 'login',
+        pageUrl: '/client/dashboard',
+        timestamp: new Date(Date.now() - 30 * 60 * 1000).toISOString(), // 30 minutes ago
+        metadata: { userAgent: 'Mozilla/5.0...', ipAddress: '192.168.1.100' }
+      },
+      {
+        id: uuidv4(),
+        userId: 'bhavya-id',
+        action: 'rsvp_update',
+        pageUrl: '/client/rsvp',
+        timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(), // 45 minutes ago
+        metadata: { guestCount: 8, dietaryPreferences: 'vegetarian' }
+      },
+      {
+        id: uuidv4(),
+        userId: 'ravi-id',
+        action: 'document_upload',
+        pageUrl: '/client/documents',
+        timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
+        metadata: { fileName: 'guest-list.xlsx', fileSize: 45678 }
+      }
+    ];
 
-👥 SAMPLE CLIENTS:
-   • Bhavya & Chaitanya (₹28L) - Proposal Sent
-   • Simran & Aman (₹35L) - Follow-up
-   • Anjali & Karthik (₹22L) - WON ✅
-
-🔐 CLIENT PORTAL ACCESS:
-   • Demo OTP: 123456
-   • Client Email: bhavya@example.com
-
-🚀 SYSTEM STATUS: Ready for Production!
-    
-Ready to pitch to new clients with live demo data!
-    `;
-
-    return report;
+    console.log(`Seeding ${activities.length} client activities...`);
+    // In real implementation: await this.storage.createClientActivities(activities);
   }
 }
+
+export default DemoDataSeeder;

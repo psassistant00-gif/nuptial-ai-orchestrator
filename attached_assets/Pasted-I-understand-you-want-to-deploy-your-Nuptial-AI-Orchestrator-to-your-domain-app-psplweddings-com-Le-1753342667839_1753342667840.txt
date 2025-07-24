@@ -1,0 +1,56 @@
+I understand you want to deploy your Nuptial AI Orchestrator to your domain app.psplweddings.com. Let me help you prepare the application for deployment to your cPanel hosting environment.
+
+Opened package.json
+
+Opened vite.config.ts
+Now I'll create a deployment package optimized for your cPanel hosting environment. Let me build the application and create deployment instructions:
+
+Executed npm run build
+
+Created DEPLOYMENT_GUIDE.md
+Perfect! Your Nuptial AI Orchestrator has been successfully built and is ready for deployment. Let me also create a simplified deployment package and production configuration:
+
+Executed ls -la dist/
+
+Created CPANEL_QUICKSTART.md
+Now let me create a final deployment ZIP package to make it even easier for you:
+
+Executed cd dist && zip -r ../nuptial-ai-deployment.zip . && cd .. && ls -la *.zip
+
+Created SQL_SCHEMA.sql
+Let me create a tar archive instead and provide you with the complete deployment package:
+
+Executed cd dist && tar -czf ../nuptial-ai-deployment.tar.gz . && cd .. && ls -la *.tar.gz
+
+Created DEPLOYMENT_CHECKLIST.md
+Perfect! Your Nuptial AI Orchestrator is now completely ready for deployment to app.psplweddings.com. Here's what I've prepared for you:
+
+📦 Deployment Package Ready
+Built Files:
+
+dist/public/ - Your complete luxury wedding dashboard (frontend)
+dist/index.js - Optimized Node.js server (109KB)
+dist/package.json - Production dependencies only
+nuptial-ai-deployment.tar.gz - Complete deployment package (624KB)
+Documentation:
+
+DEPLOYMENT_GUIDE.md - Complete technical deployment guide
+CPANEL_QUICKSTART.md - Simple 5-step cPanel setup
+SQL_SCHEMA.sql - Database setup with demo data
+DEPLOYMENT_CHECKLIST.md - Step-by-step verification
+🎯 Next Steps for You:
+Download the deployment package from this Replit
+Create PostgreSQL database in your cPanel
+Upload files to /home/u577663381/domains/psplweddings.com/public_html/app/
+Configure database connection in .env file
+Install and start with npm install && node index.js
+🌟 What You'll Get Live:
+Complete 6-tab dashboard with all advanced features
+6 sample leads with ₹81,000 pipeline value
+Security monitoring system with surveillance features
+Client portal with OTP authentication
+Sol AI integration for business intelligence
+P&L analytics with profit margin tracking
+Your sophisticated luxury wedding planning CRM will be fully operational at app.psplweddings.com with all the Phase 3 & 4 features we built together.
+
+Would you like me to explain any specific part of the deployment process or do you have questions about configuring your hosting environment?

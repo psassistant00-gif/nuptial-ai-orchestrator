@@ -17,6 +17,7 @@ import {
   Users,
   Activity
 } from 'lucide-react';
+import { ScreenshotSurveillance } from './ScreenshotSurveillance';
 import { apiRequest } from '@/lib/queryClient';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -235,6 +236,10 @@ export function AdminCommandCenter() {
         </TabsContent>
 
         <TabsContent value="screenshots" className="space-y-4">
+          <ScreenshotSurveillance />
+        </TabsContent>
+
+        <TabsContent value="access" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

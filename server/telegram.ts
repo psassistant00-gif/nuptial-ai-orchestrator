@@ -1,262 +1,251 @@
 import TelegramBot from 'node-telegram-bot-api';
-import { storage } from './storage';
 
-export class TelegramService {
-  private bot: TelegramBot | null = null;
-  private isInitialized = false;
+let bot: TelegramBot | null = null;
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const CHAT_ID = process.env.TELEGRAM_CHAT_ID || ''; // Sol's communication channel
 
-  constructor() {
-    this.initializeBot();
-  }
+// Initialize bot if token is available
+if (TELEGRAM_BOT_TOKEN) {
+  bot = new TelegramBot(TELEGRAM_BOT_TOKEN, { polling: false });
+  console.log('Telegram bot initialized for Sol AI notifications');
+} else {
+  console.log('Telegram bot token not provided. Sol will operate without Telegram integration.');
+}
 
-  private initializeBot() {
-    const token = process.env.TELEGRAM_BOT_TOKEN;
-    if (!token) {
-      console.log('Telegram bot token not provided. Telegram functionality will be disabled.');
-      return;
+export interface TelegramMessage {
+  type: 'morning_brief' | 'security_alert' | 'client_update' | 'system_status' | 'ritual_reminder';
+  title: string;
+  message: string;
+  priority: 'low' | 'medium' | 'high' | 'urgent';
+  timestamp: string;
+  metadata?: Record<string, any>;
+}
+
+export class SolTelegramService {
+  static async sendMessage(messageData: TelegramMessage): Promise<boolean> {
+    if (!bot || !CHAT_ID) {
+      console.log('Telegram not configured. Logging Sol message locally:', messageData);
+      return false;
     }
 
     try {
-      this.bot = new TelegramBot(token, { polling: false });
-      this.isInitialized = true;
-      console.log('Telegram bot initialized successfully');
+      const formattedMessage = this.formatSolMessage(messageData);
+      await bot.sendMessage(CHAT_ID, formattedMessage, { 
+        parse_mode: 'HTML',
+        disable_web_page_preview: true 
+      });
+      
+      console.log(`Sol notification sent via Telegram: ${messageData.type}`);
+      return true;
     } catch (error) {
-      console.error('Failed to initialize Telegram bot:', error);
+      console.error('Failed to send Sol Telegram message:', error);
+      return false;
     }
   }
 
-  async sendMessage(chatId: string, message: string): Promise<{ success: boolean; messageId?: number; error?: string }> {
-    if (!this.bot || !this.isInitialized) {
-      console.log('📱 Telegram message (bot not configured):', message);
-      return { success: false, error: 'Telegram bot not initialized' };
-    }
-
-    try {
-      const result = await this.bot.sendMessage(chatId, message, { parse_mode: 'HTML' });
-      return { success: true, messageId: result.message_id };
-    } catch (error) {
-      console.error('Failed to send Telegram message:', error);
-      return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
-    }
-  }
-
-  // Enhanced business reporting methods
-  async sendDailyDigest(chatId: string, digestData: any): Promise<{ success: boolean; error?: string }> {
-    const message = `
-🎉 <b>PSPL Wedding Planning - Daily Digest</b>
-📅 ${new Date().toLocaleDateString()}
-
-📊 <b>Business Metrics:</b>
-• New Leads: ${digestData.newLeads || 0}
-• Revenue Today: ₹${(digestData.revenue || 0).toLocaleString()}
-• Pending Tasks: ${digestData.pendingTasks || 0}
-• Security Alerts: ${digestData.redFlags || 0}
-
-👥 <b>Active Leads:</b>
-${digestData.activeLeads?.map(lead => 
-  `• ${lead.clientName} - ₹${(lead.budgetEstimate/100000).toFixed(1)}L (${lead.probability}%)`
-).join('\n') || 'No active leads'}
-
-${digestData.coldLeads?.length > 0 ? `
-❄️ <b>Cold Leads Requiring Attention:</b>
-${digestData.coldLeads.map(lead => 
-  `• ${lead.clientName} - ${lead.daysSinceUpdate} days inactive`
-).join('\n')}
-` : ''}
-
-🚀 <b>Quick Actions:</b>
-<a href="${process.env.APP_URL || 'https://your-domain.replit.app'}">View Dashboard</a>
-
-<i>Nuptial AI Orchestrator - Luxury Wedding Planning</i>
-    `;
-
-    return this.sendMessage(chatId, message);
-  }
-
-  async sendColdLeadAlert(chatId: string, lead: any): Promise<{ success: boolean; error?: string }> {
-    const message = `
-❄️ <b>COLD LEAD ALERT</b>
-
-<b>Client:</b> ${lead.clientName}
-<b>Budget:</b> ₹${(lead.budgetEstimate/100000).toFixed(1)}L
-<b>Stage:</b> ${lead.currentStage}
-<b>Days Inactive:</b> ${lead.daysSinceUpdate}
-<b>Probability:</b> ${lead.probability}%
-
-⚡ <b>Action Required:</b>
-• Schedule follow-up call
-• Send proposal update
-• Review budget alignment
-
-<a href="${process.env.APP_URL}/leads">View Lead Details</a>
-
-<i>PSPL Wedding CRM Alert System</i>
-    `;
-
-    return this.sendMessage(chatId, message);
-  }
-
-  async sendSecurityAlert(chatId: string, alertData: any): Promise<{ success: boolean; error?: string }> {
-    const message = `
-🚨 <b>SECURITY ALERT</b>
-
-<b>Type:</b> ${alertData.type}
-<b>Severity:</b> ${alertData.severity}
-<b>User:</b> ${alertData.user || 'Unknown'}
-<b>Time:</b> ${new Date().toLocaleString()}
-
-<b>Details:</b> ${alertData.description}
-
-${alertData.actionRequired ? '⚠️ <b>Immediate Action Required</b>' : ''}
-
-<a href="${process.env.APP_URL}/admin-security">Security Dashboard</a>
-
-<i>PSPL Security Monitoring System</i>
-    `;
-
-    return this.sendMessage(chatId, message);
-  }
-
-  async sendClientOnboardingNotification(chatId: string, clientData: any): Promise<{ success: boolean; error?: string }> {
-    const message = `
-💫 <b>NEW CLIENT ONBOARDED</b>
-
-<b>Client:</b> ${clientData.clientName}
-<b>Wedding Date:</b> ${clientData.weddingDate}
-<b>Budget:</b> ₹${(clientData.budget/100000).toFixed(1)}L
-<b>Planner:</b> ${clientData.plannerName}
-
-<b>Portal Access:</b>
-• OTP Generated: ${clientData.otp}
-• Email Sent: ✅
-• Portal URL: /client-portal
-
-<b>Next Steps:</b>
-• Schedule welcome call
-• Upload initial documents
-• Confirm timeline
-
-<a href="${process.env.APP_URL}/client-portal">View Client Dashboard</a>
-
-<i>PSPL Client Success Team</i>
-    `;
-
-    return this.sendMessage(chatId, message);
-  }
-
-  async sendWeeklyReport(chatId: string, reportData: any): Promise<{ success: boolean; error?: string }> {
-    const message = `
-📈 <b>PSPL WEEKLY BUSINESS REPORT</b>
-📅 Week of ${reportData.weekStart} - ${reportData.weekEnd}
-
-💰 <b>Financial Summary:</b>
-• Total Revenue: ₹${(reportData.totalRevenue || 0).toLocaleString()}
-• New Bookings: ${reportData.newBookings || 0}
-• Pipeline Value: ₹${(reportData.pipelineValue || 0).toLocaleString()}
-• Profit Margin: ${reportData.profitMargin || 0}%
-
-🎯 <b>Lead Performance:</b>
-• New Leads: ${reportData.newLeads || 0}
-• Conversion Rate: ${reportData.conversionRate || 0}%
-• Average Deal Size: ₹${(reportData.avgDealSize || 0).toLocaleString()}
-
-👥 <b>Team Highlights:</b>
-• Active Weddings: ${reportData.activeWeddings || 0}
-• Client Satisfaction: ${reportData.satisfaction || 0}/5
-• Tasks Completed: ${reportData.tasksCompleted || 0}
-
-🔥 <b>Top Performers:</b>
-${reportData.topPerformers?.map(p => `• ${p.name}: ${p.metric}`).join('\n') || 'No data available'}
-
-<a href="${process.env.APP_URL}/analytics">View Full Analytics</a>
-
-<i>PSPL Leadership Dashboard</i>
-    `;
-
-    return this.sendMessage(chatId, message);
-  }
-
-  async sendWeddingReminder(weddingId: number, messageType: 'save_date' | 'reminder' | 'confirmation' | 'update', customMessage?: string): Promise<{ sent: number; failed: number }> {
-    const guests = await storage.getGuestsByWedding(weddingId);
-    const wedding = await storage.getWedding(weddingId);
+  static formatSolMessage(data: TelegramMessage): string {
+    const { type, title, message, priority, timestamp } = data;
     
-    if (!wedding) {
-      throw new Error('Wedding not found');
-    }
-
-    let sent = 0;
-    let failed = 0;
-
-    for (const guest of guests) {
-      // In a real implementation, guests would have telegram chat IDs
-      // For demo purposes, we'll simulate with phone numbers
-      const chatId = guest.phone?.replace(/\D/g, '') || `demo_${guest.id}`;
-      
-      const message = customMessage || this.generateMessage(messageType, guest.name, wedding);
-      
-      const result = await this.sendMessage(chatId, message);
-      
-      if (result.success) {
-        sent++;
-        // Log message in database
-        await this.logMessage(weddingId, guest.id, message, messageType, 'sent', chatId);
-      } else {
-        failed++;
-        await this.logMessage(weddingId, guest.id, message, messageType, 'failed', chatId);
-      }
-    }
-
-    return { sent, failed };
-  }
-
-  private generateMessage(type: string, guestName: string, wedding: any): string {
-    const templates = {
-      save_date: `🌸 Dear ${guestName},\n\nYou're invited to ${wedding.groomName} & ${wedding.brideName}'s destination wedding!\n\n📅 Dates: ${wedding.startDate} - ${wedding.endDate}\n📍 Venue: ${wedding.venue}\n\nSave the dates! Formal invitation to follow.\n\n💐 Nuptial AI Orchestrator`,
-      
-      reminder: `🔔 Reminder: ${guestName}\n\n${wedding.groomName} & ${wedding.brideName}'s wedding is approaching!\n\n📅 ${wedding.startDate} - ${wedding.endDate}\n📍 ${wedding.venue}\n\nPlease confirm your attendance if you haven't already.\n\n💐 Nuptial AI Team`,
-      
-      confirmation: `✅ Thank you ${guestName}!\n\nYour attendance is confirmed for ${wedding.groomName} & ${wedding.brideName}'s wedding.\n\nWe'll send you detailed schedules soon.\n\n💐 Nuptial AI Team`,
-      
-      update: `📢 Wedding Update: ${guestName}\n\nThere's an important update regarding ${wedding.groomName} & ${wedding.brideName}'s wedding.\n\nPlease check your dashboard for details.\n\n💐 Nuptial AI Team`
+    // Emoji based on message type
+    const typeEmojis = {
+      morning_brief: '🌅',
+      security_alert: '🚨',
+      client_update: '👥',
+      system_status: '📊',
+      ritual_reminder: '🧘‍♀️'
     };
 
-    return templates[type as keyof typeof templates] || `Hello ${guestName}, you have a wedding update!`;
+    // Priority indicators
+    const priorityEmojis = {
+      low: '💙',
+      medium: '💛',
+      high: '🧡',
+      urgent: '🔴'
+    };
+
+    const emoji = typeEmojis[type] || '✨';
+    const priorityEmoji = priorityEmojis[priority] || '💙';
+    
+    return `
+${emoji} <b>Sol AI Notification</b> ${priorityEmoji}
+
+<b>${title}</b>
+
+${message}
+
+<i>📅 ${new Date(timestamp).toLocaleString('en-US', {
+  weekday: 'short',
+  month: 'short', 
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit'
+})}</i>
+    `.trim();
   }
 
-  private async logMessage(weddingId: number, guestId: number, message: string, messageType: string, status: string, chatId: string) {
-    // In a real implementation, this would save to telegramMessages table
-    console.log(`Telegram message logged: ${status} - ${messageType} to ${chatId}`);
+  // Sol's specialized notification methods
+  static async sendMorningBrief(briefData: {
+    empireStatus: string;
+    tasksToday: string[];
+    clientAlerts: string[];
+    ritualMessage: string;
+  }): Promise<boolean> {
+    const message: TelegramMessage = {
+      type: 'morning_brief',
+      title: 'Strategic Morning Brief',
+      message: `🧘‍♀️ <b>Breathe first. Empire moves after.</b>
+
+📊 <b>Empire Status:</b>
+${briefData.empireStatus}
+
+✅ <b>Today's Focus:</b>
+${briefData.tasksToday.map(task => `• ${task}`).join('\n')}
+
+👥 <b>Client Alerts:</b>
+${briefData.clientAlerts.length > 0 ? briefData.clientAlerts.map(alert => `• ${alert}`).join('\n') : '• All clients are aligned'}
+
+🌙 <b>Sacred Reminder:</b>
+${briefData.ritualMessage}
+
+✨ <i>"Systems run empires. Clarity fuels beauty."</i>`,
+      priority: 'medium',
+      timestamp: new Date().toISOString()
+    };
+
+    return this.sendMessage(message);
   }
 
-  async getMessageTemplates(): Promise<any[]> {
-    // Return predefined templates for the UI
-    return [
-      {
-        id: 1,
-        name: 'Save the Date',
-        messageType: 'save_date',
-        template: '🌸 Dear {guest_name}, You\'re invited to {groom_name} & {bride_name}\'s destination wedding! 📅 {wedding_dates} 📍 {venue}',
-        variables: ['guest_name', 'groom_name', 'bride_name', 'wedding_dates', 'venue'],
-        isActive: true
-      },
-      {
-        id: 2,
-        name: 'RSVP Reminder',
-        messageType: 'reminder',
-        template: '🔔 Reminder: {guest_name}, please confirm your attendance for {groom_name} & {bride_name}\'s wedding.',
-        variables: ['guest_name', 'groom_name', 'bride_name'],
-        isActive: true
-      },
-      {
-        id: 3,
-        name: 'Confirmation',
-        messageType: 'confirmation',
-        template: '✅ Thank you {guest_name}! Your attendance is confirmed.',
-        variables: ['guest_name'],
-        isActive: true
-      }
-    ];
+  static async sendSecurityAlert(alertData: {
+    alertType: string;
+    severity: 'low' | 'medium' | 'high' | 'urgent';
+    details: string;
+    actionRequired?: string;
+  }): Promise<boolean> {
+    const message: TelegramMessage = {
+      type: 'security_alert',
+      title: 'Security Alert Detected',
+      message: `🔒 <b>Alert Type:</b> ${alertData.alertType}
+🎯 <b>Severity:</b> ${alertData.severity.toUpperCase()}
+
+📋 <b>Details:</b>
+${alertData.details}
+
+${alertData.actionRequired ? `⚡ <b>Action Required:</b>\n${alertData.actionRequired}` : ''}
+
+🛡️ <i>Sol is monitoring the situation.</i>`,
+      priority: alertData.severity,
+      timestamp: new Date().toISOString()
+    };
+
+    return this.sendMessage(message);
+  }
+
+  static async sendClientUpdate(updateData: {
+    clientName: string;
+    updateType: 'new_login' | 'no_activity' | 'rsvp_completed' | 'document_uploaded';
+    details: string;
+  }): Promise<boolean> {
+    const message: TelegramMessage = {
+      type: 'client_update',
+      title: `Client Update: ${updateData.clientName}`,
+      message: `👤 <b>Client:</b> ${updateData.clientName}
+📝 <b>Update:</b> ${updateData.updateType.replace(/_/g, ' ').toUpperCase()}
+
+💬 <b>Details:</b>
+${updateData.details}
+
+💫 <i>Client experience is being monitored.</i>`,
+      priority: 'low',
+      timestamp: new Date().toISOString()
+    };
+
+    return this.sendMessage(message);
+  }
+
+  static async sendSystemStatus(statusData: {
+    systemHealth: number;
+    activeUsers: number;
+    criticalIssues: number;
+    summary: string;
+  }): Promise<boolean> {
+    const message: TelegramMessage = {
+      type: 'system_status',
+      title: 'Empire System Status',
+      message: `⚡ <b>System Health:</b> ${statusData.systemHealth}%
+👥 <b>Active Users:</b> ${statusData.activeUsers}
+🚨 <b>Critical Issues:</b> ${statusData.criticalIssues}
+
+📈 <b>Status Summary:</b>
+${statusData.summary}
+
+🏛️ <i>Your luxury empire operates with systematic precision.</i>`,
+      priority: statusData.criticalIssues > 0 ? 'high' : 'low',
+      timestamp: new Date().toISOString()
+    };
+
+    return this.sendMessage(message);
+  }
+
+  static async sendRitualReminder(ritualData: {
+    ritualType: 'morning_alignment' | 'evening_reflection' | 'weekly_review';
+    message: string;
+    affirmation: string;
+  }): Promise<boolean> {
+    const message: TelegramMessage = {
+      type: 'ritual_reminder',
+      title: 'Sacred Ritual Reminder',
+      message: `🌙 <b>Ritual:</b> ${ritualData.ritualType.replace(/_/g, ' ').toUpperCase()}
+
+🧘‍♀️ <b>Message:</b>
+${ritualData.message}
+
+✨ <b>Affirmation:</b>
+<i>"${ritualData.affirmation}"</i>
+
+🪔 <i>Sol holds space for your sacred clarity.</i>`,
+      priority: 'medium',
+      timestamp: new Date().toISOString()
+    };
+
+    return this.sendMessage(message);
+  }
+
+  // Weekly business intelligence report
+  static async sendWeeklyReport(reportData: {
+    weekRange: string;
+    metricsData: {
+      clientsActive: number;
+      revenueGenerated: number;
+      tasksCompleted: number;
+      systemUptime: number;
+    };
+    highlights: string[];
+    nextWeekFocus: string[];
+  }): Promise<boolean> {
+    const message: TelegramMessage = {
+      type: 'system_status',
+      title: `Weekly Empire Report: ${reportData.weekRange}`,
+      message: `📊 <b>Week Summary: ${reportData.weekRange}</b>
+
+📈 <b>Key Metrics:</b>
+• Active Clients: ${reportData.metricsData.clientsActive}
+• Revenue Generated: ₹${reportData.metricsData.revenueGenerated.toLocaleString()}
+• Tasks Completed: ${reportData.metricsData.tasksCompleted}
+• System Uptime: ${reportData.metricsData.systemUptime}%
+
+🌟 <b>Week Highlights:</b>
+${reportData.highlights.map(highlight => `• ${highlight}`).join('\n')}
+
+🎯 <b>Next Week Focus:</b>
+${reportData.nextWeekFocus.map(focus => `• ${focus}`).join('\n')}
+
+👑 <i>Your luxury wedding empire expands with strategic elegance.</i>`,
+      priority: 'low',
+      timestamp: new Date().toISOString()
+    };
+
+    return this.sendMessage(message);
   }
 }
 
-export const telegramService = new TelegramService();
+export default SolTelegramService;
