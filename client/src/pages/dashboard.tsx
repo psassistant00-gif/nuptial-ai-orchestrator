@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/layout/sidebar";
-// Removed unused component imports to fix errors
+import PinkPriorityView from "@/components/dashboard/pink-priority-view";
+import DailyDigestCard from "@/components/dashboard/daily-digest-card";
+import { AdminCommandCenter } from "@/components/security/AdminCommandCenter";
+import { ClientHeatmap } from "@/components/analytics/ClientHeatmap";
+import { ClientPortal } from "@/components/client/ClientPortal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -178,67 +182,14 @@ export default function Dashboard() {
                 </Card>
               </div>
 
-              {/* Priority Views & Daily Digest - For demo, create mock wedding */}
+              {/* Advanced Priority Views & Daily Digest */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <AlertTriangle className="w-5 h-5 text-pink-600" />
-                      Pink Priority View
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      {(leads as any)?.filter((lead: any) => lead.probability > 80)
-                        .slice(0, 3).map((lead: any) => (
-                        <div key={lead.id} className="p-3 bg-pink-50 border border-pink-200 rounded-lg">
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <div className="font-medium text-pink-900">{lead.clientName}</div>
-                              <div className="text-sm text-pink-600">High Priority Lead</div>
-                            </div>
-                            <Badge className="bg-pink-100 text-pink-800">Urgent</Badge>
-                          </div>
-                        </div>
-                      )) || (
-                        <p className="text-gray-500 text-center py-4">No urgent priorities at the moment</p>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Activity className="w-5 h-5 text-blue-600" />
-                      Daily Digest - {user?.role?.toUpperCase() || 'ADMIN'} Overview
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="text-center p-3 bg-blue-50 rounded-lg">
-                          <div className="text-2xl font-bold text-blue-600">{(leads as any)?.length || 0}</div>
-                          <div className="text-sm text-gray-600">Active Leads</div>
-                        </div>
-                        <div className="text-center p-3 bg-green-50 rounded-lg">
-                          <div className="text-2xl font-bold text-green-600">{(pnlEntries as any)?.length || 0}</div>
-                          <div className="text-sm text-gray-600">P&L Entries</div>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm">
-                          <span>Pipeline Health</span>
-                          <Badge variant="outline" className="text-green-600">Excellent</Badge>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                          <span>Profit Margin</span>
-                          <Badge variant="outline" className="text-blue-600">28.5%</Badge>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <PinkPriorityView leads={leads || []} />
+                <DailyDigestCard 
+                  leads={leads || []} 
+                  pnlEntries={pnlEntries || []}
+                  userRole={user?.role || 'admin'} 
+                />
               </div>
 
               {/* Quick Action Cards */}
@@ -327,79 +278,7 @@ export default function Dashboard() {
 
             <TabsContent value="security">
               {user && hasPermission(user, 'canViewAnalytics') ? (
-                <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-                          <Shield className="w-4 h-4" />
-                          Security Status
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold text-green-600">Active</div>
-                        <p className="text-sm text-gray-500 mt-1">All systems secure</p>
-                      </CardContent>
-                    </Card>
-                    
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-                          <Camera className="w-4 h-4" />
-                          Screenshots Today
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold text-blue-600">23</div>
-                        <p className="text-sm text-gray-500 mt-1">All cleared</p>
-                      </CardContent>
-                    </Card>
-                    
-                    <Card>
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-                          <AlertTriangle className="w-4 h-4" />
-                          Security Alerts
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold text-gray-600">0</div>
-                        <p className="text-sm text-gray-500 mt-1">No active threats</p>
-                      </CardContent>
-                    </Card>
-                  </div>
-                  
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Eye className="w-5 h-5" />
-                        Security Monitor
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-4">
-                        <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                            <span className="font-medium text-green-800">System Secure</span>
-                          </div>
-                          <p className="text-sm text-green-600 mt-1">All security protocols are active and functioning normally</p>
-                        </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="p-3 bg-blue-50 rounded-lg">
-                            <h4 className="font-medium text-blue-900">Client Access Monitoring</h4>
-                            <p className="text-sm text-blue-600">Real-time portal activity tracking</p>
-                          </div>
-                          <div className="p-3 bg-purple-50 rounded-lg">
-                            <h4 className="font-medium text-purple-900">AI Content Analysis</h4>
-                            <p className="text-sm text-purple-600">Automated screenshot classification</p>
-                          </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
+                <AdminCommandCenter />
               ) : (
                 <Card>
                   <CardContent className="p-8 text-center">
@@ -417,42 +296,68 @@ export default function Dashboard() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Eye className="w-5 h-5" />
-                      Advanced Analytics Dashboard
+                      Client Activity Heatmap
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      <div className="space-y-4">
-                        <h4 className="font-semibold text-gray-800">Client Activity Heatmap</h4>
-                        <div className="h-48 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg flex items-center justify-center">
-                          <div className="text-center">
-                            <Eye className="w-12 h-12 text-gray-400 mx-auto mb-2" />
-                            <p className="text-gray-600">Real-time client interaction tracking</p>
-                            <p className="text-sm text-gray-500">24h activity visualization</p>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-4">
-                        <h4 className="font-semibold text-gray-800">Performance Metrics</h4>
-                        <div className="space-y-3">
-                          <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
-                            <span className="text-green-800">Conversion Rate</span>
-                            <Badge className="bg-green-100 text-green-800">{((analytics as any)?.conversionRate || 0).toFixed(1)}%</Badge>
-                          </div>
-                          <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
-                            <span className="text-blue-800">Pipeline Velocity</span>
-                            <Badge className="bg-blue-100 text-blue-800">12.3 days</Badge>
-                          </div>
-                          <div className="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
-                            <span className="text-purple-800">Client Satisfaction</span>
-                            <Badge className="bg-purple-100 text-purple-800">94.2%</Badge>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                    <ClientHeatmap timeRange="24h" />
                   </CardContent>
                 </Card>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-sm">Performance Metrics</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
+                        <span className="text-green-800">Conversion Rate</span>
+                        <Badge className="bg-green-100 text-green-800">{((analytics as any)?.conversionRate || 0).toFixed(1)}%</Badge>
+                      </div>
+                      <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                        <span className="text-blue-800">Pipeline Velocity</span>
+                        <Badge className="bg-blue-100 text-blue-800">12.3 days</Badge>
+                      </div>
+                      <div className="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
+                        <span className="text-purple-800">Client Satisfaction</span>
+                        <Badge className="bg-purple-100 text-purple-800">94.2%</Badge>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-sm">Revenue Analytics</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="text-center p-3 bg-green-50 rounded-lg">
+                        <div className="text-2xl font-bold text-green-600">₹{((analytics as any)?.confirmedRevenue || 0).toLocaleString()}</div>
+                        <div className="text-sm text-gray-600">Confirmed Revenue</div>
+                      </div>
+                      <div className="text-center p-3 bg-blue-50 rounded-lg">
+                        <div className="text-2xl font-bold text-blue-600">₹{((analytics as any)?.pipelineValue || 0).toLocaleString()}</div>
+                        <div className="text-sm text-gray-600">Pipeline Value</div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-sm">Lead Distribution</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      {['New', 'Call Booked', 'Proposal Sent', 'Follow-Up'].map(stage => {
+                        const count = (leads as any)?.filter((l: any) => l.currentStage === stage).length || 0;
+                        return (
+                          <div key={stage} className="flex justify-between items-center p-2 bg-gray-50 rounded">
+                            <span className="text-sm text-gray-700">{stage}</span>
+                            <Badge variant="outline">{count}</Badge>
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
             </TabsContent>
 
@@ -462,73 +367,23 @@ export default function Dashboard() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Users className="w-5 h-5" />
-                      Client Portal Management
+                      Client Portal Preview
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-6">
-                      <div className="p-4 bg-gradient-to-r from-rose-50 to-pink-50 rounded-lg border border-rose-200">
-                        <h4 className="font-semibold text-gray-800 mb-2">Portal Overview</h4>
-                        <p className="text-gray-600 mb-4">Luxury client experience portal with OTP authentication and document management</p>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                          <div className="text-center p-3 bg-white rounded-lg">
-                            <div className="text-2xl font-bold text-rose-600">{(leads as any)?.length || 0}</div>
-                            <div className="text-sm text-gray-600">Active Portals</div>
-                          </div>
-                          <div className="text-center p-3 bg-white rounded-lg">
-                            <div className="text-2xl font-bold text-blue-600">156</div>
-                            <div className="text-sm text-gray-600">Documents Uploaded</div>
-                          </div>
-                          <div className="text-center p-3 bg-white rounded-lg">
-                            <div className="text-2xl font-bold text-green-600">94%</div>
-                            <div className="text-sm text-gray-600">Client Satisfaction</div>
-                          </div>
-                        </div>
+                    <p className="text-gray-600 mb-4">Preview how clients see their wedding planning portal:</p>
+                    {leads && (leads as any).length > 0 ? (
+                      <ClientPortal 
+                        leadId={(leads as any)[0].id} 
+                        accessToken="demo-preview-token" 
+                      />
+                    ) : (
+                      <div className="p-8 text-center bg-gray-50 rounded-lg">
+                        <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-700 mb-2">No leads available</h3>
+                        <p className="text-gray-500">Add some leads to preview the client portal</p>
                       </div>
-                      
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        <div>
-                          <h4 className="font-semibold text-gray-800 mb-3">Portal Features</h4>
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2 p-2 bg-green-50 rounded">
-                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                              <span className="text-sm text-green-800">OTP Authentication System</span>
-                            </div>
-                            <div className="flex items-center gap-2 p-2 bg-green-50 rounded">
-                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                              <span className="text-sm text-green-800">Document Upload & Management</span>
-                            </div>
-                            <div className="flex items-center gap-2 p-2 bg-green-50 rounded">
-                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                              <span className="text-sm text-green-800">Real-time Progress Tracking</span>
-                            </div>
-                            <div className="flex items-center gap-2 p-2 bg-green-50 rounded">
-                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                              <span className="text-sm text-green-800">Direct Planner Communication</span>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div>
-                          <h4 className="font-semibold text-gray-800 mb-3">Demo Client Access</h4>
-                          <div className="p-4 bg-blue-50 rounded-lg">
-                            <div className="text-sm text-blue-800 mb-2">
-                              <strong>Demo Login:</strong> bhavya@example.com
-                            </div>
-                            <div className="text-sm text-blue-800 mb-2">
-                              <strong>OTP:</strong> 123456
-                            </div>
-                            <Button 
-                              onClick={() => window.open('/client-portal', '_blank')}
-                              className="w-full mt-2 bg-blue-600 text-white"
-                            >
-                              Preview Client Portal
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                    )}
                   </CardContent>
                 </Card>
               </div>
@@ -565,56 +420,12 @@ export default function Dashboard() {
             <TabsContent value="priority">
               <div className="space-y-6">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <AlertTriangle className="w-5 h-5 text-pink-600" />
-                        Priority Management Hub
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-4">
-                        <h4 className="font-semibold text-gray-800">High Priority Leads</h4>
-                        {(leads as any)?.filter((lead: any) => lead.probability > 80)
-                          .map((lead: any) => (
-                          <div key={lead.id} className="p-3 bg-pink-50 border-l-4 border-pink-400 rounded-r-lg">
-                            <div className="flex justify-between items-center">
-                              <div>
-                                <div className="font-medium text-pink-900">{lead.clientName}</div>
-                                <div className="text-sm text-pink-600">{lead.currentStage} - {lead.probability}% probability</div>
-                              </div>
-                              <Badge className="bg-pink-100 text-pink-800">Action Required</Badge>
-                            </div>
-                          </div>
-                        )) || []}
-                      </div>
-                    </CardContent>
-                  </Card>
-                  
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Target className="w-5 h-5 text-orange-600" />
-                        Today's Focus Areas
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div className="p-3 bg-orange-50 rounded-lg">
-                          <div className="font-medium text-orange-900">Follow Up Reminders</div>
-                          <div className="text-sm text-orange-600">3 leads need follow-up calls</div>
-                        </div>
-                        <div className="p-3 bg-blue-50 rounded-lg">
-                          <div className="font-medium text-blue-900">Proposal Reviews</div>
-                          <div className="text-sm text-blue-600">2 proposals pending client response</div>
-                        </div>
-                        <div className="p-3 bg-green-50 rounded-lg">
-                          <div className="font-medium text-green-900">Revenue Opportunities</div>
-                          <div className="text-sm text-green-600">₹{((analytics as any)?.pipelineValue || 0).toLocaleString()} in potential deals</div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <PinkPriorityView leads={leads || []} />
+                  <DailyDigestCard 
+                    leads={leads || []} 
+                    pnlEntries={pnlEntries || []}
+                    userRole={user?.role || 'admin'} 
+                  />
                 </div>
               </div>
             </TabsContent>

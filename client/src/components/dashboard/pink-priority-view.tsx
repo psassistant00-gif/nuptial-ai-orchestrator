@@ -3,67 +3,68 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Clock, Users, DollarSign, MessageCircle, Calendar } from "lucide-react";
-import type { Wedding } from "@shared/schema";
-
 interface PinkPriorityViewProps {
-  wedding: Wedding;
+  leads: any[];
 }
 
-export default function PinkPriorityView({ wedding }: PinkPriorityViewProps) {
-  const { data: tasks = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/tasks`],
-  }) as { data: any[] };
+export default function PinkPriorityView({ leads }: PinkPriorityViewProps) {
+  const { data: pnlEntries = [] } = useQuery({
+    queryKey: ["/api/pnl-entries"],
+  });
 
-  const { data: guests = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/guests`],
-  }) as { data: any[] };
+  const { data: analytics } = useQuery({
+    queryKey: ["/api/analytics/revenue-forecast"],
+  });
 
-  const { data: budgetItems = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/budget`],
-  }) as { data: any[] };
-
-  // Calculate urgent deliverables
+  // Calculate urgent deliverables based on leads
   const today = new Date().toISOString().split('T')[0];
-  const urgentTasks = tasks.filter((task: any) => 
-    task.priority === 'high' && 
-    task.status !== 'completed' &&
-    (task.dueDate <= today || !task.dueDate)
+  
+  // High probability leads needing immediate attention
+  const highPriorityLeads = leads.filter((lead: any) => 
+    lead.probability >= 80 && lead.currentStage !== 'Won'
   );
 
-  const pendingRSVPs = guests.filter((guest: any) => guest.rsvpStatus === 'pending');
-  const overBudgetItems = budgetItems.filter((item: any) => 
-    item.actualCost && item.estimatedCost && item.actualCost > item.estimatedCost
+  // Overdue follow-ups
+  const overdueFollowUps = leads.filter((lead: any) => 
+    lead.followUpDate && lead.followUpDate < today && lead.currentStage !== 'Won' && lead.currentStage !== 'Lost'
+  );
+
+  // High-value pipeline at risk
+  const highValueAtRisk = leads.filter((lead: any) => 
+    lead.budgetEstimate > 20000 && 
+    lead.probability > 60 && 
+    lead.currentStage === 'Follow-Up'
   );
 
   const urgentDeliverables = [
-    ...urgentTasks.map((task: any) => ({
-      id: `task-${task.id}`,
-      type: 'task',
-      title: task.title,
-      description: `Due: ${task.dueDate || 'No date set'}`,
-      urgency: task.dueDate === today ? 'critical' : 'high',
-      icon: Clock,
-      action: 'Review Task'
+    ...highPriorityLeads.map((lead: any) => ({
+      id: `lead-${lead.id}`,
+      type: 'lead',
+      title: `High Priority: ${lead.clientName}`,
+      description: `${lead.probability}% probability • ₹${lead.budgetEstimate?.toLocaleString()} value`,
+      urgency: lead.probability >= 90 ? 'critical' : 'high',
+      icon: AlertTriangle,
+      action: 'Close Deal'
     })),
     
-    ...(pendingRSVPs.length > 10 ? [{
-      id: 'rsvp-follow-up',
-      type: 'rsvp',
-      title: 'RSVP Follow-up Required',
-      description: `${pendingRSVPs.length} guests haven't responded`,
+    ...overdueFollowUps.map((lead: any) => ({
+      id: `followup-${lead.id}`,
+      type: 'followup',
+      title: `Overdue Follow-up: ${lead.clientName}`,
+      description: `Due: ${lead.followUpDate} • ${lead.currentStage}`,
       urgency: 'high',
-      icon: Users,
-      action: 'Send Reminders'
-    }] : []),
+      icon: Clock,
+      action: 'Contact Now'
+    })),
     
-    ...overBudgetItems.map((item: any) => ({
-      id: `budget-${item.id}`,
-      type: 'budget',
-      title: 'Budget Alert',
-      description: `${item.category} over budget by ₹${item.actualCost - item.estimatedCost}`,
+    ...highValueAtRisk.map((lead: any) => ({
+      id: `risk-${lead.id}`,
+      type: 'risk',
+      title: `High Value at Risk: ${lead.clientName}`,
+      description: `₹${lead.budgetEstimate?.toLocaleString()} • ${lead.probability}% prob`,
       urgency: 'medium',
       icon: DollarSign,
-      action: 'Review Budget'
+      action: 'Secure Deal'
     }))
   ];
 

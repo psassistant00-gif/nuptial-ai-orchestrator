@@ -12,75 +12,69 @@ import {
   ArrowRight,
   TrendingUp
 } from "lucide-react";
-import type { Wedding } from "@shared/schema";
-
 interface DailyDigestCardProps {
-  wedding: Wedding;
+  leads: any[];
+  pnlEntries: any[];
   userRole: string;
 }
 
-export default function DailyDigestCard({ wedding, userRole }: DailyDigestCardProps) {
-  const { data: tasks = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/tasks`],
-  }) as { data: any[] };
-
-  const { data: guests = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/guests`],
-  }) as { data: any[] };
-
-  const { data: budgetItems = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/budget`],
-  }) as { data: any[] };
+export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDigestCardProps) {
+  const { data: analytics } = useQuery({
+    queryKey: ["/api/analytics/revenue-forecast"],
+  });
 
   // Today's date for calculations
   const today = new Date().toISOString().split('T')[0];
   
-  // Tasks due today
-  const tasksDueToday = tasks.filter((task: any) => 
-    task.dueDate === today && task.status !== 'completed'
+  // Leads requiring action today
+  const leadsActionToday = leads.filter((lead: any) => 
+    lead.followUpDate === today || 
+    (lead.contactDate === today && lead.currentStage === 'New')
   );
 
-  // Pending client replies (simulated based on guest responses)
-  const pendingClientReplies = guests.filter((guest: any) => 
-    guest.rsvpStatus === 'pending'
-  ).length;
+  // Pipeline health metrics
+  const pipelineValue = leads.reduce((sum, lead) => sum + (lead.budgetEstimate || 0), 0);
+  const averageDealSize = pipelineValue / (leads.length || 1);
+  const conversionRate = ((analytics as any)?.conversionRate || 0);
 
-  // Follow-up triggers
+  // Follow-up triggers based on leads
   const followUpTriggers = [
-    ...tasks.filter((task: any) => 
-      task.dueDate < today && task.status !== 'completed'
-    ).map((task: any) => ({
-      type: 'overdue_task',
-      title: `Overdue: ${task.title}`,
-      priority: 'high'
+    ...leads.filter((lead: any) => 
+      lead.followUpDate && lead.followUpDate < today && 
+      lead.currentStage !== 'Won' && lead.currentStage !== 'Lost'
+    ).map((lead: any) => ({
+      type: 'overdue_followup',
+      title: `Overdue: ${lead.clientName}`,
+      priority: 'high',
+      value: lead.budgetEstimate
     })),
-    ...(pendingClientReplies > 0 ? [{
-      type: 'rsvp_followup',
-      title: `${pendingClientReplies} RSVP reminders needed`,
-      priority: 'medium'
-    }] : [])
+    ...leads.filter((lead: any) => 
+      lead.probability > 80 && lead.currentStage === 'Proposal Sent'
+    ).map((lead: any) => ({
+      type: 'close_ready',
+      title: `Ready to close: ${lead.clientName}`,
+      priority: 'high',
+      value: lead.budgetEstimate
+    }))
   ];
 
-  // Finance alerts
-  const totalEstimated = budgetItems.reduce((sum: number, item: any) => sum + (item.estimatedCost || 0), 0);
-  const totalPaid = budgetItems.reduce((sum: number, item: any) => sum + (item.paidAmount || 0), 0);
-  const pendingAdvance = totalEstimated * 0.5 - totalPaid; // Assuming 50% advance expected
-  
-  const overBudgetItems = budgetItems.filter((item: any) => 
-    item.actualCost && item.estimatedCost && item.actualCost > item.estimatedCost
-  );
+  // Finance alerts from P&L
+  const totalRevenue = pnlEntries.reduce((sum: number, entry: any) => sum + (entry.revenue || 0), 0);
+  const totalProfit = pnlEntries.reduce((sum: number, entry: any) => sum + (entry.netProfit || 0), 0);
+  const avgProfitMargin = pnlEntries.length > 0 ? 
+    pnlEntries.reduce((sum: number, entry: any) => sum + (entry.profitMargin || 0), 0) / pnlEntries.length : 0;
 
   const financeAlerts = [
-    ...(pendingAdvance > 0 ? [{
-      type: 'pending_advance',
-      title: `Pending advance: ₹${pendingAdvance.toLocaleString()}`,
-      priority: 'high'
-    }] : []),
-    ...overBudgetItems.map((item: any) => ({
-      type: 'over_budget',
-      title: `${item.category} over budget`,
+    ...(avgProfitMargin < 0.2 ? [{
+      type: 'low_margin',
+      title: `Profit margin below target: ${(avgProfitMargin * 100).toFixed(1)}%`,
       priority: 'medium'
-    }))
+    }] : []),
+    ...(totalRevenue > 0 ? [{
+      type: 'revenue_update',
+      title: `Total revenue: ₹${totalRevenue.toLocaleString()}`,
+      priority: 'medium'
+    }] : [])
   ];
 
   const getRoleSpecificContent = () => {
@@ -110,25 +104,25 @@ export default function DailyDigestCard({ wedding, userRole }: DailyDigestCardPr
 
   const digestSections = [
     {
-      title: 'Tasks Due Today',
-      count: tasksDueToday.length,
+      title: 'Action Items Today',
+      count: leadsActionToday.length,
       icon: CheckSquare,
       color: 'text-blue-600',
       bgColor: 'bg-blue-50',
-      items: tasksDueToday.slice(0, 3),
+      items: leadsActionToday.slice(0, 3),
       actionText: 'Review Tasks'
     },
     {
-      title: 'Pending Client Replies',
-      count: pendingClientReplies,
-      icon: MessageCircle,
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-50',
-      items: [`${pendingClientReplies} guests haven't responded to RSVP`],
-      actionText: 'Send Reminders'
+      title: 'Pipeline Value',
+      count: Math.round(pipelineValue / 1000),
+      icon: DollarSign,
+      color: 'text-green-600',
+      bgColor: 'bg-green-50',
+      items: [`₹${pipelineValue.toLocaleString()} total pipeline value`],
+      actionText: 'View Details'
     },
     {
-      title: 'Follow-Up Triggers',
+      title: 'Follow-Up Required',
       count: followUpTriggers.length,
       icon: AlertTriangle,
       color: 'text-red-600',
@@ -137,11 +131,11 @@ export default function DailyDigestCard({ wedding, userRole }: DailyDigestCardPr
       actionText: 'Take Action'
     },
     {
-      title: 'Finance Alerts',
-      count: financeAlerts.length,
-      icon: DollarSign,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50',
+      title: 'Revenue Metrics',
+      count: Math.round((avgProfitMargin * 100) || 0),
+      icon: TrendingUp,
+      color: 'text-purple-600',
+      bgColor: 'bg-purple-50',
       items: financeAlerts.slice(0, 3),
       actionText: 'Review Finances'
     }
