@@ -26,16 +26,27 @@ export default function Login() {
         password,
       });
       
+      if (!response.ok) {
+        throw new Error("Login failed");
+      }
+      
       const { user } = await response.json();
+      console.log("Login response:", user);
+      
       login(user);
       
       toast({
-        title: "Login successful",
+        title: "Login successful", 
         description: `Welcome back, ${user.name}!`,
       });
       
-      setLocation("/");
+      // Small delay to ensure localStorage is set
+      setTimeout(() => {
+        setLocation("/dashboard");
+      }, 100);
+      
     } catch (error) {
+      console.error("Login error:", error);
       toast({
         title: "Login failed",
         description: "Invalid username or password",

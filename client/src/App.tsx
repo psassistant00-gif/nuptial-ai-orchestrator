@@ -61,6 +61,9 @@ function Router() {
       <Route path="/sol">
         {user ? <SolDashboard /> : <Login />}
       </Route>
+      <Route path="/dashboard">
+        {user ? <Dashboard /> : <Login />}
+      </Route>
       <Route path="/">
         {user ? <Dashboard /> : <Login />}
       </Route>
