@@ -59,7 +59,8 @@ export default function Login() {
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
             <p className="text-sm font-medium text-amber-800 mb-2">Demo Credentials:</p>
             <div className="text-xs text-amber-700 space-y-1">
-              <div><strong>Quick Login:</strong> admin / admin</div>
+              <div><strong>Try:</strong> admin / admin</div>
+              <div><strong>Or:</strong> admin / admin123</div>
               <div><em>Full admin access for demo</em></div>
             </div>
           </div>

@@ -10,12 +10,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { username, password } = req.body;
+      console.log(`Login attempt: ${username} / ${password}`);
       
-      // Quick hardcoded admin for demo access
-      if (username === "admin" && password === "admin") {
+      // Multiple demo credentials for testing
+      const demoCredentials = [
+        { username: "admin", password: "admin" },
+        { username: "admin", password: "admin123" },
+        { username: "priya.sharma", password: "password123" }
+      ];
+      
+      const validCredential = demoCredentials.find(
+        cred => cred.username === username && cred.password === password
+      );
+      
+      if (validCredential) {
         const adminUser = {
           id: 1,
-          username: "admin",
+          username: validCredential.username,
           name: "Admin User",
           email: "admin@nuptialaiorchestrator.com",
           role: "admin" as const,
@@ -23,17 +34,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           permissions: {},
           createdAt: new Date()
         };
+        console.log(`Login successful for: ${username}`);
         return res.json({ user: adminUser });
       }
       
-      const user = await storage.getUserByUsername(username);
-      
-      if (!user || user.password !== password) {
-        return res.status(401).json({ message: "Invalid credentials" });
+      // Try database lookup as fallback
+      try {
+        const user = await storage.getUserByUsername(username);
+        if (user && user.password === password) {
+          console.log(`Database login successful for: ${username}`);
+          return res.json({ user: { ...user, password: undefined } });
+        }
+      } catch (dbError) {
+        console.log('Database lookup failed, using demo credentials only');
       }
       
-      // In production, use proper JWT tokens
-      res.json({ user: { ...user, password: undefined } });
+      console.log(`Login failed for: ${username}`);
+      return res.status(401).json({ message: "Invalid credentials" });
     } catch (error) {
       console.error('Login error:', error);
       res.status(500).json({ message: "Login failed" });
