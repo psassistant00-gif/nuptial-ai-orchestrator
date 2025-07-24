@@ -8,6 +8,7 @@ import { AdminSubTabs } from "@/components/admin/AdminSubTabs";
 import { ClientHeatmap } from "@/components/analytics/ClientHeatmap";
 import { ClientPortal } from "@/components/client/ClientPortal";
 import { SolAIDashboard } from "@/components/sol/SolAIDashboard";
+import { Phase5Dashboard } from "@/components/phase5/Phase5Dashboard";
 import { GoogleSheetsSync } from "@/components/integrations/GoogleSheetsSync";
 import { PSPLSheetsSync } from "@/components/integrations/PSPLSheetsSync";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,7 +30,8 @@ import {
   Target,
   Brain,
   FileSpreadsheet,
-  LogOut
+  LogOut,
+  Star
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
@@ -117,7 +119,7 @@ export default function Dashboard() {
 
         <main className="p-8">
           <Tabs defaultValue="overview" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-7">
+            <TabsList className="grid w-full grid-cols-8">
               <TabsTrigger value="overview" className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
                 Overview
@@ -137,6 +139,10 @@ export default function Dashboard() {
               <TabsTrigger value="sol-ai" className="flex items-center gap-2">
                 <Brain className="w-4 h-4" />
                 Sol AI
+              </TabsTrigger>
+              <TabsTrigger value="phase5" className="flex items-center gap-2">
+                <Star className="w-4 h-4" />
+                Phase 5
               </TabsTrigger>
               <TabsTrigger value="integrations" className="flex items-center gap-2">
                 <FileSpreadsheet className="w-4 h-4" />
@@ -416,6 +422,10 @@ export default function Dashboard() {
 
             <TabsContent value="sol-ai">
               <SolAIDashboard />
+            </TabsContent>
+
+            <TabsContent value="phase5">
+              <Phase5Dashboard />
             </TabsContent>
 
             <TabsContent value="integrations">
