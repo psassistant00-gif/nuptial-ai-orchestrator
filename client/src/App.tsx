@@ -15,6 +15,9 @@ import DailySummaryPage from "@/pages/daily-summary";
 import ClientPortalPage from "@/pages/client-portal";
 import AdminSecurityPage from "@/pages/admin-security";
 import SolDashboard from "@/pages/sol-dashboard";
+import GuestManagement from "@/pages/guest-management";
+import VendorDirectory from "@/pages/vendor-directory";
+import TaskManagement from "@/pages/task-management";
 import { useAuth } from "@/lib/auth";
 
 function Router() {
@@ -60,6 +63,15 @@ function Router() {
       </Route>
       <Route path="/sol">
         {user ? <SolDashboard /> : <Login />}
+      </Route>
+      <Route path="/guests">
+        {user ? <GuestManagement /> : <Login />}
+      </Route>
+      <Route path="/vendors">
+        {user ? <VendorDirectory /> : <Login />}
+      </Route>
+      <Route path="/tasks">
+        {user ? <TaskManagement /> : <Login />}
       </Route>
       <Route path="/dashboard">
         {user ? <Dashboard /> : <Login />}

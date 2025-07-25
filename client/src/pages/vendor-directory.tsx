@@ -1,0 +1,687 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { apiRequest } from '@/lib/queryClient';
+import { useToast } from '@/hooks/use-toast';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { 
+  Handshake, 
+  Plus, 
+  Search, 
+  Filter, 
+  Mail, 
+  Phone, 
+  MapPin,
+  Star,
+  DollarSign,
+  Edit,
+  Trash2,
+  ExternalLink
+} from 'lucide-react';
+import Sidebar from '@/components/layout/sidebar';
+
+const vendorSchema = z.object({
+  name: z.string().min(1, 'Vendor name is required'),
+  category: z.string().min(1, 'Category is required'),
+  contact_person: z.string().optional(),
+  email: z.string().email('Valid email is required').optional().or(z.literal('')),
+  phone: z.string().optional(),
+  address: z.string().optional(),
+  website: z.string().optional(),
+  rating: z.number().min(1).max(5).default(5),
+  budget_range: z.string().optional(),
+  services: z.string().optional(),
+  notes: z.string().optional(),
+  status: z.enum(['active', 'contacted', 'booked', 'declined']),
+});
+
+type VendorFormData = z.infer<typeof vendorSchema>;
+
+interface Vendor {
+  id: string;
+  name: string;
+  category: string;
+  contact_person?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  website?: string;
+  rating: number;
+  budget_range?: string;
+  services?: string;
+  notes?: string;
+  status: 'active' | 'contacted' | 'booked' | 'declined';
+  created_at: string;
+}
+
+const vendorCategories = [
+  'Photography', 'Videography', 'Catering', 'Decoration', 'Florist',
+  'Music & DJ', 'Transportation', 'Accommodation', 'Makeup Artist',
+  'Mehendi Artist', 'Wedding Planner', 'Pandit/Priest', 'Security',
+  'Sound System', 'Lighting', 'Stage Setup', 'Venue', 'Other'
+];
+
+export default function VendorDirectory() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const form = useForm<VendorFormData>({
+    resolver: zodResolver(vendorSchema),
+    defaultValues: {
+      name: '',
+      category: '',
+      contact_person: '',
+      email: '',
+      phone: '',
+      address: '',
+      website: '',
+      rating: 5,
+      budget_range: '',
+      services: '',
+      notes: '',
+      status: 'active',
+    },
+  });
+
+  // Fetch vendors
+  const { data: vendors = [], isLoading } = useQuery<Vendor[]>({
+    queryKey: ['/api/vendors'],
+    queryFn: () => apiRequest('/api/vendors')
+  });
+
+  // Add vendor mutation
+  const addVendorMutation = useMutation({
+    mutationFn: (data: VendorFormData) => apiRequest('/api/vendors', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      headers: { 'Content-Type': 'application/json' }
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/vendors'] });
+      toast({ title: 'Vendor added successfully!' });
+      setIsAddDialogOpen(false);
+      form.reset();
+    },
+    onError: () => {
+      toast({ title: 'Failed to add vendor', variant: 'destructive' });
+    }
+  });
+
+  // Update vendor mutation
+  const updateVendorMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<VendorFormData> }) => 
+      apiRequest(`/api/vendors/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+        headers: { 'Content-Type': 'application/json' }
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/vendors'] });
+      toast({ title: 'Vendor updated successfully!' });
+      setEditingVendor(null);
+    },
+    onError: () => {
+      toast({ title: 'Failed to update vendor', variant: 'destructive' });
+    }
+  });
+
+  // Delete vendor mutation
+  const deleteVendorMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/vendors/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/vendors'] });
+      toast({ title: 'Vendor deleted successfully!' });
+    },
+    onError: () => {
+      toast({ title: 'Failed to delete vendor', variant: 'destructive' });
+    }
+  });
+
+  const filteredVendors = vendors.filter(vendor => {
+    const matchesSearch = vendor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         vendor.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         vendor.contact_person?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = filterCategory === 'all' || vendor.category === filterCategory;
+    const matchesStatus = filterStatus === 'all' || vendor.status === filterStatus;
+    
+    return matchesSearch && matchesCategory && matchesStatus;
+  });
+
+  const vendorStats = {
+    total: vendors.length,
+    active: vendors.filter(v => v.status === 'active').length,
+    contacted: vendors.filter(v => v.status === 'contacted').length,
+    booked: vendors.filter(v => v.status === 'booked').length,
+    declined: vendors.filter(v => v.status === 'declined').length,
+    avgRating: vendors.length > 0 ? (vendors.reduce((sum, v) => sum + v.rating, 0) / vendors.length).toFixed(1) : '0',
+  };
+
+  const handleSubmit = (data: VendorFormData) => {
+    if (editingVendor) {
+      updateVendorMutation.mutate({ id: editingVendor.id, data });
+    } else {
+      addVendorMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (vendor: Vendor) => {
+    setEditingVendor(vendor);
+    form.reset({
+      name: vendor.name,
+      category: vendor.category,
+      contact_person: vendor.contact_person || '',
+      email: vendor.email || '',
+      phone: vendor.phone || '',
+      address: vendor.address || '',
+      website: vendor.website || '',
+      rating: vendor.rating,
+      budget_range: vendor.budget_range || '',
+      services: vendor.services || '',
+      notes: vendor.notes || '',
+      status: vendor.status,
+    });
+    setIsAddDialogOpen(true);
+  };
+
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case 'booked': return 'default';
+      case 'contacted': return 'secondary';
+      case 'declined': return 'destructive';
+      default: return 'outline';
+    }
+  };
+
+  const renderStars = (rating: number) => {
+    return Array.from({ length: 5 }, (_, i) => (
+      <Star 
+        key={i} 
+        className={`w-3 h-3 ${i < rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} 
+      />
+    ));
+  };
+
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar />
+      
+      <div className="flex-1 p-8">
+        <div className="max-w-7xl mx-auto space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
+                <Handshake className="w-8 h-8 text-green-600" />
+                Vendor Directory
+              </h1>
+              <p className="text-gray-600 mt-1">Manage wedding vendors and service providers</p>
+            </div>
+            
+            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  Add Vendor
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>{editingVendor ? 'Edit Vendor' : 'Add New Vendor'}</DialogTitle>
+                  <DialogDescription>
+                    {editingVendor ? 'Update vendor information' : 'Add a new vendor to your directory'}
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Vendor Name *</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Vendor business name" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="category"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Category *</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select category" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {vendorCategories.map(category => (
+                                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="contact_person"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Contact Person</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Primary contact name" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Phone</FormLabel>
+                            <FormControl>
+                              <Input placeholder="+91 98765 43210" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                              <Input type="email" placeholder="vendor@example.com" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="website"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Website</FormLabel>
+                            <FormControl>
+                              <Input placeholder="https://vendorwebsite.com" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="address"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Address</FormLabel>
+                          <FormControl>
+                            <Textarea placeholder="Business address" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="grid grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="rating"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Rating (1-5)</FormLabel>
+                            <Select onValueChange={(value) => field.onChange(parseInt(value))} defaultValue={field.value.toString()}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {[1, 2, 3, 4, 5].map(rating => (
+                                  <SelectItem key={rating} value={rating.toString()}>
+                                    {rating} Star{rating > 1 ? 's' : ''}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="budget_range"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Budget Range</FormLabel>
+                            <FormControl>
+                              <Input placeholder="₹50K - ₹1L" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="status"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Status</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="active">Active</SelectItem>
+                                <SelectItem value="contacted">Contacted</SelectItem>
+                                <SelectItem value="booked">Booked</SelectItem>
+                                <SelectItem value="declined">Declined</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="services"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Services Offered</FormLabel>
+                          <FormControl>
+                            <Textarea placeholder="List of services provided by this vendor" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Notes</FormLabel>
+                          <FormControl>
+                            <Textarea placeholder="Additional notes about the vendor" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex justify-end gap-2 pt-4">
+                      <Button type="button" variant="outline" onClick={() => {
+                        setIsAddDialogOpen(false);
+                        setEditingVendor(null);
+                        form.reset();
+                      }}>
+                        Cancel
+                      </Button>
+                      <Button type="submit" disabled={addVendorMutation.isPending || updateVendorMutation.isPending}>
+                        {editingVendor ? 'Update Vendor' : 'Add Vendor'}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* Stats Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+            <Card>
+              <CardContent className="p-4 text-center">
+                <div className="text-2xl font-bold text-green-600">{vendorStats.total}</div>
+                <div className="text-sm text-gray-600">Total Vendors</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <div className="text-2xl font-bold text-blue-600">{vendorStats.active}</div>
+                <div className="text-sm text-gray-600">Active</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <div className="text-2xl font-bold text-yellow-600">{vendorStats.contacted}</div>
+                <div className="text-sm text-gray-600">Contacted</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <div className="text-2xl font-bold text-emerald-600">{vendorStats.booked}</div>
+                <div className="text-sm text-gray-600">Booked</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <div className="text-2xl font-bold text-red-600">{vendorStats.declined}</div>
+                <div className="text-sm text-gray-600">Declined</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-4 text-center">
+                <div className="text-2xl font-bold text-orange-600">{vendorStats.avgRating}</div>
+                <div className="text-sm text-gray-600">Avg Rating</div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Filters */}
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex items-center gap-2">
+                  <Search className="w-4 h-4 text-gray-500" />
+                  <Input
+                    placeholder="Search vendors..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-64"
+                  />
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <Filter className="w-4 h-4 text-gray-500" />
+                  <Select value={filterCategory} onValueChange={setFilterCategory}>
+                    <SelectTrigger className="w-48">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      {vendorCategories.map(category => (
+                        <SelectItem key={category} value={category}>{category}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <Select value={filterStatus} onValueChange={setFilterStatus}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="contacted">Contacted</SelectItem>
+                    <SelectItem value="booked">Booked</SelectItem>
+                    <SelectItem value="declined">Declined</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Vendor List */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Vendor Directory ({filteredVendors.length})</CardTitle>
+              <CardDescription>
+                Manage your wedding vendor network with ratings and contact information
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <div className="text-center py-8">Loading vendors...</div>
+              ) : filteredVendors.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  No vendors found. Add your first vendor to get started!
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Vendor</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Contact</TableHead>
+                      <TableHead>Rating</TableHead>
+                      <TableHead>Budget</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredVendors.map((vendor) => (
+                      <TableRow key={vendor.id}>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{vendor.name}</div>
+                            {vendor.contact_person && (
+                              <div className="text-sm text-gray-500">
+                                Contact: {vendor.contact_person}
+                              </div>
+                            )}
+                            {vendor.website && (
+                              <div className="text-xs text-blue-500 flex items-center gap-1">
+                                <ExternalLink className="w-3 h-3" />
+                                <a href={vendor.website} target="_blank" rel="noopener noreferrer">
+                                  Website
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{vendor.category}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            {vendor.email && (
+                              <div className="flex items-center gap-1 text-sm">
+                                <Mail className="w-3 h-3" />
+                                {vendor.email}
+                              </div>
+                            )}
+                            {vendor.phone && (
+                              <div className="flex items-center gap-1 text-sm">
+                                <Phone className="w-3 h-3" />
+                                {vendor.phone}
+                              </div>
+                            )}
+                            {vendor.address && (
+                              <div className="flex items-center gap-1 text-sm text-gray-500">
+                                <MapPin className="w-3 h-3" />
+                                {vendor.address.slice(0, 30)}...
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            {renderStars(vendor.rating)}
+                            <span className="text-sm text-gray-600 ml-1">({vendor.rating})</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {vendor.budget_range ? (
+                            <div className="flex items-center gap-1 text-sm">
+                              <DollarSign className="w-3 h-3" />
+                              {vendor.budget_range}
+                            </div>
+                          ) : (
+                            <span className="text-gray-400">Not specified</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={getStatusBadgeVariant(vendor.status)}>
+                            {vendor.status.charAt(0).toUpperCase() + vendor.status.slice(1)}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleEdit(vendor)}
+                            >
+                              <Edit className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => deleteVendorMutation.mutate(vendor.id)}
+                              disabled={deleteVendorMutation.isPending}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

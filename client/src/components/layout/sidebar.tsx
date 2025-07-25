@@ -62,26 +62,26 @@ export default function Sidebar() {
     { 
       icon: Users, 
       label: "Guest Management", 
-      path: "#", 
+      path: "/guests", 
       permission: "canViewGuests",
       roles: ["admin", "planner", "viewer", "client"],
-      disabled: true 
+      disabled: false 
     },
     { 
       icon: Handshake, 
       label: "Vendor Directory", 
-      path: "#", 
+      path: "/vendors", 
       permission: "canViewVendors",
       roles: ["admin", "planner", "finance", "viewer", "client"],
-      disabled: true 
+      disabled: false 
     },
     { 
       icon: CheckSquare, 
       label: "Task Management", 
-      path: "#", 
+      path: "/tasks", 
       permission: "canViewTasks",
       roles: ["admin", "planner", "viewer", "client", "vendor"],
-      disabled: true 
+      disabled: false 
     },
     { 
       icon: MessageCircle, 
