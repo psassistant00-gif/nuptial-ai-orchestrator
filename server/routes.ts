@@ -6,6 +6,7 @@ import { whatsappReportService } from "./whatsapp-reports";
 import { googleSheetsService } from "./google-sheets";
 import { PSPLSheetsIntegration } from "./pspl-sheets-integration";
 import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema, insertLeadsPipelineSchema, insertBudgetItemSchema, insertPnlEntrySchema } from "@shared/schema";
+import whatsappWebhookRouter from './whatsapp-webhook';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Authentication routes
@@ -1522,6 +1523,9 @@ ${briefData.priorities.map(p => `• ${p}`).join('\n')}
       res.status(500).json({ error: 'Failed to generate Sol daily update' });
     }
   });
+
+  // WhatsApp Webhook Router - Real message processing
+  app.use('/api/whatsapp', whatsappWebhookRouter);
 
   return httpServer;
 }
