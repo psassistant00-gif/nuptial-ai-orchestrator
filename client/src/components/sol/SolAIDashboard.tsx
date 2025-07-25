@@ -23,6 +23,7 @@ import {
 import { apiRequest } from '@/lib/queryClient';
 import { formatDistanceToNow } from 'date-fns';
 import { WhatsAppIntegration } from '@/components/whatsapp/WhatsAppIntegration';
+import { WhatsAppBotManager } from '@/components/whatsapp/WhatsAppBotManager';
 
 export function SolAIDashboard() {
   const [userMessage, setUserMessage] = useState('');
@@ -345,6 +346,9 @@ export function SolAIDashboard() {
           <WhatsAppIntegration />
         </CardContent>
       </Card>
+
+      {/* WhatsApp Bot AI Manager */}
+      <WhatsAppBotManager />
     </div>
   );
 }

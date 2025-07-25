@@ -1139,64 +1139,84 @@ ${briefData.priorities.map(p => `• ${p}`).join('\n')}
     }
   });
 
-  app.post('/api/whatsapp/weekly-report', async (req, res) => {
+  // WhatsApp Bot AI Endpoints - Unified Bot System
+  app.post('/api/whatsapp-bot/process-message', async (req, res) => {
     try {
-      const reportData = {
-        weekRange: 'July 21-25, 2025',
-        clientsActive: 12,
-        revenueGenerated: 2850000, // ₹28.5L
-        tasksCompleted: 47,
-        systemUptime: 99.8,
-        newLeads: 8,
-        conversionRate: 68
-      };
+      const { from, text, messageId, groupId } = req.body;
+      
+      const { whatsappBotAI } = await import('./whatsapp-bot');
+      await whatsappBotAI.processIncomingMessage(from, text, messageId, groupId);
+      
+      res.json({
+        success: true,
+        message: 'Message processed by WhatsApp Bot AI',
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error processing WhatsApp bot message:', error);
+      res.status(500).json({ error: 'Failed to process bot message' });
+    }
+  });
 
-      const weeklyMessage = `📊 *Weekly Business Report*
-*${reportData.weekRange}*
+  app.get('/api/whatsapp-bot/conversations', async (req, res) => {
+    try {
+      // Mock conversation logs - would integrate with actual logging system
+      const conversations = [
+        {
+          id: 'conv_001',
+          context: 'personal',
+          participant: 'Pankhury Sharma',
+          lastMessage: 'Remind me to review vendor contracts at 3 PM',
+          timestamp: new Date().toISOString(),
+          messageCount: 15
+        },
+        {
+          id: 'conv_002', 
+          context: 'team',
+          participant: 'PSPL Team Group',
+          lastMessage: '@AI brief',
+          timestamp: new Date(Date.now() - 1800000).toISOString(),
+          messageCount: 8
+        },
+        {
+          id: 'conv_003',
+          context: 'client',
+          participant: 'Bhavya & Family',
+          lastMessage: 'When is the venue confirmation due?',
+          timestamp: new Date(Date.now() - 3600000).toISOString(),
+          messageCount: 23
+        }
+      ];
+      
+      res.json(conversations);
+    } catch (error) {
+      console.error('Error fetching bot conversations:', error);
+      res.status(500).json({ error: 'Failed to fetch conversations' });
+    }
+  });
 
-💰 *Financial Performance:*
-• Revenue Generated: ₹${(reportData.revenueGenerated/100000).toFixed(1)}L
-• Active Pipeline: ₹${((reportData.revenueGenerated * 1.5)/100000).toFixed(1)}L
-• Conversion Rate: ${reportData.conversionRate}%
-
-📈 *Operational Metrics:*
-• Tasks Completed: ${reportData.tasksCompleted}
-• System Uptime: ${reportData.systemUptime}%
-• Active Clients: ${reportData.clientsActive}
-• New Leads: ${reportData.newLeads}
-
-🎯 *Key Achievements:*
-• All CRM modules fully operational
-• WhatsApp Business API integration completed
-• Client portal launch preparation finalized
-• Security surveillance system operational
-• Sol AI assistant fully integrated
-
-📅 *Next Week Focus:*
-• Complete UAT testing and system deployment
-• Launch client portal with full functionality
-• Scale operations for increased client volume
-• Advanced mobile optimization
-
-✨ *Strategic Insight:* Your luxury empire continues its systematic expansion through precision and clarity.
-
-💫 Sol maintains vigilant oversight of your wedding empire.`;
-
+  app.post('/api/whatsapp-bot/manual-message', async (req, res) => {
+    try {
+      const { recipient, message, context } = req.body;
+      
       const { whatsappService } = await import('./whatsapp-integration');
+      const formattedMessage = `📱 *Manual Message from Admin*\n\n${message}\n\n💫 PSPL Luxury Weddings`;
+      
       const result = await whatsappService.sendMessage({
-        to: process.env.WHATSAPP_BUSINESS_PHONE || req.body.phoneNumber,
-        message: weeklyMessage,
+        to: recipient,
+        message: formattedMessage,
         type: 'text'
       });
       
-      res.json({ 
-        success: result.success, 
-        message: result.success ? 'Weekly report sent via WhatsApp' : result.error || 'Failed to send weekly report',
-        messageId: result.messageId
+      res.json({
+        success: result.success,
+        message: 'Manual message sent via WhatsApp Bot',
+        messageId: result.messageId,
+        context
       });
     } catch (error) {
-      console.error('Error sending weekly report:', error);
-      res.status(500).json({ error: 'Failed to send weekly report' });
+      console.error('Error sending manual WhatsApp message:', error);
+      res.status(500).json({ error: 'Failed to send manual message' });
     }
   });
 

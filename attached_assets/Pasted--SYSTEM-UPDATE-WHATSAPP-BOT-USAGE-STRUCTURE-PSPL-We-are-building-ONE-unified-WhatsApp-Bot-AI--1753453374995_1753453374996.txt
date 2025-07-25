@@ -1,0 +1,96 @@
+🟢 SYSTEM UPDATE: WHATSAPP BOT USAGE STRUCTURE – PSPL
+
+We are building ONE unified WhatsApp Bot (AI Assistant) that will work in multiple contexts. Please structure it as follows:
+
+=====================
+🔹 1. PERSONAL PS AI ASSISTANT (1:1 Chat with Pankhury)
+=====================
+
+This private bot instance is dedicated to the CEO (Pankhury Sharma).
+
+Capabilities:
+• Set personal reminders and deadlines  
+• Ask for task check-ins (e.g., “Did you complete XYZ?”)  
+• Auto-log tasks into Google Sheet / CRM  
+• Add items to Google Calendar  
+• Morning ritual: Meditation reminder + Brief summary of day  
+• Voice input to convert to structured tasks
+
+Commands to implement:
+• `Remind me to [task] at [time]`
+• `Mark [task] as done`
+• `What's pending today?`
+• `Sync with Calendar`
+• `Brief me`
+• `/moodboard`, `/deck`, `/aiidea` (custom PS features for wedding planning)
+
+=====================
+🔹 2. PSPL INTERNAL TEAM GROUP BOT
+=====================
+
+This is the group for PSPL core team operations.
+
+Capabilities:
+• Daily standup summary (auto or when triggered)
+• Task assignment tagging: “@Riya follow-up on florist quote”
+• CRM and Sheet sync for tasks
+• Send reminders in group for team items due that day
+• Weekly review generator (tasks completed vs pending)
+
+Commands to implement:
+• `@AI brief`
+• `@AI assign task [task] to [team member]`
+• `@AI status`
+• `@AI deadline for [task] is [date]`
+
+=====================
+🔹 3. CLIENT GROUPS (Optional Future)
+=====================
+
+These are client-facing groups (bride + family + planner).
+
+Capabilities:
+• Gentle nudges (“Your guestlist sheet was updated!”)
+• RSVP summary reports (“45 guests have RSVP’d out of 130”)
+• Vendor update messages
+• No internal notes or tagging here — pure client UX
+
+Commands (limited to backend use):
+• Send predefined templates (Welcome, RSVP, Payments)
+• Auto-trigger on backend CRM updates
+
+=====================
+🔹 BOT CORE FEATURES
+=====================
+
+• Integration: WhatsApp Cloud API (Meta)
+• CRM Connection: Google Sheets / Supabase DB
+• Calendar Sync: Google Calendar API
+• Optional: Voice commands via Twilio/AssemblyAI
+• Logging: All interactions timestamped and stored
+• Reminder Engine: Task → Deadline → Reminder → Follow-up
+
+=====================
+🔹 PRIORITIES FOR DEV NOW
+=====================
+
+✅ 1. Complete WhatsApp API auth  
+✅ 2. Enable Personal Assistant chat  
+✅ 3. Enable group bot functions (trigger-based)  
+⬜ 4. Add calendar + sheet integration  
+⬜ 5. Add natural language parsing for voice and text  
+⬜ 6. Configure fallback if task has no deadline — bot should estimate and confirm with user  
+
+=====================
+🔹 UI NOTE
+=====================
+
+Add a tab in Admin Panel to:
+• View Bot Conversations (read-only logs)
+• Toggle between PS Assistant / Team Bot / Client Bot
+• Set task category when input is unclear
+• Send manual reminder via WhatsApp
+
+=====================
+
+Let me know if any clarification is needed.
