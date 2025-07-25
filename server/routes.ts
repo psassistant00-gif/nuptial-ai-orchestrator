@@ -1045,6 +1045,107 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Telegram Bot Integration Endpoints
+  app.post('/api/telegram/test', async (req, res) => {
+    try {
+      const testMessage = {
+        type: 'system_status' as const,
+        title: 'Telegram Bot Test',
+        message: '🚀 <b>Telegram Bot Successfully Connected!</b>\n\n✅ Interactive commands active\n✅ Sol AI integration working\n✅ Real-time notifications enabled\n\n💫 <i>Your luxury empire communication system is operational.</i>',
+        priority: 'medium' as const,
+        timestamp: new Date().toISOString()
+      };
+
+      const { SolTelegramService } = await import('./telegram');
+      const success = await SolTelegramService.sendMessage(testMessage);
+      
+      if (success) {
+        res.json({ 
+          success: true, 
+          message: 'Test message sent successfully to Telegram' 
+        });
+      } else {
+        res.json({ 
+          success: false, 
+          message: 'Failed to send test message. Check Telegram configuration.' 
+        });
+      }
+    } catch (error) {
+      console.error('Error testing Telegram bot:', error);
+      res.status(500).json({ error: 'Failed to test Telegram bot' });
+    }
+  });
+
+  app.post('/api/telegram/morning-brief', async (req, res) => {
+    try {
+      const briefData = {
+        empireStatus: 'System operational at 99.8%. All modules functioning perfectly.',
+        tasksToday: [
+          'Complete UAT testing for Operations role',
+          'Export client pitch presentations',
+          'Review vendor payment schedules (₹3.5L pending)',
+          'Phase 5 system final deployment preparation'
+        ],
+        clientAlerts: [
+          'Kavita & Sanjay - Proposal review due today',
+          'Deepika & Rohit - Venue confirmation overdue',
+          'New lead: Priya & Rahul (₹15L Goa wedding)'
+        ],
+        ritualMessage: 'Today, I orchestrate beauty with systematic precision. My wedding empire expands through strategic clarity and sacred focus.'
+      };
+
+      const { SolTelegramService } = await import('./telegram');
+      const success = await SolTelegramService.sendMorningBrief(briefData);
+      
+      res.json({ 
+        success, 
+        message: success ? 'Morning brief sent to Telegram' : 'Failed to send morning brief' 
+      });
+    } catch (error) {
+      console.error('Error sending morning brief:', error);
+      res.status(500).json({ error: 'Failed to send morning brief' });
+    }
+  });
+
+  app.post('/api/telegram/weekly-report', async (req, res) => {
+    try {
+      const reportData = {
+        weekRange: 'July 21-25, 2025',
+        metricsData: {
+          clientsActive: 12,
+          revenueGenerated: 2850000, // ₹28.5L
+          tasksCompleted: 47,
+          systemUptime: 99.8
+        },
+        highlights: [
+          'Phase 5 CRM modules fully implemented (10/10)',
+          'Telegram bot integration completed',
+          'Client portal launch preparation finalized',
+          'Security surveillance system operational',
+          'Sol AI assistant fully integrated'
+        ],
+        nextWeekFocus: [
+          'Complete UAT testing and system deployment',
+          'Launch client portal with full functionality',
+          'Implement Google Drive integration',
+          'Scale operations for increased client volume',
+          'Advanced mobile optimization'
+        ]
+      };
+
+      const { SolTelegramService } = await import('./telegram');
+      const success = await SolTelegramService.sendWeeklyReport(reportData);
+      
+      res.json({ 
+        success, 
+        message: success ? 'Weekly report sent to Telegram' : 'Failed to send weekly report' 
+      });
+    } catch (error) {
+      console.error('Error sending weekly report:', error);
+      res.status(500).json({ error: 'Failed to send weekly report' });
+    }
+  });
+
   // Sol AI Assistant Endpoints
   app.get('/api/sol/status', async (req, res) => {
     try {

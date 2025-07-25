@@ -17,10 +17,12 @@ import {
   CheckCircle,
   Calendar,
   TrendingUp,
-  Sparkles
+  Sparkles,
+  Send
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { formatDistanceToNow } from 'date-fns';
+import { TelegramIntegration } from '@/components/telegram/TelegramIntegration';
 
 export function SolAIDashboard() {
   const [userMessage, setUserMessage] = useState('');
