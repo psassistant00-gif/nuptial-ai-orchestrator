@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { formatDistanceToNow } from 'date-fns';
-import { TelegramIntegration } from '@/components/telegram/TelegramIntegration';
+import { WhatsAppIntegration } from '@/components/whatsapp/WhatsAppIntegration';
 
 export function SolAIDashboard() {
   const [userMessage, setUserMessage] = useState('');
@@ -329,6 +329,20 @@ export function SolAIDashboard() {
               <p className="text-xs text-orange-600 mt-1">Revenue up 34% this month</p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* WhatsApp Integration */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MessageSquare className="w-5 h-5 text-green-600" />
+            WhatsApp Business Communication
+          </CardTitle>
+          <CardDescription>Professional messaging integration for business communications</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <WhatsAppIntegration />
         </CardContent>
       </Card>
     </div>
