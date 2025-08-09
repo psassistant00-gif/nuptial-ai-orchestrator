@@ -1524,8 +1524,12 @@ ${briefData.priorities.map(p => `• ${p}`).join('\n')}
     }
   });
 
-  // WhatsApp Webhook Router - Real message processing
-  app.use('/api/whatsapp', whatsappWebhookRouter);
+  // WhatsApp Webhook Router - Real message processing (disabled for Telegram rebuild)
+  // app.use('/api/whatsapp', whatsappWebhookRouter);
+
+  // Telegram Integration - CEO, Team, and Client bots
+  const { default: telegramWebhookRouter } = await import('./integrations/telegram/webhook');
+  app.use('/api/telegram', telegramWebhookRouter);
 
   return httpServer;
 }

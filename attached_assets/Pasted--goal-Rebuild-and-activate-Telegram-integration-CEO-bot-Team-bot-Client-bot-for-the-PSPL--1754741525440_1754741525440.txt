@@ -1,0 +1,176 @@
+{
+  "goal": "Rebuild and activate Telegram integration (CEO bot, Team bot, Client bot) for the PSPL Nuptial AI Orchestrator, reconnecting to existing CRM modules, reminders, Google Sheets, and Admin Panel logs. Complete in one pass with minimal edits.",
+  "constraints": {
+    "preserve_existing_modules": true,
+    "no_breaking_changes": true,
+    "idempotent_migrations": true,
+    "keep_whatsapp_code_disabled": true,
+    "low_credits_mode": true
+  },
+  "env_required": [
+    "TELEGRAM_BOT_TOKEN_CEO",
+    "TELEGRAM_BOT_TOKEN_TEAM",
+    "TELEGRAM_BOT_TOKEN_CLIENT",
+    "TELEGRAM_CEO_CHAT_ID",
+    "TELEGRAM_TEAM_GROUP_ID",
+    "TELEGRAM_LOG_CHANNEL_ID",
+    "GOOGLE_SERVICE_ACCOUNT_JSON_BASE64",
+    "GOOGLE_SHEETS_LEADS_ID",
+    "GOOGLE_SHEETS_TASKS_ID",
+    "GOOGLE_SHEETS_PR_ID",
+    "GOOGLE_CALENDAR_ID",
+    "APP_BASE_URL",
+    "JWT_SECRET"
+  ],
+  "files": [
+    {
+      "path": "server/integrations/telegram/telegramClient.ts",
+      "action": "write",
+      "contents": "// minimal, shared Telegram client using node-telegram-bot-api or telegraf\n"
+    },
+    {
+      "path": "server/integrations/telegram/routers/ceoBot.ts",
+      "action": "write",
+      "contents": "// CEO bot: /start, /brief, /today, /addtask, /remindme, /done, /snooze, /leads, free-text capture\n"
+    },
+    {
+      "path": "server/integrations/telegram/routers/teamBot.ts",
+      "action": "write",
+      "contents": "// Team bot: /standup, /assign, /due, /overdue, /status, mention parsing @name → assignee mapping\n"
+    },
+    {
+      "path": "server/integrations/telegram/routers/clientBot.ts",
+      "action": "write",
+      "contents": "// Client bot: /rsvp, /timeline, /documents, /contact, limited safe responses\n"
+    },
+    {
+      "path": "server/integrations/telegram/webhook.ts",
+      "action": "write",
+      "contents": "// Express router: POST /api/telegram/webhook/:bot (ceo|team|client) → dispatch to handlers\n"
+    },
+    {
+      "path": "server/services/reminders.ts",
+      "action": "patch",
+      "contents": "// add Telegram sendReminder() + check-ins; fallback deadline = now + 48h if none provided"
+    },
+    {
+      "path": "server/services/sheets.ts",
+      "action": "ensure",
+      "contents": "// Google Sheets helpers: getLeads(), addLead(), getTasks(), addTask(), updateTaskStatus(), PR log"
+    },
+    {
+      "path": "server/services/calendar.ts",
+      "action": "ensure",
+      "contents": "// Google Calendar helpers: createEvent(), listTodayEvents(), upsert reminders"
+    },
+    {
+      "path": "server/routes.ts",
+      "action": "patch",
+      "contents": "// mount /api/telegram/webhook routes; add /api/health/telegram"
+    },
+    {
+      "path": "client/src/pages/admin-logs.tsx",
+      "action": "ensure",
+      "contents": "// Admin Command Center: Telegram logs, reminder queue, last 100 actions, red flags"
+    },
+    {
+      "path": "replit.md",
+      "action": "patch",
+      "contents": "## Telegram Rebuild Instructions + test checklist"
+    }
+  ],
+  "logic": {
+    "bootstrap": [
+      "Install deps: telegraf (or node-telegram-bot-api), googleapis, dayjs, ajv",
+      "Create three bot instances (CEO, TEAM, CLIENT) reading tokens from env",
+      "Set Telegram webhooks: https://APP_BASE_URL/api/telegram/webhook/ceo (and team, client)",
+      "Harden webhook verify: check secret path segment via JWT_SECRET",
+      "Map commands → handlers; free-text intent fallback to simple rules (no LLM calls to save credits)"
+    ],
+    "commands_ceo": [
+      { "cmd": "/start", "action": "Greet + quick help; store chat id to TELEGRAM_CEO_CHAT_ID if missing" },
+      { "cmd": "/brief", "action": "Pull today tasks, upcoming calendar, hot leads from Sheets; reply as list" },
+      { "cmd": "/today", "action": "Show calendar events + due tasks" },
+      { "cmd": "/addtask", "action": "Ask: task text; then ask: deadline or 'auto'; default = now+48h; write to Sheets; schedule check-in" },
+      { "cmd": "/remindme", "action": "Natural text parse 'tomorrow 4pm'; create calendar event + reminder; confirm" },
+      { "cmd": "/done", "action": "Mark last referenced task done; if ambiguous → list candidates" },
+      { "cmd": "/snooze", "action": "Snooze last reminder by 24h" },
+      { "cmd": "/leads", "action": "Show top 5 open deals with stage & probability; quick actions: Won/Lost/Follow-Up" }
+    ],
+    "commands_team": [
+      { "cmd": "/standup", "action": "Post template in group; collect replies; summarize to admin-logs" },
+      { "cmd": "/assign", "action": "/assign @name <task> [deadline]; creates task in Sheets; DM assignee via bot" },
+      { "cmd": "/due", "action": "Show tasks due today for group members" },
+      { "cmd": "/overdue", "action": "Show overdue tasks + nudge" },
+      { "cmd": "/status", "action": "Quick metrics: tasks open/closed, vendor follow-ups, guest delta" }
+    ],
+    "commands_client": [
+      { "cmd": "/rsvp", "action": "Record attendee count + dietary; write to guest sheet" },
+      { "cmd": "/timeline", "action": "Return read-only event plan link or summarized times" },
+      { "cmd": "/documents", "action": "Return Drive folder link (read-only) if configured" },
+      { "cmd": "/contact", "action": "Share PSPL contact card" }
+    ],
+    "nl_fallbacks": {
+      "ceo": [
+        "If message contains 'remind' and time → create reminder",
+        "If message contains 'call' and name → create task 'Call {name}' with default 48h",
+        "If message contains 'follow up' → create task category Follow-Up"
+      ],
+      "team": [
+        "Parse '@name' + imperative → assign task to member with default 48h"
+      ]
+    },
+    "reminders": {
+      "default_deadline_hours": 48,
+      "checkin_prompt": "📝 Did you complete '{{task}}'? Reply 'done' or 'snooze'.",
+      "schedule_engine": "Use setInterval/cron-like loop in server to scan Sheets hourly; send Telegram messages"
+    },
+    "logging_security": [
+      "Every inbound/outbound message → log: timestamp, bot, chat_id, user, command, result",
+      "Red flag detector: repeated '/snooze' > 3 or overdue>72h → surface in admin-logs",
+      "Rate limit per chat: max 10 cmds/min; ignore others politely"
+    ]
+  },
+  "wire_up_existing_modules": [
+    "Leads Pipeline: read/write via server/services/sheets.ts (leads tab)",
+    "Tasks Board: read/write via server/services/sheets.ts (tasks tab)",
+    "Guests: read/write via server/services/sheets.ts (guests tab)",
+    "P&L/Finance: read-only summary to CEO /brief"
+  ],
+  "routes_to_add": [
+    { "method": "POST", "path": "/api/telegram/webhook/ceo" },
+    { "method": "POST", "path": "/api/telegram/webhook/team" },
+    { "method": "POST", "path": "/api/telegram/webhook/client" },
+    { "method": "GET",  "path": "/api/health/telegram", "returns": "{ ok: true, bots: { ceo, team, client } }" }
+  ],
+  "admin_panel": {
+    "page": "client/src/pages/admin-logs.tsx",
+    "widgets": [
+      "Live Telegram feed (last 100 entries)",
+      "Reminders queue (next 24h)",
+      "Overdue tasks (age + owner + quick DM)",
+      "Red flags (snooze/overdue patterns)",
+      "Toggle switches: enable_ceo_bot, enable_team_bot, enable_client_bot"
+    ]
+  },
+  "tests": [
+    "Set webhooks for all 3 bots; print webhook URLs to console",
+    "Self-test: create sample task via /addtask 'Test task' 'auto' → confirm in Sheets",
+    "Reminder test: set 2-minute deadline in dev; verify DM appears; test /done and /snooze",
+    "Team group test: /assign @Riya Get decorator quote tomorrow → DM to @Riya",
+    "Client bot test: /rsvp 3 veg 1 jain → write to guests sheet; echo confirmation",
+    "Health endpoint returns ok:true and bot states"
+  ],
+  "deployment": [
+    "Build & start server",
+    "Set webhook URLs: {APP_BASE_URL}/api/telegram/webhook/{bot}",
+    "Output next steps: env var checklist + quick command cheat sheet"
+  ],
+  "deliverables": [
+    "Working CEO, Team, Client Telegram bots via webhooks",
+    "Reminders with smart default deadlines (48h) + check-ins",
+    "Sheets + Calendar integrations reconnected",
+    "Admin logs page with live feed and red flags",
+    "README section in replit.md: Telegram command map + testing guide"
+  ]
+}

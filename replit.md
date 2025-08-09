@@ -113,6 +113,75 @@ A luxury destination wedding planner CRM system designed for managing 2-day Indi
 - **Caching**: TanStack Query provides client-side caching
 - **API Rate Limiting**: Can be implemented for external service calls
 
+## Telegram Rebuild Instructions
+
+### Architecture
+The system implements three specialized Telegram bots:
+
+**CEO Bot (`TELEGRAM_BOT_TOKEN_CEO`)**
+- Personal assistant for CEO with 1:1 chat capabilities
+- Commands: `/start`, `/brief`, `/today`, `/addtask`, `/remindme`, `/done`, `/snooze`, `/leads`
+- Natural language processing for "remind me" and "follow up" patterns
+- Auto-deadline calculation (48h default)
+- Integration with CRM, Calendar, and Sheets
+
+**Team Bot (`TELEGRAM_BOT_TOKEN_TEAM`)**
+- Group coordination for PSPL internal team
+- Commands: `/standup`, `/assign`, `/due`, `/overdue`, `/status`
+- Mention parsing `@name` for task assignments
+- Daily standup templates and collection
+- Team metrics and performance tracking
+
+**Client Bot (`TELEGRAM_BOT_TOKEN_CLIENT`)**
+- Customer-facing support and information
+- Commands: `/rsvp`, `/timeline`, `/documents`, `/contact`, `/venue`, `/menu`
+- Safe responses with luxury wedding branding
+- RSVP collection with dietary preferences
+- Smart query handling and planner forwarding
+
+### Testing Checklist
+1. **Webhook Setup**: Set URLs for all 3 bots at `/api/telegram/webhook/{ceo|team|client}`
+2. **Self-Test**: Create task via `/addtask 'Test task' 'auto'` → confirm in Sheets
+3. **Reminder Test**: Set 2-minute deadline, verify DM, test `/done` and `/snooze`
+4. **Team Test**: `/assign @Riya Get decorator quote tomorrow` → DM to @Riya
+5. **Client Test**: `/rsvp 3 veg 1 jain` → write to guests sheet, echo confirmation
+6. **Health Check**: `/api/telegram/health` returns `ok:true` and bot states
+
+### Environment Variables Required
+```
+TELEGRAM_BOT_TOKEN_CEO=
+TELEGRAM_BOT_TOKEN_TEAM=
+TELEGRAM_BOT_TOKEN_CLIENT=
+TELEGRAM_CEO_CHAT_ID=
+TELEGRAM_TEAM_GROUP_ID=
+GOOGLE_SERVICE_ACCOUNT_JSON_BASE64=
+GOOGLE_SHEETS_LEADS_ID=
+GOOGLE_SHEETS_TASKS_ID=
+GOOGLE_SHEETS_PR_ID=
+GOOGLE_CALENDAR_ID=
+APP_BASE_URL=
+JWT_SECRET=
+```
+
+### Command Reference
+**CEO Commands:**
+- `/brief` → Daily overview with tasks, leads, calendar
+- `/addtask <description> [deadline]` → Create task with smart deadline
+- `/remindme <what> <when>` → Personal reminders
+- `/done` → Mark tasks complete
+- Natural text: "Remind me to call florist tomorrow" → Auto-task creation
+
+**Team Commands:**
+- `/standup` → Daily team check-in template
+- `/assign @name <task> [deadline]` → Assign with auto-notification
+- `/due` → Today's team tasks
+- `/overdue` → Flagged overdue items
+
+**Client Commands:**
+- `/rsvp <count> <dietary>` → RSVP confirmation
+- `/timeline` → Wedding schedule
+- `/contact` → PSPL contact information
+
 ## Changelog
 
 ```
@@ -132,6 +201,7 @@ Changelog:
 - July 24, 2025. Completed Phase 5 advanced CRM features: Lead Management System with automated message templates and tracking, Consultation Customizer with intelligent button toggles and preference mapping, Destination Wedding Workflow with venue reveals and payment gates, Client Folder Generator with Google Drive integration and contract management, Calendar & Auto Follow-ups with sprint logic for automated client nurturing, Memory Layer & AI Suggestions with JSON-style preference memory system, Phase 5 Dashboard with 10 comprehensive modules including MBA-level strategic frameworks from Harvard and INSEAD.
 - July 25, 2025. Migrated from Telegram Bot to WhatsApp Business API: Removed all Telegram dependencies, implemented professional WhatsApp Business API integration with advanced messaging capabilities, created WhatsApp integration component for Sol AI dashboard, updated all business notification endpoints to use WhatsApp instead of Telegram, maintained all existing functionality while upgrading to enterprise-grade messaging platform.
 - July 25, 2025. Implemented Unified WhatsApp Bot AI System: Created three-context bot architecture (Personal Assistant for CEO 1:1 chat, Team Bot for PSPL internal group operations, Client Bot for customer-facing communications), advanced natural language processing for task management, reminder system with Google Calendar integration, comprehensive bot management interface in Admin Panel, command-based interactions with intelligent parsing, and automated business workflow integration.
+- January 09, 2025. Telegram Integration Rebuild: Replaced WhatsApp with comprehensive Telegram bot system featuring CEO Bot (personal assistant with smart reminders), Team Bot (group coordination and task assignment), Client Bot (customer-facing RSVP and support), integrated Google Sheets/Calendar services, reminder system with red flag detection, Admin Command Center with live feed and bot controls, natural language processing, auto-deadline calculation (48h default), and production-ready webhook architecture.
 ```
 
 ## User Preferences
