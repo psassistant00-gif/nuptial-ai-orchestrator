@@ -100,6 +100,15 @@ export default function Sidebar() {
       disabled: false,
       badge: "SECURE"
     },
+    { 
+      icon: MessageCircle, 
+      label: "Telegram Setup", 
+      path: "/telegram-setup", 
+      permission: "canAccessAdmin",
+      roles: ["admin"],
+      disabled: false,
+      badge: "BOT"
+    },
   ];
 
   const filteredNavigationItems = navigationItems.filter(item => {

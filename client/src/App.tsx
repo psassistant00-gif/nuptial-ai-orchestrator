@@ -18,6 +18,7 @@ import SolDashboard from "@/pages/sol-dashboard";
 import GuestManagement from "@/pages/guest-management";
 import VendorDirectory from "@/pages/vendor-directory";
 import TaskManagement from "@/pages/task-management";
+import TelegramSetup from "@/pages/telegram-setup";
 import { useAuth } from "@/lib/auth";
 
 function Router() {
@@ -72,6 +73,9 @@ function Router() {
       </Route>
       <Route path="/tasks">
         {user ? <TaskManagement /> : <Login />}
+      </Route>
+      <Route path="/telegram-setup">
+        {user ? <TelegramSetup /> : <Login />}
       </Route>
       <Route path="/dashboard">
         {user ? <Dashboard /> : <Login />}
