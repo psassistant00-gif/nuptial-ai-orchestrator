@@ -11,6 +11,9 @@ export class TeamBotRouter {
 
     try {
       switch (command) {
+        case '/start':
+          await this.handleStart(ctx);
+          break;
         case '/standup':
           await this.handleStandup(ctx);
           break;
@@ -33,6 +36,33 @@ export class TeamBotRouter {
       console.error('Team Bot command error:', error);
       await ctx.reply('❌ Team command failed. Please try again.');
     }
+  }
+
+  private async handleStart(ctx: Context) {
+    const welcomeMessage = `🏢 *PSPL Team Bot Activated*
+
+*Team Commands:*
+📋 /standup - Daily team check-in template
+👥 /assign @name <task> - Assign tasks to team members  
+⏰ /due - Today's team tasks
+🚨 /overdue - Flagged overdue items
+📊 /status - Team performance overview
+
+*Smart Features:*
+• Auto-assignment: "@riya setup meeting tomorrow"
+• Task tracking: Full integration with CRM
+• Team metrics: Real-time performance data
+• Leadership alerts: Auto-escalation for overdue items
+
+*Team Members:*
+@riya, @priya, @anjali, @team
+
+Ready to coordinate your legendary team! 🚀`;
+
+    await ctx.reply(welcomeMessage);
+    
+    // Log team bot activation
+    console.log(`🏢 Team bot activated for chat: ${ctx.chat?.id}`);
   }
 
   private async handleStandup(ctx: Context) {
