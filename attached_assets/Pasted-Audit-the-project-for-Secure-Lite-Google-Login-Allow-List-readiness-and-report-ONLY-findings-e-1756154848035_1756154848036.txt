@@ -1,0 +1,47 @@
+Audit the project for "Secure‑Lite Google Login + Allow‑List" readiness and report ONLY findings + exact fixes. Do NOT implement changes yet.
+
+Scope:
+1) Frontend (React/Vite)
+   - Check for Supabase client at client/src/lib/supabase.ts
+   - Check for a Login page with Google sign‑in (client/src/pages/login.tsx)
+   - Check that protected routes are wrapped with a Private/Guard component (e.g., in App.tsx or a dedicated guard).
+   - Verify idle auto‑lock or session timeout logic exists (15 minutes default) and sign‑out flow is present in the UI.
+
+2) Server (Express)
+   - Check for supabase admin client at server/lib/supabaseServer.ts
+   - Check for an auth middleware that verifies Bearer tokens (server/middleware/auth.ts or similar)
+   - Check for allow‑list + optional domain check (reads env: ALLOWED_EMAILS, ADMIN_EMAILS, ALLOWED_DOMAIN)
+   - Check for routes:
+       POST /api/access/handshake   (returns 200 if allowed, 403 if not)
+       GET  /api/admin/ping         (protected by requireRole('admin'))
+
+3) Secrets / Env
+   - List whether these are set in Replit Secrets (present/missing):
+     SUPABASE_URL
+     SUPABASE_ANON_KEY
+     SUPABASE_SERVICE_ROLE_KEY     (server only)
+     ALLOWED_EMAILS
+     ADMIN_EMAILS
+     ALLOWED_DOMAIN                (optional)
+     VITE_SUPABASE_URL
+     VITE_SUPABASE_ANON_KEY
+     SESSION_IDLE_MINUTES          (optional; default 15)
+   - Confirm existing Telegram secrets are unaffected.
+
+4) Runtime verification (non‑destructive)
+   - Start the app, confirm health endpoint (/ping or /health) responds.
+   - If possible, simulate calls:
+       a) GET /api/admin/ping WITHOUT auth → expect 401/403
+       b) POST /api/access/handshake WITH a dummy/invalid token → expect 401
+   - If a valid Supabase token is available from session in dev, call /api/access/handshake with it and report the HTTP status.
+
+5) Output format (concise):
+   - Summary table with PASS/FAIL for each check.
+   - Missing files or code blocks (file path + the exact function/exports expected).
+   - Missing env keys.
+   - Route map found vs expected.
+   - Clear, minimal patch plan (filenames + functions to add) LIMITED to Option 2 (Secure‑Lite allow‑list), no DB migrations, no role tables.
+
+Notes:
+- Do not modify files yet. This is an audit only.
+- Keep the report short and actionable (bulleted list + code pointers).
