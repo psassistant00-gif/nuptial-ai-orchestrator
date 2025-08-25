@@ -173,14 +173,19 @@ export default function Sidebar() {
             return (
               <li key={item.label}>
                 <Link href={item.path}>
-                  <a className={`flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg transition-colors no-underline ${
+                  <span className={`flex items-center space-x-3 px-3 py-2 w-full text-left rounded-lg transition-colors no-underline ${
                     isActive
                       ? "bg-blush-100 text-gray-800 font-medium"
                       : "text-gray-600 hover:bg-blush-50 hover:text-gray-800"
                   }`}>
                     <item.icon className="w-5 h-5" />
                     <span>{item.label}</span>
-                  </a>
+                    {item.badge && (
+                      <Badge variant="outline" className="ml-auto text-xs">
+                        {item.badge}
+                      </Badge>
+                    )}
+                  </span>
                 </Link>
               </li>
             );
