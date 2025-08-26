@@ -28,9 +28,8 @@ export function useAuth() {
   }, []);
 
   const signInWithGoogle = async () => {
-    const redirectTo = process.env.NODE_ENV === 'production' 
-      ? 'https://app.psplweddings.com/auth/callback'
-      : `${window.location.origin}/auth/callback`;
+    // Use the current Replit development URL for now
+    const redirectTo = `${window.location.origin}/auth/callback`;
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
