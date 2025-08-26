@@ -1,0 +1,101 @@
+You’re seeing that warning because your guard is triggering a navigation/state update while React is rendering. The safest fix is to redirect imperatively inside useEffect (not by rendering <Navigate />) and never set state during render.
+
+Here’s a drop-in, stable ProtectedRoute for wouter + Vite + Supabase:
+
+// client/src/components/auth/ProtectedRoute.tsx
+import { useEffect, useState } from 'react';
+import { useLocation } from 'wouter';
+import { supabase } from '@/lib/supabase';
+
+type Status = 'loading' | 'ok';
+
+export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const [status, setStatus] = useState<Status>('loading');
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    let unsub: { subscription?: { unsubscribe: () => void } } | null = null;
+    let mounted = true;
+
+    const check = async () => {
+      const { data } = await supabase.auth.getSession();
+      const authed = !!data.session;
+      if (!mounted) return;
+      if (!authed) {
+        // IMPORTANT: redirect imperatively (not via <Navigate />)
+        setLocation('/login', { replace: true });
+        return;
+      }
+      setStatus('ok');
+    };
+
+    check();
+    const sub = supabase.auth.onAuthStateChange((_e, session) => {
+      if (!mounted) return;
+      if (!session) {
+        setLocation('/login', { replace: true });
+        return;
+      }
+      setStatus('ok');
+    });
+    unsub = sub as any;
+
+    return () => {
+      mounted = false;
+      unsub?.subscription?.unsubscribe?.();
+    };
+  }, [setLocation]);
+
+  if (status === 'loading') return null; // or a spinner
+  return <>{children}</>;
+}
+
+How to use it (avoid nested guards)
+
+Use it once per protected route, and don’t wrap a <Route> inside another guard that also changes location.
+
+// client/src/App.tsx (example)
+import { Route, Switch } from 'wouter';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
+import Login from '@/pages/login';
+import Dashboard from '@/pages/dashboard';
+import Admin from '@/pages/admin';
+
+export default function App() {
+  return (
+    <Switch>
+      <Route path="/login" component={Login} />
+
+      <Route path="/dashboard">
+        <ProtectedRoute>
+          <Dashboard />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/admin">
+        <ProtectedRoute>
+          <Admin />
+        </ProtectedRoute>
+      </Route>
+
+      {/* default → redirect to /dashboard or /login as you prefer */}
+      <Route>
+        <ProtectedRoute>
+          <Dashboard />
+        </ProtectedRoute>
+      </Route>
+    </Switch>
+  );
+}
+
+Why this fixes the warning
+	•	We don’t render <Navigate /> (which internally changes location during render).
+	•	We redirect inside useEffect after the render commit, so React doesn’t complain about state updates during render.
+	•	We guard against race conditions with mounted and clean up the Supabase subscription.
+
+Quick checklist
+	•	Ensure you don’t call any setState or setLocation inside render paths of ProtectedRoute or its children.
+	•	Make sure you don’t wrap <ProtectedRoute> inside another component that also redirects during render.
+	•	Keep only one source of truth for auth (this ProtectedRoute).
+
+If you still see a warning after this, paste the first 30 lines of your current ProtectedRoute.tsx and the <Route> usage around it—I’ll pinpoint the exact line to change.

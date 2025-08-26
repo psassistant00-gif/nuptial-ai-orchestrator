@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "wouter";
-import { useAuth } from "@/lib/auth";
+import { useEffect, useState } from 'react';
+import { useLocation } from 'wouter';
+import { supabase } from '@/lib/supabase';
 import { useToast } from "@/hooks/use-toast";
 
 interface ProtectedRouteProps {
@@ -8,31 +8,136 @@ interface ProtectedRouteProps {
   requiredRole?: string;
 }
 
+type Status = 'loading' | 'ok' | 'unauthorized';
+
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
-  const { user, session, isLoading } = useAuth();
+  const [status, setStatus] = useState<Status>('loading');
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [lastActivity, setLastActivity] = useState(Date.now());
 
   // Check if user email is in admin list
-  const isAdmin = () => {
-    if (!user?.email) return false;
+  const isAdmin = (email: string) => {
     const adminEmails = ['pankurysharma-ndco@gmail.com', 'pankhurisharma18@gmail.com'];
-    return adminEmails.includes(user.email);
+    return adminEmails.includes(email);
   };
+
+  // Check if email is in allow-list
+  const isAllowedEmail = (email: string) => {
+    const allowedEmails = [
+      'pankhurysharmandco@gmail.com', 
+      'psassistant00@gmail.com',
+      'psncoweddings@gmail.com',
+      'salespsplweddings@gmail.com',
+      'contactpsplwedding@gmail.com',
+      'infopsplweddings@gmail.com',
+      'pankurysharma-ndco@gmail.com',
+      'pankhurisharma18@gmail.com'
+    ];
+    return allowedEmails.includes(email);
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    let authSubscription: any = null;
+
+    const checkAuth = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const user = data.session?.user;
+        
+        if (!mounted) return;
+
+        if (!user || !user.email) {
+          setLocation('/login', { replace: true });
+          return;
+        }
+
+        // Check email allow-list
+        if (!isAllowedEmail(user.email)) {
+          toast({
+            title: "Access denied",
+            description: "Your email is not authorized to access this system",
+            variant: "destructive",
+          });
+          await supabase.auth.signOut();
+          setLocation('/login', { replace: true });
+          return;
+        }
+
+        // Check role requirements
+        if (requiredRole === 'admin' && !isAdmin(user.email)) {
+          toast({
+            title: "Access denied",
+            description: "Admin privileges required",
+            variant: "destructive",
+          });
+          setLocation('/dashboard', { replace: true });
+          return;
+        }
+
+        setStatus('ok');
+      } catch (error) {
+        console.error('Auth check error:', error);
+        if (mounted) {
+          setLocation('/login', { replace: true });
+        }
+      }
+    };
+
+    // Initial auth check
+    checkAuth();
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      
+      if (event === 'SIGNED_OUT' || !session?.user) {
+        setLocation('/login', { replace: true });
+        return;
+      }
+
+      if (session?.user?.email && !isAllowedEmail(session.user.email)) {
+        toast({
+          title: "Access denied",
+          description: "Your email is not authorized to access this system",
+          variant: "destructive",
+        });
+        supabase.auth.signOut();
+        setLocation('/login', { replace: true });
+        return;
+      }
+
+      if (requiredRole === 'admin' && session?.user?.email && !isAdmin(session.user.email)) {
+        setLocation('/dashboard', { replace: true });
+        return;
+      }
+
+      setStatus('ok');
+    });
+
+    authSubscription = subscription;
+
+    return () => {
+      mounted = false;
+      authSubscription?.unsubscribe();
+    };
+  }, [setLocation, requiredRole, toast]);
 
   // Session timeout handling (15 minutes)
   useEffect(() => {
+    if (status !== 'ok') return;
+
     const SESSION_TIMEOUT = 15 * 60 * 1000; // 15 minutes in milliseconds
 
     const checkSession = () => {
-      if (Date.now() - lastActivity > SESSION_TIMEOUT && user) {
+      if (Date.now() - lastActivity > SESSION_TIMEOUT) {
         toast({
           title: "Session expired",
           description: "Please sign in again for security",
           variant: "destructive",
         });
-        setLocation("/login");
+        supabase.auth.signOut();
       }
     };
 
@@ -53,10 +158,10 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
       });
       clearInterval(interval);
     };
-  }, [lastActivity, user, setLocation, toast]);
+  }, [status, lastActivity, toast]);
 
   // Loading state
-  if (isLoading) {
+  if (status === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-blush-50">
         <div className="text-center">
@@ -67,22 +172,11 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     );
   }
 
-  // Not authenticated
-  if (!user || !session) {
-    setLocation("/login");
-    return null;
+  // Only render children when status is 'ok'
+  if (status === 'ok') {
+    return <>{children}</>;
   }
 
-  // Check role requirements
-  if (requiredRole === 'admin' && !isAdmin()) {
-    toast({
-      title: "Access denied",
-      description: "Admin privileges required",
-      variant: "destructive",
-    });
-    setLocation("/dashboard");
-    return null;
-  }
-
-  return <>{children}</>;
+  // Return null while redirecting
+  return null;
 }
