@@ -7,9 +7,32 @@ import { googleSheetsService } from "./google-sheets";
 import { PSPLSheetsIntegration } from "./pspl-sheets-integration";
 import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema, insertLeadsPipelineSchema, insertBudgetItemSchema, insertPnlEntrySchema } from "@shared/schema";
 import whatsappWebhookRouter from './whatsapp-webhook';
+import { requireAuth, requireRole } from "./middleware/auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Authentication routes
+  
+  // Secure API endpoints for authentication system
+  app.post("/api/access/handshake", requireAuth, (req, res) => {
+    res.json({ 
+      message: "Access granted", 
+      user: {
+        id: req.user!.id,
+        email: req.user!.email,
+        role: req.user!.role
+      },
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  app.get("/api/admin/ping", requireAuth, requireRole('admin'), (req, res) => {
+    res.json({ 
+      message: "Admin access confirmed",
+      admin: req.user!.email,
+      timestamp: new Date().toISOString()
+    });
+  });
+
+  // Legacy authentication routes (deprecated - keeping for compatibility)
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { username, password } = req.body;

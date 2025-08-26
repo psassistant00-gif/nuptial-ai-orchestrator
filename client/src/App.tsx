@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
+import AuthCallback from "@/pages/auth-callback";
 import AdminPanel from "@/pages/admin";
 import Analytics from "@/pages/analytics";
 import Leads from "@/pages/leads";
@@ -19,70 +20,100 @@ import GuestManagement from "@/pages/guest-management";
 import VendorDirectory from "@/pages/vendor-directory";
 import TaskManagement from "@/pages/task-management";
 import TelegramSetup from "@/pages/telegram-setup";
-import { useAuth } from "@/lib/auth";
+import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 function Router() {
-  const { user, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-blush-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-rose-300 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <Switch>
       <Route path="/login" component={Login} />
+      <Route path="/auth/callback" component={AuthCallback} />
+      
       <Route path="/admin">
-        {user ? <AdminPanel /> : <Login />}
+        <ProtectedRoute requiredRole="admin">
+          <AdminPanel />
+        </ProtectedRoute>
       </Route>
+      
       <Route path="/admin-pl">
-        {user ? <AdminPL /> : <Login />}
+        <ProtectedRoute requiredRole="admin">
+          <AdminPL />
+        </ProtectedRoute>
       </Route>
+      
+      <Route path="/admin/security">
+        <ProtectedRoute requiredRole="admin">
+          <AdminSecurityPage />
+        </ProtectedRoute>
+      </Route>
+      
       <Route path="/leads">
-        {user ? <Leads /> : <Login />}
+        <ProtectedRoute>
+          <Leads />
+        </ProtectedRoute>
       </Route>
+      
       <Route path="/analytics">
-        {user ? <Analytics /> : <Login />}
+        <ProtectedRoute>
+          <Analytics />
+        </ProtectedRoute>
       </Route>
+      
+      <Route path="/daily-summary">
+        <ProtectedRoute>
+          <DailySummaryPage />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/sol">
+        <ProtectedRoute>
+          <SolDashboard />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/guests">
+        <ProtectedRoute>
+          <GuestManagement />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/vendors">
+        <ProtectedRoute>
+          <VendorDirectory />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/tasks">
+        <ProtectedRoute>
+          <TaskManagement />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/telegram-setup">
+        <ProtectedRoute>
+          <TelegramSetup />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/dashboard">
+        <ProtectedRoute>
+          <Dashboard />
+        </ProtectedRoute>
+      </Route>
+      
+      <Route path="/">
+        <ProtectedRoute>
+          <Dashboard />
+        </ProtectedRoute>
+      </Route>
+      
       <Route path="/role-test">
         <RoleTestPage />
       </Route>
-      <Route path="/daily-summary">
-        {user ? <DailySummaryPage /> : <Login />}
-      </Route>
+      
       <Route path="/client-portal">
         <ClientPortalPage />
       </Route>
-      <Route path="/admin/security">
-        {user ? <AdminSecurityPage /> : <Login />}
-      </Route>
-      <Route path="/sol">
-        {user ? <SolDashboard /> : <Login />}
-      </Route>
-      <Route path="/guests">
-        {user ? <GuestManagement /> : <Login />}
-      </Route>
-      <Route path="/vendors">
-        {user ? <VendorDirectory /> : <Login />}
-      </Route>
-      <Route path="/tasks">
-        {user ? <TaskManagement /> : <Login />}
-      </Route>
-      <Route path="/telegram-setup">
-        {user ? <TelegramSetup /> : <Login />}
-      </Route>
-      <Route path="/dashboard">
-        {user ? <Dashboard /> : <Login />}
-      </Route>
-      <Route path="/">
-        {user ? <Dashboard /> : <Login />}
-      </Route>
+      
       <Route component={NotFound} />
     </Switch>
   );

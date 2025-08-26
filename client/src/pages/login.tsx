@@ -2,57 +2,40 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
+import { Chrome } from "lucide-react";
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const { login } = useAuth();
+  const { signInWithGoogle, user } = useAuth();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Redirect if already authenticated
+  if (user) {
+    setLocation("/dashboard");
+    return null;
+  }
+
+  const handleGoogleSignIn = async () => {
     setIsLoading(true);
-
+    
     try {
-      const response = await apiRequest("POST", "/api/auth/login", {
-        username,
-        password,
-      });
-      
-      if (!response.ok) {
-        throw new Error("Login failed");
-      }
-      
-      const { user } = await response.json();
-      console.log("Login response:", user);
-      
-      login(user);
+      await signInWithGoogle();
       
       toast({
-        title: "Login successful", 
-        description: `Welcome back, ${user.name}!`,
+        title: "Redirecting to Google", 
+        description: "Please complete the sign-in process",
       });
-      
-      // Small delay to ensure localStorage is set
-      setTimeout(() => {
-        setLocation("/dashboard");
-      }, 100);
       
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("Google sign-in error:", error);
       toast({
-        title: "Login failed",
-        description: "Invalid username or password",
+        title: "Sign-in failed",
+        description: "Unable to connect to Google. Please try again.",
         variant: "destructive",
       });
-    } finally {
       setIsLoading(false);
     }
   };
@@ -67,45 +50,27 @@ export default function Login() {
           <p className="text-gray-600">Orchestrator</p>
         </CardHeader>
         <CardContent>
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-            <p className="text-sm font-medium text-amber-800 mb-2">Demo Credentials:</p>
-            <div className="text-xs text-amber-700 space-y-1">
-              <div><strong>Try:</strong> admin / admin</div>
-              <div><strong>Or:</strong> admin / admin123</div>
-              <div><em>Full admin access for demo</em></div>
-            </div>
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <p className="text-sm font-medium text-blue-800 mb-2">🔒 Secure Access</p>
+            <p className="text-xs text-blue-700">
+              Sign in with your Google account. Only authorized email addresses can access this system.
+            </p>
           </div>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Try: admin"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Try: admin"
-                required
-              />
-            </div>
-            <Button
-              type="submit"
-              className="w-full bg-rose-300 hover:bg-rose-400 text-white"
-              disabled={isLoading}
-            >
-              {isLoading ? "Signing in..." : "Sign In"}
-            </Button>
-          </form>
+          
+          <Button
+            onClick={handleGoogleSignIn}
+            className="w-full bg-white hover:bg-gray-50 text-gray-700 border border-gray-300"
+            disabled={isLoading}
+          >
+            <Chrome className="w-4 h-4 mr-3" />
+            {isLoading ? "Connecting..." : "Continue with Google"}
+          </Button>
+          
+          <div className="mt-6 text-center">
+            <p className="text-xs text-gray-500">
+              Powered by secure OAuth authentication
+            </p>
+          </div>
 
         </CardContent>
       </Card>

@@ -1,31 +1,74 @@
 import { useState, useEffect } from "react";
-import type { User } from "@shared/schema";
+import { supabase } from "./supabase";
+import type { User, Session } from '@supabase/supabase-js';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (error) {
-        localStorage.removeItem("user");
-      }
-    }
-    setIsLoading(false);
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      setIsLoading(false);
+    });
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      setIsLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const login = (userData: User) => {
-    localStorage.setItem("user", JSON.stringify(userData));
-    setUser(userData);
+  const signInWithGoogle = async () => {
+    const redirectTo = process.env.NODE_ENV === 'production' 
+      ? 'https://app.psplweddings.com/auth/callback'
+      : `${window.location.origin}/auth/callback`;
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo
+      }
+    });
+
+    if (error) {
+      console.error('Error signing in:', error);
+      throw error;
+    }
   };
 
-  const logout = () => {
-    localStorage.removeItem("user");
-    setUser(null);
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error('Error signing out:', error);
+      throw error;
+    }
   };
 
-  return { user, isLoading, login, logout };
+  // Legacy compatibility for existing code
+  const login = (userData: any) => {
+    console.warn('login() is deprecated. Use signInWithGoogle() instead.');
+  };
+
+  const logout = async () => {
+    await signOut();
+  };
+
+  return { 
+    user, 
+    session, 
+    isLoading, 
+    login,
+    logout,
+    signInWithGoogle,
+    signOut
+  };
 }
