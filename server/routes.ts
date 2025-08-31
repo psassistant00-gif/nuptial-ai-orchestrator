@@ -1,7 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-// Telegram integration removed - preparing for WhatsApp API
+// Telegram integration 
+import telegramWebhookRouter from './integrations/telegram/webhook';
+import { telegramClient } from './integrations/telegram/telegramClient';
 import { whatsappReportService } from "./whatsapp-reports";
 import { googleSheetsService } from "./google-sheets";
 import { PSPLSheetsIntegration } from "./pspl-sheets-integration";
@@ -419,9 +421,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/telegram/send", async (req, res) => {
     try {
       const { weddingId, messageType, customMessage } = req.body;
-      const { telegramService } = await import("./telegram");
-      
-      const result = await telegramService.sendWeddingReminder(weddingId, messageType, customMessage);
+      // Use telegram client for sending messages
+      const message = customMessage || `Wedding reminder for ${weddingId}: ${messageType}`;
+      const result = await telegramClient.sendToDefaultChat('ceo', message);
       
       res.json({ 
         message: "Telegram messages sent",
@@ -436,8 +438,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/telegram/templates", async (req, res) => {
     try {
-      const { telegramService } = await import("./telegram");
-      const templates = await telegramService.getMessageTemplates();
+      // Return basic message templates
+      const templates = [
+        { id: 'welcome', name: 'Welcome Message', content: 'Welcome to Nuptial AI Orchestrator!' },
+        { id: 'reminder', name: 'Reminder', content: 'This is a reminder about your wedding planning.' }
+      ];
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch templates" });
@@ -522,11 +527,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/telegram/send", async (req, res) => {
     try {
       const { weddingId, messageType, customMessage } = req.body;
-      const result = await telegramService.sendWeddingReminder(
-        parseInt(weddingId),
-        messageType,
-        customMessage
-      );
+      const message = customMessage || `Wedding reminder: ${messageType}`;
+      const result = await telegramClient.sendToDefaultChat('ceo', message);
       res.json(result);
     } catch (error) {
       res.status(500).json({ message: "Failed to send Telegram messages" });
@@ -535,7 +537,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/telegram/templates", async (req, res) => {
     try {
-      const templates = await telegramService.getMessageTemplates();
+      const templates = [
+        { id: 'welcome', name: 'Welcome Message', content: 'Welcome to Nuptial AI Orchestrator!' },
+        { id: 'reminder', name: 'Reminder', content: 'This is a reminder about your wedding planning.' }
+      ];
       res.json(templates);
     } catch (error) {
       res.status(500).json({ message: "Failed to get templates" });
@@ -1589,8 +1594,7 @@ ${briefData.priorities.map(p => `• ${p}`).join('\n')}
 
       // Send to Telegram if configured
       if (automation === 'morning-brief') {
-        await telegramService.sendMessage(
-          process.env.TELEGRAM_ADMIN_CHAT_ID || 'demo_chat',
+        await telegramClient.sendToDefaultChat('ceo', 
           result.message
         );
       }

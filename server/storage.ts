@@ -88,7 +88,7 @@ export class MemStorage implements IStorage {
   private weddingVendors: Map<number, any>;
   private tasks: Map<number, Task>;
   private files: Map<number, File>;
-  private leads: Map<number, Lead>;
+  private leads: Map<string, Lead>;
   private budgetItems: Map<number, BudgetItem>;
   private pnlEntries: Map<string, PnlEntry>;
   private currentId: number;
@@ -437,7 +437,7 @@ export class MemStorage implements IStorage {
     return Array.from(this.leads.values());
   }
 
-  async getLead(id: number): Promise<Lead | undefined> {
+  async getLead(id: string): Promise<Lead | undefined> {
     return this.leads.get(id);
   }
 
@@ -445,18 +445,18 @@ export class MemStorage implements IStorage {
     return Array.from(this.leads.values()).filter(l => l.currentStage === stage);
   }
 
-  async getLeadsByAssignee(userId: number): Promise<Lead[]> {
+  async getLeadsByAssignee(userId: string): Promise<Lead[]> {
     return Array.from(this.leads.values()).filter(l => l.assignedTo === userId);
   }
 
   async createLead(insertLead: InsertLead): Promise<Lead> {
-    const id = this.currentId++;
+    const id = crypto.randomUUID();
     const lead: Lead = { ...insertLead, id, createdAt: new Date(), updatedAt: new Date() };
     this.leads.set(id, lead);
     return lead;
   }
 
-  async updateLead(id: number, updateData: Partial<InsertLead>): Promise<Lead | undefined> {
+  async updateLead(id: string, updateData: Partial<InsertLead>): Promise<Lead | undefined> {
     const lead = this.leads.get(id);
     if (!lead) return undefined;
     
@@ -465,7 +465,7 @@ export class MemStorage implements IStorage {
     return updatedLead;
   }
 
-  async deleteLead(id: number): Promise<boolean> {
+  async deleteLead(id: string): Promise<boolean> {
     return this.leads.delete(id);
   }
 
