@@ -1,0 +1,58 @@
+That error means the OAuth flow is still trying to bounce back to http://localhost:3000/#access_token=… after login. Something in your config still points to localhost.
+
+Fix it with this quick sequence (it’s fast):
+
+Fix “redirecting to localhost” in 6 steps
+	1.	Supabase → Auth → URL Configuration
+
+	•	Site URL: set to https://app.psplweddings.com
+	•	Additional Redirect URLs: add your Replit deploy URL (e.g. https://destination-wedding-crm-…replit.app)
+	•	Save.
+
+	2.	Your code: remove hardcoded localhost
+Search your repo for these and change/remove:
+
+	•	localhost:3000
+	•	http://127.0.0.1
+	•	VITE_SITE_URL, PUBLIC_SITE_URL, NEXT_PUBLIC_SITE_URL, SITE_URL, FRONTEND_URL if present
+
+Use this pattern in the client where you call Google sign-in:
+
+await supabase.auth.signInWithOAuth({
+  provider: 'google',
+  options: { redirectTo: window.location.origin }
+});
+// or simply omit redirectTo entirely so Supabase uses Site URL
+
+	3.	Replit → Secrets (Environment)
+Make sure nothing points to localhost:
+
+	•	PUBLIC_SITE_URL / SITE_URL / FRONTEND_URL (if you have any): https://app.psplweddings.com
+	•	Keep your existing SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+	•	Remove any secrets whose values are http://localhost:3000
+
+	4.	Google Cloud → OAuth Client
+
+	•	Authorized JavaScript origins:
+https://app.psplweddings.com and (optionally) your Replit domain
+	•	Authorized redirect URIs: keep the Supabase callback:
+https://<your-project-ref>.supabase.co/auth/v1/callback
+(You don’t need your domain’s /auth/v1/callback unless you built a custom handler.)
+
+	5.	Redeploy
+
+	•	After changing env vars / code, redeploy on Replit so the new values are live.
+
+	6.	Try again from your live domain
+
+	•	Open a fresh private window → go to https://app.psplweddings.com/login → Sign in with Google.
+	•	The URL after sign-in should stay on app.psplweddings.com (no localhost in the bar).
+
+If it still goes to localhost
+	•	You missed a leftover. Search the project for localhost and 3000 and replace them. Common hiding spots:
+	•	Auth helpers (auth.ts, supabase.ts, supabaseClient.ts)
+	•	Env config files
+	•	OAuth callback builders
+	•	Old redirectTo parameters in sign-in buttons
+
+Do those now and you’ll stop seeing the localhost refused to connect page. If you paste me any file where you suspect the redirect is set, I’ll point to the exact line to change.
