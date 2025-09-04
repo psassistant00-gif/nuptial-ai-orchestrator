@@ -29,7 +29,7 @@ export function useAuth() {
 
   const signInWithGoogle = async () => {
     // Use the current Replit development URL for now
-    const redirectTo = `${window.location.origin}/auth/callback`;
+    const redirectTo = `https://0198a11a-b418-4aa7-a2dd-af80cf6f775b-00-2anv2jiezi63h.janeway.replit.dev/auth/callback`;
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
