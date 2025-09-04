@@ -10,6 +10,35 @@ import { PSPLSheetsIntegration } from "./pspl-sheets-integration";
 import { insertUserSchema, insertWeddingSchema, insertEventSchema, insertGuestSchema, insertVendorSchema, insertTaskSchema, insertLeadsPipelineSchema, insertBudgetItemSchema, insertPnlEntrySchema } from "@shared/schema";
 import whatsappWebhookRouter from './whatsapp-webhook';
 import { requireAuth, requireRole } from "./middleware/auth";
+import { body, validationResult } from "express-validator";
+import bcrypt from "bcryptjs";
+
+// Input validation middleware
+function validateRequest(req: any, res: any, next: any) {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      error: 'Validation failed',
+      details: errors.array()
+    });
+  }
+  next();
+}
+
+// Zod validation middleware
+function validateZodSchema(schema: any) {
+  return (req: any, res: any, next: any) => {
+    try {
+      schema.parse(req.body);
+      next();
+    } catch (error: any) {
+      return res.status(400).json({
+        error: 'Invalid input data',
+        details: error.errors || error.message
+      });
+    }
+  };
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -43,69 +72,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Legacy authentication routes (deprecated - keeping for compatibility)
+  // Legacy authentication routes (SECURED)
   app.post("/api/auth/login", async (req, res) => {
     try {
-      const { username, password } = req.body;
-      console.log(`Login attempt: ${username} / ${password}`);
-      
-      // Multiple demo credentials for testing
-      const demoCredentials = [
-        { username: "admin", password: "admin" },
-        { username: "admin", password: "admin123" },
-        { username: "priya.sharma", password: "password123" }
-      ];
-      
-      const validCredential = demoCredentials.find(
-        cred => cred.username === username && cred.password === password
-      );
-      
-      if (validCredential) {
-        const adminUser = {
-          id: 1,
-          username: validCredential.username,
-          name: "Admin User",
-          email: "admin@nuptialaiorchestrator.com",
-          role: "admin" as const,
-          assignedEvents: [] as string[],
-          permissions: {},
-          createdAt: new Date()
-        };
-        console.log(`Login successful for: ${username}`);
-        return res.json({ user: adminUser });
-      }
-      
-      // Try database lookup as fallback
-      try {
-        const user = await storage.getUserByUsername(username);
-        if (user && user.password === password) {
-          console.log(`Database login successful for: ${username}`);
-          return res.json({ user: { ...user, password: undefined } });
-        }
-      } catch (dbError) {
-        console.log('Database lookup failed, using demo credentials only');
-      }
-      
-      console.log(`Login failed for: ${username}`);
-      return res.status(401).json({ message: "Invalid credentials" });
+      // SECURITY: Hardcoded credentials removed for production security
+      // Use Google OAuth through Supabase instead
+      return res.status(410).json({ 
+        error: "Legacy login disabled for security",
+        message: "Please use Google OAuth login",
+        redirect: "/login"
+      });
     } catch (error) {
       console.error('Login error:', error);
-      res.status(500).json({ message: "Login failed" });
+      res.status(500).json({ message: "Legacy login disabled" });
     }
   });
 
-  app.post("/api/auth/register", async (req, res) => {
+  app.post("/api/auth/register", 
+    validateZodSchema(insertUserSchema),
+    async (req, res) => {
     try {
       const userData = insertUserSchema.parse(req.body);
+      
+      // Hash password before storing
+      if (userData.password) {
+        userData.password = await bcrypt.hash(userData.password, 12);
+      }
+      
       const user = await storage.createUser(userData);
       res.json({ user: { ...user, password: undefined } });
     } catch (error) {
+      console.error('Registration error:', error);
       res.status(400).json({ message: "Registration failed" });
     }
   });
 
-  // Wedding routes
-  app.get("/api/weddings", async (req, res) => {
+  // Wedding routes (protected)
+  app.get("/api/weddings", requireAuth, async (req, res) => {
     try {
       const { plannerId, clientId } = req.query;
       let weddings;
@@ -153,12 +156,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/weddings", async (req, res) => {
+  app.post("/api/weddings", 
+    requireAuth,
+    validateZodSchema(insertWeddingSchema),
+    async (req, res) => {
     try {
       const weddingData = insertWeddingSchema.parse(req.body);
       const wedding = await storage.createWedding(weddingData);
       res.json(wedding);
     } catch (error) {
+      console.error('Wedding creation error:', error);
       res.status(400).json({ message: "Failed to create wedding" });
     }
   });
