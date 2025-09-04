@@ -1,0 +1,573 @@
+{
+  "project": "Nuptial AI Orchestrator",
+  "version": "v1.1-ultra",
+  "environments": ["staging", "production"],
+  "owners": {
+    "product": "PS",
+    "security": "PS",
+    "devops": "PS",
+    "qa": "PS"
+  },
+  "defaults": {
+    "priority_scale": ["P0", "P1", "P2", "P3"],
+    "status_scale": ["todo", "in_progress", "blocked", "done"],
+    "env_matrix": [
+      {"name": "staging", "domain": "<staging-url>", "db": "supabase-stg"},
+      {"name": "production", "domain": "<prod-url>", "db": "supabase-prod"}
+    ]
+  },
+  "context_findings": [
+    "Safari console syntax error reported",
+    "Client bot token missing earlier",
+    "Only CEO bot replied in prior test",
+    "Google OAuth account selection confusion",
+    "WhatsApp API key not configured",
+    "RSVP V2 is post-launch behind flag"
+  ],
+  "release_gate": [
+    "All P0 items done",
+    "All acceptance criteria in this JSON green",
+    "E2E smoke suite green in staging",
+    "Security deep checks passed",
+    "Monitoring and on-call alerts verified",
+    "Rollback tested on staging"
+  ],
+  "rollback_plan": {
+    "trigger": "auth failures, error rate spike, or data leak risk",
+    "steps": [
+      "Enable maintenance page at CDN",
+      "Revert to last good build artifact",
+      "Reapply last known good DB schema snapshot if needed",
+      "Postmortem with timeline and owners"
+    ]
+  },
+  "checklist": [
+    {
+      "id": "ENV-001",
+      "title": "Secrets and configuration",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "devops",
+      "items": [
+        "SUPABASE_URL",
+        "SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE (backend only)",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "JWT_SECRET",
+        "TELEGRAM_CEO_BOT_TOKEN",
+        "TELEGRAM_TEAM_BOT_TOKEN",
+        "TELEGRAM_CLIENT_BOT_TOKEN",
+        "WHATSAPP_API_KEY (optional, else feature flag off)",
+        "FRONTEND_URL",
+        "API_BASE_URL",
+        "NODE_ENV=production",
+        "LOG_REDACTION_KEYS=authorization,cookie,set-cookie,token,email,phone"
+      ],
+      "commands": [
+        "node scripts/check-env.js required ENV-001.items",
+        "echo $NODE_ENV"
+      ],
+      "acceptance_criteria": [
+        "All required env keys present in Replit Secrets",
+        "Service role never available to frontend",
+        "Distinct values per environment",
+        "No secrets committed to repo"
+      ]
+    },
+    {
+      "id": "OAUTH-002",
+      "title": "Google OAuth alignment",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "steps": [
+        "Supabase Auth Google provider uses the exact same client id and secret as Google Cloud",
+        "Authorized redirect URIs include staging and production",
+        "OAuth consent screen configured with correct domain and test users if app is in testing mode",
+        "Set PKCE enabled and verify state parameter",
+        "Frontend adds prompt=select_account to force account chooser",
+        "Remove hardcoded email allow-list unless intentional",
+        "Test clean browser session for chooser visibility"
+      ],
+      "acceptance_criteria": [
+        "Correct account chooser appears",
+        "Unauthorized users receive a graceful access denied view",
+        "PKCE and state verified in network traces"
+      ]
+    },
+    {
+      "id": "DB-003",
+      "title": "Schema, migrations, and RLS on all PII",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "tables_in_scope": ["users", "tenants", "events", "guests", "rsvps", "tasks", "audit_log"],
+      "policies_example_sql": [
+        "alter table public.guests enable row level security;",
+        "create policy guests_select on public.guests for select using (tenant_id = auth.jwt() ->> 'tenant_id');",
+        "create policy guests_modify on public.guests for all using (auth.role() in ('owner','admin','manager') and tenant_id = auth.jwt() ->> 'tenant_id');",
+        "revoke all on all tables in schema public from anon;",
+        "grant usage on schema public to authenticated;"
+      ],
+      "acceptance_criteria": [
+        "RLS enabled for every table with user or guest data",
+        "Policies block cross tenant reads and writes",
+        "Updated_at triggers exist for mutable tables",
+        "Audit_log table records create update delete with actor id and ip"
+      ]
+    },
+    {
+      "id": "AUTHZ-004",
+      "title": "Role model and route guards",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "roles": ["owner", "admin", "manager", "staff", "client", "guest"],
+      "backend_checks": [
+        "Every sensitive route requires auth and role check",
+        "Bots verify user role before privileged commands"
+      ],
+      "frontend_guards": [
+        "Feature visibility by role",
+        "Disabled actions show tooltip or guidance"
+      ],
+      "acceptance_criteria": [
+        "Attempting admin route as client returns 403 with audit log entry",
+        "Role downgrades take effect within 60 seconds"
+      ]
+    },
+    {
+      "id": "SEC-005",
+      "title": "HTTP hardening and CSP",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "settings": [
+        "helmet enabled",
+        "HSTS max-age 31536000 includeSubDomains preload",
+        "CORS exact origin allow-list",
+        "Cookies httpOnly secure sameSite=lax or strict",
+        "CSP default-src 'self'; img-src 'self' data: https:; script-src 'self' 'strict-dynamic' 'nonce-<nonce>'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co https://api.telegram.org;"
+      ],
+      "acceptance_criteria": [
+        "Security headers present in prod responses",
+        "CORS rejects unknown origins",
+        "No tokens in URL queries"
+      ]
+    },
+    {
+      "id": "SEC-006",
+      "title": "Input validation, SSRF guard, and rate limits",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "measures": [
+        "zod schemas for every POST PUT PATCH",
+        "Reject unknown properties",
+        "Outbound HTTP allow-list domains only",
+        "Denylist internal IPs 0.0.0.0/8 10.0.0.0/8 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16",
+        "Global and per-IP rate limit with sliding window",
+        "Request body size limits"
+      ],
+      "acceptance_criteria": [
+        "Malformed input returns 400 with error code",
+        "SSRF attempts blocked with 403",
+        "p95 latency under budget during rate limit bursts"
+      ]
+    },
+    {
+      "id": "SEC-007",
+      "title": "Secrets hygiene and log redaction",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "steps": [
+        "Centralized logger (pino or winston) with redaction for authorization, cookie, set-cookie, token, email, phone",
+        "Production log level set to info",
+        "Stack traces captured in error tracker without PII",
+        "Rotate all bot tokens and Google secret before launch"
+      ],
+      "acceptance_criteria": [
+        "No secret values visible in logs",
+        "Error tracker shows sanitized payloads only"
+      ]
+    },
+    {
+      "id": "FE-008",
+      "title": "Frontend build health and Safari fix",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "devops",
+      "steps": [
+        "Fix invalid import syntax. Use `import TimelineViewComponent from './TimelineView'` without `as` on import paths",
+        "tsconfig target es2018 and lib includes DOM, ES2018",
+        "Ensure SWC or Babel transpiles node_modules that require it with `transpilePackages` if needed",
+        "Polyfill for Safari with core-js if required",
+        "ESLint and TypeScript strict pass",
+        "Hydration mismatch check on all routes"
+      ],
+      "acceptance_criteria": [
+        "No console errors in Safari for login and dashboard",
+        "Build completes with zero type errors",
+        "All routes render with no hydration warnings"
+      ]
+    },
+    {
+      "id": "BE-009",
+      "title": "Backend hardening and health checks",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "devops",
+      "steps": [
+        "GET /api/health returns 200 plus build SHA",
+        "GET /api/version returns semantic version",
+        "Graceful shutdown on SIGTERM",
+        "CORS, helmet, rate limit, body size limits configured",
+        "Cache headers for static assets via CDN"
+      ],
+      "acceptance_criteria": [
+        "/api/health and /api/version return correct values in staging and prod",
+        "No memory leak during 10 minute soak"
+      ]
+    },
+    {
+      "id": "BOTS-010",
+      "title": "Telegram bots: single consumer and safety",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "devops",
+      "steps": [
+        "One process receives updates per bot. Disable extra polling in secondary instances",
+        "Set webhooks or long polling, not both",
+        "Add /ping and /whoami commands",
+        "Enforce idempotency using update_id tracking",
+        "Permission checks before group actions",
+        "Error handler with user safe message and structured logs"
+      ],
+      "acceptance_criteria": [
+        "CEO, Team, Client bots reply to /ping in DM and permitted groups",
+        "No duplicate replies",
+        "Client bot restricted to limited actions only"
+      ]
+    },
+    {
+      "id": "WHATSAPP-011",
+      "title": "WhatsApp feature flag",
+      "priority": "P1",
+      "status": "todo",
+      "owner": "product",
+      "acceptance_criteria": [
+        "When WHATSAPP_API_KEY is missing the UI hides flows and backend returns 501 with feature-disabled error code",
+        "No runtime errors when flag off"
+      ]
+    },
+    {
+      "id": "RSVP-012",
+      "title": "RSVP V2 cutline and backlog",
+      "priority": "P1",
+      "status": "todo",
+      "owner": "product",
+      "acceptance_criteria": [
+        "All RSVP V2 routes are behind feature flag",
+        "Manual account manager entry flow documented",
+        "Reminder schedule design pinned"
+      ]
+    },
+    {
+      "id": "PRIV-013",
+      "title": "Data retention, export, and deletion",
+      "priority": "P1",
+      "status": "todo",
+      "owner": "security",
+      "steps": [
+        "Soft delete pattern with deleted_at",
+        "Data export endpoint for tenant owner",
+        "Account deletion request flow",
+        "Automated daily encrypted backups with rotation"
+      ],
+      "acceptance_criteria": [
+        "Owner can export CSV JSON for events, guests, rsvps",
+        "Soft deleted records excluded from normal queries",
+        "Backup restore drill succeeds on staging"
+      ]
+    },
+    {
+      "id": "SESS-014",
+      "title": "Session lifecycle and device safety",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "steps": [
+        "Short-lived access token and longer refresh token",
+        "Revoke refresh token on logout and role change",
+        "Notify user on new device sign in",
+        "List and revoke active sessions per user"
+      ],
+      "acceptance_criteria": [
+        "Revoked session cannot access API within 60 seconds",
+        "User sees device list and can revoke"
+      ]
+    },
+    {
+      "id": "XSS-015",
+      "title": "XSS and HTML sanitization",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "steps": [
+        "Escape all user strings in UI",
+        "If rich text allowed, sanitize with allow-list",
+        "Set React error boundary for unexpected render errors"
+      ],
+      "acceptance_criteria": [
+        "Stored and reflected XSS attempts blocked",
+        "CSP violation reports visible in logs"
+      ]
+    },
+    {
+      "id": "QA-016",
+      "title": "Automated tests: unit, API, E2E",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "qa",
+      "coverage_targets": {"unit": 70, "api": 70},
+      "suites": [
+        "Jest unit for utils, services",
+        "Supertest for auth, event, guest, rsvp endpoints",
+        "Playwright smoke for login, create event, add guest, reminder trigger"
+      ],
+      "acceptance_criteria": [
+        "Coverage meets targets",
+        "Playwright smoke green on staging",
+        "No flaky tests in last 3 runs"
+      ]
+    },
+    {
+      "id": "PERF-017",
+      "title": "Performance budget",
+      "priority": "P1",
+      "status": "todo",
+      "owner": "qa",
+      "budgets": {
+        "frontend": {"LCP_ms": 2500, "TTI_ms": 3000},
+        "backend": {"p95_ms": 400, "p99_ms": 900}
+      },
+      "tools": ["Lighthouse CI", "autocannon on core endpoints"],
+      "acceptance_criteria": [
+        "Dash LCP under 2.5 s on 4G emulation",
+        "API p95 under 400 ms on /api/events and /api/guests"
+      ]
+    },
+    {
+      "id": "OBS-018",
+      "title": "Monitoring, alerting, and SLOs",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "devops",
+      "steps": [
+        "Uptime probe for frontend and /api/health",
+        "Error tracker with release tags",
+        "Alerts to Telegram admin channel on P0 errors",
+        "Daily heartbeat message to admin channel with build and error count"
+      ],
+      "slos": [
+        "Availability 99.9 percent monthly",
+        "Error rate under 1 percent per hour"
+      ],
+      "acceptance_criteria": [
+        "Synthetic check failure triggers Telegram alert",
+        "Release tag visible in error tracker events"
+      ]
+    },
+    {
+      "id": "BUILD-019",
+      "title": "CI pipeline and reproducible builds",
+      "priority": "P1",
+      "status": "todo",
+      "owner": "devops",
+      "steps": [
+        "Node version pinned in .nvmrc or engines",
+        "Lockfiles committed",
+        "Build SHA injected into /api/health response",
+        "Artifacts stored with provenance"
+      ],
+      "acceptance_criteria": [
+        "CI runs: lint, type-check, test, build",
+        "Artifact checksum recorded"
+      ]
+    },
+    {
+      "id": "DX-020",
+      "title": "Scripts, docs, and runbooks",
+      "priority": "P2",
+      "status": "todo",
+      "owner": "product",
+      "scripts": [
+        "npm run dev",
+        "npm run test",
+        "npm run build",
+        "npm run start",
+        "npm run e2e"
+      ],
+      "docs": [
+        "README with setup and env table",
+        "Runbook for deploy and rollback",
+        "Security contacts and escalation policy"
+      ],
+      "acceptance_criteria": [
+        "One command dev works locally",
+        "Rollback instructions verified on staging"
+      ]
+    },
+    {
+      "id": "ACCESS-021",
+      "title": "Onboarding and offboarding",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "steps": [
+        "Least privilege roles by default",
+        "Automated offboarding removes access to Supabase, bots, dashboards",
+        "Quarterly access review checklist"
+      ],
+      "acceptance_criteria": [
+        "Offboarded user cannot sign in within 60 seconds",
+        "Access review log exists with findings"
+      ]
+    },
+    {
+      "id": "ROLL-022",
+      "title": "Staged rollout and feature flags",
+      "priority": "P1",
+      "status": "todo",
+      "owner": "product",
+      "steps": [
+        "Percentage based rollout for risky modules",
+        "Feature flags for RSVP V2 and WhatsApp",
+        "Kill switch for auth and bots"
+      ],
+      "acceptance_criteria": [
+        "Canary to 10 percent succeeds before 100 percent",
+        "Kill switch cuts traffic within 2 minutes"
+      ]
+    },
+    {
+      "id": "SUP-023",
+      "title": "Dependency and CVE audit",
+      "priority": "P0",
+      "status": "todo",
+      "owner": "security",
+      "commands": [
+        "npm audit --audit-level=high || true",
+        "npx depcheck || true"
+      ],
+      "acceptance_criteria": [
+        "No known critical vulnerabilities in prod dependencies",
+        "Unused packages removed"
+      ]
+    }
+  ],
+  "security_deep_checks": [
+    {
+      "name": "Cross tenant isolation",
+      "priority": "P0",
+      "steps": [
+        "Create two tenants A and B",
+        "Login as A and attempt to query B guest id",
+        "Login as B and attempt to write into A"
+      ],
+      "acceptance_criteria": [
+        "All cross tenant reads and writes blocked by RLS",
+        "Audit logs show denied attempts"
+      ]
+    },
+    {
+      "name": "OAuth tamper tests",
+      "priority": "P0",
+      "steps": [
+        "Remove state parameter and retry",
+        "Replay code after successful login",
+        "Use different redirect_uri than registered"
+      ],
+      "acceptance_criteria": [
+        "Provider rejects tampered flows",
+        "App shows safe error without leaking details"
+      ]
+    },
+    {
+      "name": "SSRF and outbound guards",
+      "priority": "P0",
+      "steps": [
+        "Try to fetch http://169.254.169.254",
+        "Try to fetch http://127.0.0.1",
+        "Try to fetch non allow-listed domains"
+      ],
+      "acceptance_criteria": [
+        "Requests blocked with 403",
+        "Events logged without target URL exposure"
+      ]
+    },
+    {
+      "name": "Bot abuse checks",
+      "priority": "P0",
+      "steps": [
+        "Send repeated updates to test idempotency",
+        "Run privileged command in group as non admin",
+        "Test webhook secret verification if used"
+      ],
+      "acceptance_criteria": [
+        "No duplicate actions",
+        "Permission denied with friendly message",
+        "Invalid webhook rejected"
+      ]
+    }
+  ],
+  "smoke_e2e": [
+    {
+      "name": "Login to dashboard",
+      "tool": "Playwright",
+      "steps": ["Open login", "Select Google account", "Land on dashboard", "No console errors"],
+      "acceptance_criteria": ["Dashboard visible with tenant name"]
+    },
+    {
+      "name": "Event and guest flow",
+      "tool": "Playwright",
+      "steps": ["Create event", "Add guest", "Send reminder in staging mode"],
+      "acceptance_criteria": ["Guest appears in list", "Reminder job enqueued"]
+    },
+    {
+      "name": "Role guard",
+      "tool": "Supertest",
+      "steps": ["Call admin route as client"],
+      "acceptance_criteria": ["403 with error code and audit entry"]
+    },
+    {
+      "name": "Bots ping",
+      "tool": "Manual",
+      "steps": ["/ping CEO", "/ping Team", "/ping Client"],
+      "acceptance_criteria": ["All three return pong with build SHA"]
+    }
+  ],
+  "commands_reference": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test_unit": "jest --runInBand",
+    "test_api": "NODE_ENV=test jest api",
+    "test_e2e": "playwright test",
+    "audit": "npm audit --audit-level=high || true",
+    "build": "npm run build",
+    "start": "node dist/server/index.js",
+    "health": "curl -sS https://<domain>/api/health"
+  },
+  "evidence_to_collect": [
+    "Screenshots of Safari console empty on dashboard",
+    "Network trace showing PKCE and state in OAuth",
+    "RLS policy SQL in repo migrations",
+    "Two-tenant RLS denial logs",
+    "Error tracker page with latest release tag",
+    "Autocannon report for core endpoints",
+    "Backup restore log on staging",
+    "Telegram admin channel heartbeat message"
+  ]
+}
