@@ -49,9 +49,8 @@ CREATE TABLE pnl_entries (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Insert demo admin user (password: admin123)
-INSERT INTO users (username, password, name, email, role) VALUES 
-('admin', '$2b$10$rI8.6cJ9aKGHGGHGGHGGG.OtI8.6cJ9aKGHGGHGGHGG.OtI8.6cJ9aKG', 'Admin User', 'admin@psplweddings.com', 'admin');
+-- Note: Create admin users through the application's user registration system
+-- or use Google OAuth authentication for secure access
 
 -- Demo leads data
 INSERT INTO leads (id, client_name, email, phone, wedding_date, venue, guest_count, budget_estimate, current_stage, assigned_planner, contact_date, follow_up_date, probability, notes) VALUES 

@@ -102,9 +102,8 @@ CREATE TABLE pnl_entries (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Insert demo admin user (password: admin123)
-INSERT INTO users (username, password, name, email, role) VALUES 
-('admin', '$2b$10$8rI8FkX9QJz4K8K4K8K4K8K4K8K4K8K4K8K4K8K4K8K4K8K4K8K4K8', 'Admin User', 'admin@psplweddings.com', 'admin');
+-- Note: Create admin users through the application's user registration system
+-- or use Google OAuth authentication for secure access
 ```
 
 ### Step 4: Start Application
