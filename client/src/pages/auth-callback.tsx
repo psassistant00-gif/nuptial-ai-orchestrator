@@ -12,31 +12,42 @@ export default function AuthCallback() {
       try {
         console.log("Auth callback triggered, URL:", window.location.href);
         
-        // Check if we have URL fragments or query params
         const urlHash = window.location.hash;
-        const searchParams = new URLSearchParams(window.location.search);
         console.log("URL hash:", urlHash);
-        console.log("Search params:", Object.fromEntries(searchParams.entries()));
         
-        // Force Supabase to process the URL hash/fragments
-        if (urlHash.includes('access_token') || urlHash.includes('refresh_token')) {
+        if (urlHash.includes('access_token')) {
           console.log("Processing OAuth tokens from URL hash...");
           
-          // Let Supabase detect and process the session from URL
-          const { data, error } = await supabase.auth.getSession();
-          console.log("Initial session check:", data, error);
+          // Parse tokens from URL hash manually
+          const hashParams = new URLSearchParams(urlHash.substring(1));
+          const accessToken = hashParams.get('access_token');
+          const refreshToken = hashParams.get('refresh_token');
+          const tokenType = hashParams.get('token_type');
           
-          // If no session yet, wait a bit more for processing
-          if (!data.session) {
-            console.log("No session yet, waiting for Supabase to process tokens...");
-            await new Promise(resolve => setTimeout(resolve, 3000));
+          console.log("Extracted tokens:", { accessToken: accessToken ? 'present' : 'missing', refreshToken: refreshToken ? 'present' : 'missing', tokenType });
+          
+          if (accessToken) {
+            // Set the session manually using the tokens
+            const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+              access_token: accessToken,
+              refresh_token: refreshToken || ''
+            });
             
-            // Try getting session again
-            const { data: retryData, error: retryError } = await supabase.auth.getSession();
-            console.log("Retry session check:", retryData, retryError);
+            console.log("Session set result:", sessionData, sessionError);
             
-            if (retryData.session?.user) {
-              const user = retryData.session.user;
+            if (sessionError) {
+              console.error("Failed to set session:", sessionError);
+              toast({
+                title: "Authentication failed",
+                description: sessionError.message || "Unable to complete sign-in",
+                variant: "destructive",
+              });
+              setLocation("/login");
+              return;
+            }
+            
+            if (sessionData.session?.user) {
+              const user = sessionData.session.user;
               console.log("Auth successful for user:", user.email);
               
               // Check email allow-list
@@ -70,34 +81,18 @@ export default function AuthCallback() {
                 description: `Signed in as ${user.email}`,
               });
               
-              // Clear the hash from URL and redirect
+              // Clear the hash from URL and redirect to dashboard
               window.history.replaceState(null, '', window.location.pathname);
               setTimeout(() => {
                 setLocation("/dashboard");
-              }, 1000);
+              }, 500);
               return;
             }
-          } else if (data.session?.user) {
-            // Session found immediately
-            const user = data.session.user;
-            console.log("Auth successful for user:", user.email);
-            
-            toast({
-              title: "Welcome!",
-              description: `Signed in as ${user.email}`,
-            });
-            
-            // Clear hash and redirect
-            window.history.replaceState(null, '', window.location.pathname);
-            setTimeout(() => {
-              setLocation("/dashboard");
-            }, 500);
-            return;
           }
         }
         
         // If we get here, authentication failed
-        console.log("Authentication failed - no tokens or session");
+        console.log("Authentication failed - no valid tokens found");
         toast({
           title: "Authentication incomplete",
           description: "Please try signing in again",

@@ -11,10 +11,10 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: true,
-    debug: true, // Enable debug logging
-    flowType: 'pkce', // Ensure PKCE flow is used
-    storage: window.localStorage, // Explicit storage
+    detectSessionInUrl: false, // Disable automatic detection, we'll handle it manually
+    debug: false, // Disable debug for cleaner logs
+    flowType: 'pkce',
+    storage: window.localStorage,
     storageKey: 'sb-banmzimcadqjdjubdnkq-auth-token'
   }
 })
