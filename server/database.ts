@@ -13,7 +13,10 @@ import { eq, and, desc } from "drizzle-orm";
 import type { IStorage } from "./storage";
 
 // Database connection
-const databaseUrl = process.env.DATABASE_URL || "postgresql://neondb_owner:npg_pRthYS9Hv0sQ@ep-plain-bar-afkud7z5.c-2.us-west-2.aws.neon.tech/neondb?sslmode=require";
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL environment variable is required");
+}
 const client = postgres(databaseUrl);
 export const db = drizzle(client);
 
