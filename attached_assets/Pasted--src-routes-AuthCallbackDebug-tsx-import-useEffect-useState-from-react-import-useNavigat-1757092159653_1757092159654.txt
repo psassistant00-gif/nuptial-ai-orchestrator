@@ -1,0 +1,71 @@
+// src/routes/AuthCallbackDebug.tsx
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "../supabaseClient";
+
+export default function AuthCallbackDebug() {
+  const [logs, setLogs] = useState<string[]>([]);
+  const navigate = useNavigate();
+
+  function log(msg: string) {
+    console.log(msg);
+    setLogs((prev) => [...prev, msg]);
+  }
+
+  useEffect(() => {
+    async function handleAuth() {
+      try {
+        log("🔍 Starting auth callback handler…");
+
+        const url = window.location.href;
+
+        // Case 1: PKCE flow with `?code=...`
+        if (url.includes("code=")) {
+          log("Found `code` in URL → exchanging for session...");
+          const { data, error } = await supabase.auth.exchangeCodeForSession(url);
+          if (error) log("❌ exchangeCodeForSession error: " + error.message);
+          else log("✅ Session created via code exchange: " + JSON.stringify(data.session));
+        }
+
+        // Case 2: Hash fragment with tokens
+        if (url.includes("access_token")) {
+          log("Found access_token in URL hash → setting session manually...");
+          const params = new URLSearchParams(url.split("#")[1]);
+          const access_token = params.get("access_token")!;
+          const refresh_token = params.get("refresh_token")!;
+          const { data, error } = await supabase.auth.setSession({ access_token, refresh_token });
+          if (error) log("❌ setSession error: " + error.message);
+          else log("✅ Session set via hash tokens: " + JSON.stringify(data.session));
+        }
+
+        // Try fetching session
+        log("🔄 Checking session with supabase.auth.getSession()...");
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          log("🎉 Session is valid: " + JSON.stringify(session.user));
+          setTimeout(() => navigate("/dashboard"), 2000);
+        } else {
+          log("⚠️ No session found after processing!");
+          setTimeout(() => navigate("/login"), 4000);
+        }
+
+      } catch (err: any) {
+        log("💥 Exception in callback: " + err.message);
+      }
+    }
+
+    handleAuth();
+  }, []);
+
+  return (
+    <div style={{ padding: "20px", fontFamily: "monospace", color: "#333" }}>
+      <h2>🔑 Auth Callback Debug</h2>
+      <p>Watching step by step what happens...</p>
+      <div style={{ marginTop: "1em", background: "#f5f5f5", padding: "10px", borderRadius: "8px" }}>
+        {logs.map((line, i) => (
+          <div key={i}>{line}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
