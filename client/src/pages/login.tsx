@@ -15,6 +15,20 @@ export default function Login() {
   // Debug: Log auth state
   console.log("Login page - User:", user, "Loading:", isLoading);
 
+  // Check current URL for OAuth fragments
+  const urlHash = window.location.hash;
+  const searchParams = new URLSearchParams(window.location.search);
+  
+  console.log("Login page URL hash:", urlHash);
+  console.log("Login page search params:", Object.fromEntries(searchParams.entries()));
+  
+  // If we have OAuth tokens in URL, redirect to callback
+  if (urlHash.includes('access_token') || searchParams.get('code')) {
+    console.log("OAuth tokens detected, redirecting to callback");
+    setLocation("/auth/callback");
+    return null;
+  }
+
   // Redirect if already authenticated
   if (user) {
     setLocation("/dashboard");

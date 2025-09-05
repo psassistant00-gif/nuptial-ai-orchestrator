@@ -28,18 +28,19 @@ export function useAuth() {
   }, []);
 
   const signInWithGoogle = async () => {
-    // Use dynamic URL for production deployment
+    // Force the correct redirect URL
     const redirectTo = `${window.location.origin}/auth/callback`;
     
     console.log("Starting Google OAuth with redirect:", redirectTo);
+    console.log("Current origin:", window.location.origin);
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo,
+        redirectTo: redirectTo,
         queryParams: {
           access_type: 'offline',
-          prompt: 'consent',
+          prompt: 'select_account',
         }
       }
     });
