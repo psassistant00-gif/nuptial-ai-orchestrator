@@ -21,6 +21,8 @@ import GuestManagement from "@/pages/guest-management";
 import VendorDirectory from "@/pages/vendor-directory";
 import TaskManagement from "@/pages/task-management";
 import TelegramSetup from "@/pages/telegram-setup";
+import PrivacyPolicy from "@/pages/privacy";
+import TermsOfService from "@/pages/terms";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 function Router() {
@@ -29,6 +31,8 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/auth/callback" component={AuthCallback} />
       <Route path="/auth/callback/debug" component={AuthCallbackDebug} />
+      <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/terms" component={TermsOfService} />
       
       {/* Handle Supabase OAuth redirects that might come to wrong paths */}
       <Route path="/a/:token">
