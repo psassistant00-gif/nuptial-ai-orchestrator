@@ -30,11 +30,17 @@ export function useAuth() {
   const signInWithGoogle = async () => {
     // Use dynamic URL for production deployment
     const redirectTo = `${window.location.origin}/auth/callback`;
+    
+    console.log("Starting Google OAuth with redirect:", redirectTo);
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo
+        redirectTo,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        }
       }
     });
 
@@ -42,6 +48,8 @@ export function useAuth() {
       console.error('Error signing in:', error);
       throw error;
     }
+    
+    console.log("OAuth initiated successfully:", data);
   };
 
   const signOut = async () => {

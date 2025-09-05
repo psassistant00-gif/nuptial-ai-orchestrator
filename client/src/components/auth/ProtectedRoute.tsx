@@ -54,21 +54,27 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
         if (!mounted) return;
 
         if (!user || !user.email) {
+          console.log("No user or email found, redirecting to login");
           setLocation('/login', { replace: true });
           return;
         }
 
+        console.log("User found:", user.email);
+
         // Check email allow-list
         if (!isAllowedEmail(user.email)) {
+          console.log("Email not in allow-list:", user.email);
           toast({
             title: "Access denied",
-            description: "Your email is not authorized to access this system",
+            description: `Your email ${user.email} is not authorized to access this system`,
             variant: "destructive",
           });
           await supabase.auth.signOut();
           setLocation('/login', { replace: true });
           return;
         }
+
+        console.log("Email authorized, access granted");
 
         // Check role requirements
         if (requiredRole === 'admin' && !isAdmin(user.email)) {

@@ -11,6 +11,9 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const { signInWithGoogle, user } = useAuth();
+  
+  // Debug: Log auth state
+  console.log("Login page - User:", user, "Loading:", isLoading);
 
   // Redirect if already authenticated
   if (user) {
