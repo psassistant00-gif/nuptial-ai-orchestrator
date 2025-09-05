@@ -120,6 +120,80 @@ app.use((req, res, next) => {
     throw err;
   });
 
+  // Add static routes for Google OAuth compliance pages
+  app.get('/privacy', (_req, res) => {
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy - PSPL Weddings</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+    h1 { color: #333; }
+  </style>
+</head>
+<body>
+  <h1>Privacy Policy</h1>
+  <p>At PSPL Weddings, we respect your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, and safeguard your information when you use our services.</p>
+  
+  <h2>Information We Collect</h2>
+  <p>We may collect personal details such as your name, email address, contact information, and event preferences when you interact with our website or app.</p>
+  
+  <h2>How We Use Your Information</h2>
+  <ul>
+    <li>To provide and improve our services</li>
+    <li>To personalize your user experience</li>
+    <li>To communicate updates, offers, or important notices</li>
+    <li>To comply with legal obligations</li>
+  </ul>
+
+  <h2>Data Security</h2>
+  <p>We implement appropriate technical and organizational measures to protect your data against unauthorized access, loss, or misuse.</p>
+
+  <h2>Your Rights</h2>
+  <p>You may request access, correction, or deletion of your personal information at any time by contacting us.</p>
+
+  <h2>Contact Us</h2>
+  <p>If you have any questions about this Privacy Policy, please contact us at <strong>psassistant00@gmail.com</strong>.</p>
+</body>
+</html>`);
+  });
+
+  app.get('/terms', (_req, res) => {
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms of Service - PSPL Weddings</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
+    h1 { color: #333; }
+  </style>
+</head>
+<body>
+  <h1>Terms of Service</h1>
+  <p>Welcome to PSPL Weddings. By using our website, app, and services, you agree to the following terms and conditions.</p>
+  
+  <h2>Use of Services</h2>
+  <p>You agree to use our services only for lawful purposes and in accordance with these Terms.</p>
+  
+  <h2>Intellectual Property</h2>
+  <p>All content, branding, and materials on this site are the property of PSPL Weddings. You may not use them without permission.</p>
+  
+  <h2>Limitation of Liability</h2>
+  <p>PSPL Weddings is not responsible for any damages or losses arising from the use of our services or website.</p>
+  
+  <h2>Changes to Terms</h2>
+  <p>We reserve the right to modify these Terms of Service at any time. Updates will be posted on this page.</p>
+  
+  <h2>Contact Us</h2>
+  <p>If you have any questions about these Terms, please contact us at <strong>psassistant00@gmail.com</strong>.</p>
+</body>
+</html>`);
+  });
+
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
