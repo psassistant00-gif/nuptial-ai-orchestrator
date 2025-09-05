@@ -10,6 +10,9 @@ export default function AuthCallback() {
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
+        // Add a small delay to ensure the URL hash is processed
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
         const { data, error } = await supabase.auth.getSession();
         
         if (error) {
@@ -24,12 +27,18 @@ export default function AuthCallback() {
         }
 
         if (data.session?.user) {
+          console.log("Auth successful for user:", data.session.user.email);
           toast({
             title: "Welcome!",
             description: `Signed in as ${data.session.user.email}`,
           });
-          setLocation("/dashboard");
+          
+          // Add another small delay before redirect to ensure session is fully established
+          setTimeout(() => {
+            setLocation("/dashboard");
+          }, 500);
         } else {
+          console.log("No session found in callback");
           setLocation("/login");
         }
       } catch (error) {

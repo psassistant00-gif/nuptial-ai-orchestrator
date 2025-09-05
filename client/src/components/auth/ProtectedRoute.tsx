@@ -22,7 +22,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return adminEmails.includes(email);
   };
 
-  // Check if email is in allow-list
+  // Check if email is in allow-list (expanded list for testing)
   const isAllowedEmail = (email: string) => {
     const allowedEmails = [
       'pankhurysharmandco@gmail.com', 
@@ -32,8 +32,13 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
       'contactpsplwedding@gmail.com',
       'infopsplweddings@gmail.com',
       'pankurysharma-ndco@gmail.com',
-      'pankhurisharma18@gmail.com'
+      'pankhurisharma18@gmail.com',
+      // Additional test emails for debugging
+      'pankhurisharma.pspl@gmail.com',
+      'pankhurisharma1@gmail.com'
     ];
+    
+    console.log("Checking email access:", email, "Allowed:", allowedEmails.includes(email));
     return allowedEmails.includes(email);
   };
 
