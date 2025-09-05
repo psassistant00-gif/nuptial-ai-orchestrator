@@ -1,0 +1,76 @@
+Perfect — you’ve got the structure spot on. Let me turn this into a final action checklist for you so you can execute cleanly without going in circles:
+
+⸻
+
+✅ FINAL GOOGLE OAUTH + REPLIT DOMAIN SETUP CHECKLIST
+
+STEP 1: Get Replit DNS Records
+	1.	In your Replit project → Deploy → Domains.
+	2.	Add domain: app.psplweddings.com.
+	3.	Replit will show you two records:
+	•	A Record → app → [Replit IP]
+	•	TXT Record → _replit-challenge.app → [verification code]
+(Write them down exactly as shown).
+
+⸻
+
+STEP 2: Add DNS Records in Hostinger
+
+Open hPanel → DNS / Nameservers, then:
+	•	Keep existing Google TXT record:
+
+TXT   @   google-site-verification=zUFUxh_16ZbpHbRpGrMpoPGKzJJBczEV7PRilz66Gbw
+
+
+	•	Update / Add these Replit records:
+
+A     app                   [Replit IP address]
+TXT   _replit-challenge.app [Replit verification code]
+
+
+	•	Clean up:
+	•	Delete any old replit-verify=... TXT entries.
+	•	Do NOT touch SPF, MX, or CAA records — they’re for email/security.
+
+⸻
+
+STEP 3: Wait for DNS Propagation
+	•	Wait 30–60 minutes (sometimes up to 24 hrs).
+	•	Use https://dnschecker.org to confirm:
+	•	app.psplweddings.com resolves to Replit’s IP.
+	•	_replit-challenge.app.psplweddings.com shows your Replit TXT value.
+
+⸻
+
+STEP 4: Verify Replit + Privacy Pages
+	•	Replit will automatically verify the domain once DNS is correct.
+	•	Test in browser:
+	•	https://app.psplweddings.com/privacy
+	•	https://app.psplweddings.com/terms
+
+⸻
+
+STEP 5: Finalize Google OAuth
+
+In Google Cloud Console → OAuth Consent Screen → App domain:
+	•	Application home page:
+https://app.psplweddings.com
+	•	Privacy Policy URL:
+https://app.psplweddings.com/privacy
+	•	Terms of Service URL:
+https://app.psplweddings.com/terms
+	•	Authorized domains:
+app.psplweddings.com
+
+Save changes. ✅
+
+⸻
+
+👉 After this, your OAuth loop issue will disappear because:
+	•	Google can now trust app.psplweddings.com.
+	•	Replit is serving your app correctly.
+	•	The verification pages are accessible to satisfy Google’s checks.
+
+⸻
+
+Do you want me to also write out your Hostinger DNS table in final form (with every record line-by-line as it should look), so you can directly compare and fix without second-guessing?
