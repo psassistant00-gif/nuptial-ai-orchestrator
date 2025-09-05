@@ -54,6 +54,20 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
         if (!mounted) return;
 
         if (!user || !user.email) {
+          // During OAuth flow, allow time for callback to process tokens
+          const isCallbackFlow = window.location.pathname === '/auth/callback' || 
+                                 window.location.hash.includes('access_token') ||
+                                 new URLSearchParams(window.location.search).has('code');
+          
+          if (isCallbackFlow) {
+            console.log("OAuth callback in progress, waiting for session...");
+            // Give callback page time to process tokens - don't redirect yet
+            setTimeout(() => {
+              if (mounted) checkAuth();
+            }, 2000);
+            return;
+          }
+          
           console.log("No user or email found, redirecting to login");
           setLocation('/login', { replace: true });
           return;

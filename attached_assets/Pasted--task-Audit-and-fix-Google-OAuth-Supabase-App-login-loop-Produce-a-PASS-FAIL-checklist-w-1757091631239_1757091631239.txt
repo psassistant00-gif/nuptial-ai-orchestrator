@@ -1,0 +1,132 @@
+{
+  "task": "Audit and fix Google OAuth → Supabase → App login loop. Produce a PASS/FAIL checklist with concrete file edits.",
+  "context": {
+    "appDomain": "https://app.psplweddings.com",
+    "replitDomain": "https://destination-wedding-crm-pankhurisharma1.replit.app",
+    "supabaseProjectRef": "banmzimcadqjdjubdnkq",
+    "supabaseUrl": "https://banmzimcadqjdjubdnkq.supabase.co",
+    "expectedAuthCallbackPath": "/auth/callback",
+    "googleOauthClientLabel": "Supabase Google Auth"
+  },
+  "expected_external_console_config": {
+    "google_cloud_console": {
+      "oauth_client_name": "Supabase Google Auth",
+      "authorized_redirect_uris_must_include": [
+        "https://banmzimcadqjdjubdnkq.supabase.co/auth/v1/callback"
+      ],
+      "authorized_javascript_origins_must_include": [
+        "https://app.psplweddings.com",
+        "https://destination-wedding-crm-pankhurisharma1.replit.app"
+      ],
+      "notes": "Do NOT put /auth/callback app URLs in Google Redirect URIs. Google must redirect to Supabase callback. App URLs belong in Supabase 'Redirect URLs'."
+    },
+    "supabase_dashboard": {
+      "auth_url_configuration": {
+        "site_url_must_equal": "https://app.psplweddings.com",
+        "redirect_urls_must_include": [
+          "https://app.psplweddings.com/auth/callback",
+          "https://destination-wedding-crm-pankhurisharma1.replit.app/auth/callback"
+        ]
+      }
+    }
+  },
+  "repo_checks": [
+    {
+      "id": "env-01",
+      "description": "Frontend is pointed to the correct Supabase project.",
+      "paths_glob": ["**/*.env*", "**/*.env.*", "**/vite.config.*", "**/*.ts", "**/*.tsx"],
+      "must_find_regex": [
+        "VITE_SUPABASE_URL\\s*=\\s*https://banmzimcadqjdjubdnkq\\.supabase\\.co",
+        "VITE_SUPABASE_ANON_KEY\\s*=\\s*.+"
+      ],
+      "fail_message": "VITE_SUPABASE_URL/ANON_KEY missing or pointing to wrong project.",
+      "fix_tip": "Set VITE_SUPABASE_URL to https://banmzimcadqjdjubdnkq.supabase.co and paste the matching ANON key from Supabase → Project Settings → API."
+    },
+    {
+      "id": "client-01",
+      "description": "Supabase browser client created with robust auth options (avoid race conditions).",
+      "paths_glob": ["**/supabaseClient.*", "**/lib/supabaseClient.*"],
+      "must_find_regex": [
+        "createClient\\(",
+        "auth:\\s*\\{[\\s\\S]*persistSession:\\s*true",
+        "autoRefreshToken:\\s*true",
+        "detectSessionInUrl:\\s*false",
+        "flowType:\\s*[\"']pkce[\"']"
+      ],
+      "fail_message": "Supabase client missing recommended auth options.",
+      "fix_snippet_ts": "export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL!, import.meta.env.VITE_SUPABASE_ANON_KEY!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' } });"
+    },
+    {
+      "id": "login-01",
+      "description": "Login button forces redirect to app callback on same domain.",
+      "paths_glob": ["**/*.tsx", "**/*.ts"],
+      "must_find_regex": [
+        "supabase\\.auth\\.signInWithOAuth\\([\\s\\S]*provider:\\s*[\"']google[\"'][\\s\\S]*redirectTo:\\s*[\"']https://app\\.psplweddings\\.com/auth/callback[\"']"
+      ],
+      "fail_message": "signInWithOAuth missing explicit redirectTo to /auth/callback.",
+      "fix_snippet_ts": "await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: 'https://app.psplweddings.com/auth/callback', queryParams: { prompt: 'select_account' } } });"
+    },
+    {
+      "id": "route-01",
+      "description": "Router contains /auth/callback route.",
+      "paths_glob": ["**/App.tsx", "**/routes/**/*", "**/router/**/*"],
+      "must_find_regex": [
+        "<Route\\s+path=\\\"/auth/callback\\\"[\\s\\S]*>",
+        "AuthCallback"
+      ],
+      "fail_message": "Missing /auth/callback route.",
+      "fix_tip": "Add <Route path=\"/auth/callback\" element={<AuthCallback />} /> to your router."
+    },
+    {
+      "id": "callback-01",
+      "description": "AuthCallback handles both PKCE (?code=) and hash (#access_token= & #refresh_token=) and then redirects to /dashboard.",
+      "paths_glob": ["**/AuthCallback.*", "**/routes/**/*Callback.*"],
+      "must_find_regex": [
+        "exchangeCodeForSession\\(",
+        "setSession\\(\\s*\\{\\s*access_token",
+        "getSession\\(",
+        "navigate\\(\\s*[\"']\\/dashboard[\"']"
+      ],
+      "fail_message": "AuthCallback logic incomplete. Must support both flows, retry getSession, then navigate('/dashboard').",
+      "fix_tip": "Use the robust AuthCallback I provided (handles ?code= and hash tokens, retries getSession, cleans URL, redirects)."
+    },
+    {
+      "id": "guard-01",
+      "description": "Auth guard does not bounce to /login before session check completes.",
+      "paths_glob": ["**/*.tsx", "**/*.ts"],
+      "must_find_regex": [
+        "getSession\\(",
+        "useState\\(\\s*true\\s*\\)", 
+        "setChecking\\(false\\)"
+      ],
+      "fail_message": "Immediate redirect to /login likely happening before session is read.",
+      "fix_tip": "Introduce a short 'checking' state: wait for supabase.auth.getSession() once before deciding to redirect."
+    }
+  ],
+  "runtime_tests": [
+    {
+      "id": "rt-01",
+      "description": "Dev run should compile without auth errors.",
+      "command": "npm run dev",
+      "expect_stdout_regex": [
+        "VITE|ready|Local|server|listening|compiled"
+      ]
+    },
+    {
+      "id": "rt-02",
+      "description": "Unit test the callback parser (optional). If test framework exists, create a small test to simulate ?code= and #access_token flows.",
+      "skippable": true
+    }
+  ],
+  "final_report": {
+    "format": "markdown",
+    "sections": [
+      "Summary (root cause, one-paragraph)",
+      "PASS/FAIL Table (for each check id)",
+      "Required File Edits (code snippets with paths)",
+      "External Console Actions (Google OAuth + Supabase dashboard steps)",
+      "Retest Steps (how to validate with DevTools → Application → Local Storage)",
+      "If Still Failing (exact logs to copy: callback console log lines, presence of sb-<project>-auth-token)"
+    ]
+  }
+}
