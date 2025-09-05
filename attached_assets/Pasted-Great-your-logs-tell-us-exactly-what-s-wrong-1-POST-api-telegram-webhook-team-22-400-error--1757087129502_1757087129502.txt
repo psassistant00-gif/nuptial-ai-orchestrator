@@ -1,0 +1,110 @@
+Great—your logs tell us exactly what’s wrong:
+	1.	POST /api/telegram/webhook/team%22 … 400 {"error":"Invalid bot type"}
+
+	•	%22 is a URL-encoded double-quote (").
+	•	Your Telegram webhook URL has a stray quote at the end, so your server reads the bot type as team" which fails validation → Invalid bot type.
+
+	2.	⚠️ CLIENT bot token not found
+
+	•	The env var for the client bot is missing or blank.
+
+	3.	WhatsApp API key not found
+
+	•	Not critical for Telegram, just means fallback logging.
+
+	4.	Browserslist warning
+
+	•	Cosmetic; can update later.
+
+⸻
+
+Fixes (do these now)
+
+A) Correct the Telegram webhook URLs (remove the trailing quote)
+
+Set each bot’s webhook to the exact endpoint your server expects:
+
+TEAM bot
+
+https://api.telegram.org/bot<TEAM_BOT_TOKEN>/setWebhook
+  ?url=https://app.psplweddings.com/api/telegram/webhook/team
+  &secret_token=<YOUR_SHARED_SECRET>
+
+CEO bot
+
+https://api.telegram.org/bot<CEO_BOT_TOKEN>/setWebhook
+  ?url=https://app.psplweddings.com/api/telegram/webhook/ceo
+  &secret_token=<YOUR_SHARED_SECRET>
+
+CLIENT bot (only if you plan to use it)
+
+https://api.telegram.org/bot<CLIENT_BOT_TOKEN>/setWebhook
+  ?url=https://app.psplweddings.com/api/telegram/webhook/client
+  &secret_token=<YOUR_SHARED_SECRET>
+
+Tip: paste each as a single line in the browser (replace tokens/secrets).
+Alternatively with curl:
+
+curl -s "https://api.telegram.org/bot$TEAM_BOT_TOKEN/setWebhook" \
+  --data-urlencode "url=https://app.psplweddings.com/api/telegram/webhook/team" \
+  --data "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+
+After running, Telegram returns {"ok":true,"result":true,"description":"Webhook was set"}.
+If not, share the returned error text.
+
+B) Add / fix environment variables
+
+In your env (.env / Replit Secrets / deployment vars), set:
+	•	CEO_BOT_TOKEN=...
+	•	TEAM_BOT_TOKEN=...
+	•	CLIENT_BOT_TOKEN=...  (or remove/disable the client bot init to silence the warning)
+	•	TELEGRAM_WEBHOOK_SECRET=… (must match secret_token you set above)
+	•	WHATSAPP_API_KEY=…  (optional; or let it log locally as the log says)
+
+Restart the server after updating envs.
+
+C) Quick sanity check in your Express route
+
+Your route likely looks something like:
+
+app.post("/api/telegram/webhook/:botType", (req, res) => {
+  const botType = req.params.botType; // expect 'team' | 'ceo' | 'client'
+  const allowed = new Set(["team", "ceo", "client"]);
+  if (!allowed.has(botType)) return res.status(400).json({ error: "Invalid bot type" });
+  // optional: verify secret
+  if (req.get("X-Telegram-Bot-Api-Secret-Token") !== process.env.TELEGRAM_WEBHOOK_SECRET) {
+    return res.status(403).json({ error: "Invalid secret" });
+  }
+  // handle update...
+});
+
+This is why team%22 failed—"team" with a quote is not in the allowed list.
+
+D) Test webhooks end-to-end
+	1.	Send a message to each bot in Telegram.
+	2.	Watch your server logs. You should see POST /api/telegram/webhook/team 200 (no %22).
+	3.	If you validate the secret, ensure Telegram is sending it:
+	•	You’ll see the header X-Telegram-Bot-Api-Secret-Token in your server. If missing, re-set the webhook with the secret_token param.
+
+⸻
+
+Optional cleanups
+	•	Browserslist:
+
+npx update-browserslist-db@latest
+
+
+	•	If you aren’t using the client bot today, either provide CLIENT_BOT_TOKEN or temporarily skip initializing it to keep logs clean.
+
+⸻
+
+Mini checklist (copy-paste)
+	•	Reset TEAM webhook to /api/telegram/webhook/team (no quotes)
+	•	Reset CEO webhook to /api/telegram/webhook/ceo
+	•	Reset CLIENT webhook to /api/telegram/webhook/client (only if using)
+	•	Ensure TELEGRAM_WEBHOOK_SECRET matches secret_token in setWebhook
+	•	Add missing CLIENT_BOT_TOKEN or disable client bot init
+	•	Restart server and send test messages
+	•	Confirm logs show 200s and handlers firing
+
+Ping me with the exact response from the setWebhook calls if anything doesn’t stick, and I’ll zero in further.
