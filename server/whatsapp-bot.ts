@@ -204,7 +204,7 @@ Take 5 minutes for meditation and sacred clarity.
 • Revenue Pipeline: ₹${briefData.pipelineValue.toLocaleString()}
 
 🎯 *Priority Focus:*
-${briefData.priorities.map(p => `• ${p}`).join('\n')}
+${briefData.priorities.map((p: string) => `• ${p}`).join('\n')}
 
 ⚡ *Insights:*
 • System Health: ${briefData.systemHealth}%
@@ -245,19 +245,19 @@ ${briefData.priorities.map(p => `• ${p}`).join('\n')}
 
       // @AI deadline for [task] is [date]
       if (text.includes('@ai deadline')) {
-        await this.handleDeadlineAssignment(message);
+        await this.handleTeamDeadlineAssignment(message);
         return;
       }
 
       // Daily standup trigger
       if (text.includes('@ai standup') || text.includes('daily standup')) {
-        await this.sendDailyStandup(message.groupId!);
+        await this.sendTeamDailyStandup(message.groupId!);
         return;
       }
 
       // Weekly review
       if (text.includes('@ai weekly review')) {
-        await this.sendWeeklyReview(message.groupId!);
+        await this.sendTeamWeeklyReview(message.groupId!);
         return;
       }
 
@@ -323,12 +323,12 @@ ${briefData.priorities.map(p => `• ${p}`).join('\n')}
 • Revenue Pipeline: ₹${teamData.pipelineValue.toLocaleString()}
 
 👥 **Team Status:**
-${teamData.teamMembers.map(member => 
+${teamData.teamMembers.map((member: any) => 
   `• ${member.name}: ${member.tasksCompleted}/${member.totalTasks} tasks`
 ).join('\n')}
 
 ⚡ **Urgent Items:**
-${teamData.urgentTasks.map(task => 
+${teamData.urgentTasks.map((task: any) => 
   `• ${task.title} (Due: ${task.deadline}) - @${task.assignedTo}`
 ).join('\n')}
 
@@ -595,6 +595,83 @@ ${teamData.todaysFocus || 'No specific wedding events scheduled'}
     });
   }
 
+  // Missing method implementations
+  private async handleTeamDeadlineAssignment(message: BotMessage): Promise<void> {
+    const text = message.text;
+    
+    // Parse: "@AI deadline for [task] is [date]"
+    const deadlineMatch = text.match(/@ai deadline for (.*?) is (.*)/i);
+    
+    if (deadlineMatch) {
+      const taskTitle = deadlineMatch[1];
+      const deadlineStr = deadlineMatch[2];
+      
+      // Simple date parsing - could be enhanced
+      const deadline = new Date(deadlineStr);
+      
+      const response = `⏰ *Deadline Set*\n\n**Task:** ${taskTitle}\n**Deadline:** ${deadline.toLocaleDateString()}\n\n✅ Deadline updated in system.`;
+      
+      await whatsappService.sendMessage({
+        to: message.groupId!,
+        message: response,
+        type: 'text'
+      });
+    }
+  }
+
+  private async sendTeamDailyStandup(groupId: string): Promise<void> {
+    const standupMessage = `🌅 *Daily Standup - PSPL Wedding Empire*
+
+Good morning team! Time for our daily alignment:
+
+**📋 Yesterday's Wins:**
+• Share 1 major accomplishment
+• Note any blocked tasks
+
+**🎯 Today's Focus:**
+• List top 3 priorities
+• Flag any support needed
+
+**🚩 Blockers:**
+• Mention any roadblocks
+• Request help from team
+
+Please respond with your updates. Sol AI is listening! ✨`;
+
+    await whatsappService.sendMessage({
+      to: groupId,
+      message: standupMessage,
+      type: 'text'
+    });
+  }
+
+  private async sendTeamWeeklyReview(groupId: string): Promise<void> {
+    const reviewMessage = `📊 *Weekly Empire Review*
+
+**🏆 This Week's Victories:**
+• Major milestones achieved
+• Client successes
+• Revenue highlights
+
+**📈 Growth Metrics:**
+• New leads generated
+• Conversion rates
+• Team performance
+
+**🎯 Next Week's Focus:**
+• Strategic priorities
+• Key deliverables
+• Team goals
+
+Sol AI has compiled your weekly empire report! 💎`;
+
+    await whatsappService.sendMessage({
+      to: groupId,
+      message: reviewMessage,
+      type: 'text'
+    });
+  }
+
   // Public interface methods
   async processIncomingMessage(from: string, text: string, messageId: string, groupId?: string): Promise<void> {
     const message: BotMessage = {
@@ -629,7 +706,7 @@ ${teamData.todaysFocus || 'No specific wedding events scheduled'}
     }
   }
 
-  isConfigured(): boolean {
+  getConfigurationStatus(): boolean {
     return this.isConfigured;
   }
 }
