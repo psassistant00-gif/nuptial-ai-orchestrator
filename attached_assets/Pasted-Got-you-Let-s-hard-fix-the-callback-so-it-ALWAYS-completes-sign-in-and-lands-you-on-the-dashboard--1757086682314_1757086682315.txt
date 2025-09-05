@@ -1,0 +1,172 @@
+Got you. Let’s hard-fix the callback so it ALWAYS completes sign-in and lands you on the dashboard.
+
+Below is a drop-in AuthCallback.tsx that handles both Supabase styles:
+	•	?code=... (new PKCE flow → uses exchangeCodeForSession)
+	•	#access_token=...&refresh_token=... (old hash/implicit flow → uses setSession)
+
+It also has retries, URL cleanup, and a guaranteed redirect.
+
+⸻
+
+1) Create/replace client/src/routes/AuthCallback.tsx
+
+// client/src/routes/AuthCallback.tsx
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/lib/supabaseClient"; // <- adjust path if different
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export default function AuthCallback() {
+  const navigate = useNavigate();
+  const [log, setLog] = useState<string[]>(["Starting auth callback…"]);
+  const pushLog = (m: string) => setLog((x) => [...x, m]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const url = new URL(window.location.href);
+
+        // --- CASE A: New Supabase PKCE flow: ?code=... on the URL ---
+        const code = url.searchParams.get("code");
+        if (code) {
+          pushLog("Found ?code=… → exchanging for session");
+          const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+          if (error) {
+            pushLog(`exchangeCodeForSession error: ${error.message}`);
+          } else {
+            pushLog("Session created via code exchange.");
+          }
+        }
+
+        // --- CASE B: Old implicit flow: #access_token=…&refresh_token=… ---
+        if (window.location.hash.includes("access_token")) {
+          pushLog("Found #access_token → extracting tokens and setting session");
+          const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+          const access_token = hash.get("access_token") || "";
+          const refresh_token = hash.get("refresh_token") || "";
+
+          if (access_token && refresh_token) {
+            const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+            if (error) pushLog(`setSession error: ${error.message}`);
+            else pushLog("Session set via hash tokens.");
+          } else {
+            pushLog("Hash present but tokens missing.");
+          }
+        }
+
+        // --- Retry until session exists (handles slow network / cookie writes) ---
+        let session = null;
+        for (let i = 0; i < 8; i++) {
+          const { data } = await supabase.auth.getSession();
+          session = data.session;
+          if (session) break;
+          pushLog(`No session yet (try ${i + 1}) → waiting 400ms`);
+          await wait(400);
+        }
+
+        // --- Clean URL (remove ?code or #hash) ---
+        const cleanUrl = `${url.origin}${url.pathname}`;
+        window.history.replaceState({}, "", cleanUrl);
+
+        if (session) {
+          pushLog("✅ Session ready → redirecting to dashboard");
+          navigate("/dashboard", { replace: true }); // <— adjust target route if different
+        } else {
+          pushLog("❌ Still no session → sending back to login");
+          navigate("/login", { replace: true });
+        }
+      } catch (e: any) {
+        pushLog(`Fatal error: ${e?.message || e}`);
+        navigate("/login", { replace: true });
+      }
+    })();
+  }, [navigate]);
+
+  return (
+    <div className="flex min-h-screen items-center justify-center p-6">
+      <div className="max-w-md w-full rounded-2xl shadow p-6">
+        <h1 className="text-xl font-semibold mb-2">Connecting…</h1>
+        <p className="text-sm text-gray-600 mb-4">
+          Processing your sign-in. This usually takes a second.
+        </p>
+        <pre className="text-xs whitespace-pre-wrap bg-gray-50 p-3 rounded">
+          {log.join("\n")}
+        </pre>
+      </div>
+    </div>
+  );
+}
+
+
+⸻
+
+2) Wire the route
+
+Make sure you have a route to /auth/callback.
+
+// client/src/App.tsx (or wherever your router is defined)
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import AuthCallback from "@/routes/AuthCallback";
+// …other imports
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* …your other routes */}
+        <Route path="/auth/callback" element={<AuthCallback />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+
+⸻
+
+3) Supabase client settings
+
+Ensure your browser client persists sessions:
+
+// client/src/lib/supabaseClient.ts
+import { createClient } from "@supabase/supabase-js";
+
+export const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false, // we handle both flows manually in AuthCallback
+    },
+  }
+);
+
+detectSessionInUrl: false avoids the SDK trying to process the hash before our page, which can race. We now manage it reliably in AuthCallback.
+
+⸻
+
+4) Confirm platform settings (you already did, but double-check)
+	•	Supabase → Authentication → URL Configuration
+	•	Site URL: https://app.psplweddings.com
+	•	Redirect URLs:
+	•	https://app.psplweddings.com/auth/callback
+	•	https://destination-wedding-crm-pankhurisharma1.replit.app/auth/callback
+	•	Google Cloud Console → OAuth client (edit)
+	•	Authorized JavaScript origins
+	•	https://app.psplweddings.com
+	•	https://destination-wedding-crm-pankhurisharma1.replit.app
+	•	Authorized redirect URIs
+	•	https://<your-project-ref>.supabase.co/auth/v1/callback (keep)
+	•	(You don’t add /auth/callback here; that lives in Supabase “Redirect URLs”)
+
+⸻
+
+5) Test (clean run)
+	1.	Hard refresh on https://app.psplweddings.com/login (or your login page).
+	2.	Open DevTools Console.
+	3.	Sign in with Google.
+	4.	You should land on /auth/callback, see the small log panel progress, then be pushed to /dashboard.
+
+If it still bounces to login, tell me exactly what the tiny log panel shows on the callback screen (it prints each step). I’ll adjust instantly.
