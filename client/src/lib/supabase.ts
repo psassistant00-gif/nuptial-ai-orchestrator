@@ -13,6 +13,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     detectSessionInUrl: true,
     debug: true, // Enable debug logging
-    flowType: 'pkce' // Ensure PKCE flow is used
+    flowType: 'pkce', // Ensure PKCE flow is used
+    storage: window.localStorage, // Explicit storage
+    storageKey: 'sb-banmzimcadqjdjubdnkq-auth-token'
   }
 })

@@ -18,71 +18,93 @@ export default function AuthCallback() {
         console.log("URL hash:", urlHash);
         console.log("Search params:", Object.fromEntries(searchParams.entries()));
         
-        // Let Supabase process the auth callback first
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        
-        const { data, error } = await supabase.auth.getSession();
-        console.log("Session data:", data);
-        console.log("Session error:", error);
-        
-        if (error) {
-          console.error("Auth callback error:", error);
-          toast({
-            title: "Authentication failed",
-            description: error.message || "Unable to complete sign-in",
-            variant: "destructive",
-          });
-          setLocation("/login");
-          return;
-        }
-
-        if (data.session?.user) {
-          console.log("Auth successful for user:", data.session.user.email);
+        // Force Supabase to process the URL hash/fragments
+        if (urlHash.includes('access_token') || urlHash.includes('refresh_token')) {
+          console.log("Processing OAuth tokens from URL hash...");
           
-          // Check if this email is in our allow-list locally first
-          const allowedEmails = [
-            'pankhurysharmandco@gmail.com', 
-            'psassistant00@gmail.com',
-            'psncoweddings@gmail.com',
-            'salespsplweddings@gmail.com',
-            'contactpsplwedding@gmail.com',
-            'infopsplweddings@gmail.com',
-            'pankurysharma-ndco@gmail.com',
-            'pankhurisharma18@gmail.com',
-            'pankhurisharma.pspl@gmail.com',
-            'pankhurisharma1@gmail.com'
-          ];
+          // Let Supabase detect and process the session from URL
+          const { data, error } = await supabase.auth.getSession();
+          console.log("Initial session check:", data, error);
           
-          if (!allowedEmails.includes(data.session.user.email || '')) {
-            console.log("Email not in allow-list:", data.session.user.email);
+          // If no session yet, wait a bit more for processing
+          if (!data.session) {
+            console.log("No session yet, waiting for Supabase to process tokens...");
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            
+            // Try getting session again
+            const { data: retryData, error: retryError } = await supabase.auth.getSession();
+            console.log("Retry session check:", retryData, retryError);
+            
+            if (retryData.session?.user) {
+              const user = retryData.session.user;
+              console.log("Auth successful for user:", user.email);
+              
+              // Check email allow-list
+              const allowedEmails = [
+                'pankhurysharmandco@gmail.com', 
+                'psassistant00@gmail.com',
+                'psncoweddings@gmail.com',
+                'salespsplweddings@gmail.com',
+                'contactpsplwedding@gmail.com',
+                'infopsplweddings@gmail.com',
+                'pankurysharma-ndco@gmail.com',
+                'pankhurisharma18@gmail.com',
+                'pankhurisharma.pspl@gmail.com',
+                'pankhurisharma1@gmail.com'
+              ];
+              
+              if (!allowedEmails.includes(user.email || '')) {
+                console.log("Email not in allow-list:", user.email);
+                toast({
+                  title: "Access denied",
+                  description: `Your email ${user.email} is not authorized`,
+                  variant: "destructive",
+                });
+                await supabase.auth.signOut();
+                setLocation("/login");
+                return;
+              }
+              
+              toast({
+                title: "Welcome!",
+                description: `Signed in as ${user.email}`,
+              });
+              
+              // Clear the hash from URL and redirect
+              window.history.replaceState(null, '', window.location.pathname);
+              setTimeout(() => {
+                setLocation("/dashboard");
+              }, 1000);
+              return;
+            }
+          } else if (data.session?.user) {
+            // Session found immediately
+            const user = data.session.user;
+            console.log("Auth successful for user:", user.email);
+            
             toast({
-              title: "Access denied",
-              description: `Your email ${data.session.user.email} is not authorized`,
-              variant: "destructive",
+              title: "Welcome!",
+              description: `Signed in as ${user.email}`,
             });
-            await supabase.auth.signOut();
-            setLocation("/login");
+            
+            // Clear hash and redirect
+            window.history.replaceState(null, '', window.location.pathname);
+            setTimeout(() => {
+              setLocation("/dashboard");
+            }, 500);
             return;
           }
-          
-          toast({
-            title: "Welcome!",
-            description: `Signed in as ${data.session.user.email}`,
-          });
-          
-          // Navigate to dashboard
-          setTimeout(() => {
-            setLocation("/dashboard");
-          }, 1000);
-        } else {
-          console.log("No session found in callback");
-          toast({
-            title: "Authentication incomplete",
-            description: "Please try signing in again",
-            variant: "destructive",
-          });
-          setLocation("/login");
         }
+        
+        // If we get here, authentication failed
+        console.log("Authentication failed - no tokens or session");
+        toast({
+          title: "Authentication incomplete",
+          description: "Please try signing in again",
+          variant: "destructive",
+        });
+        setLocation("/login");
+        
       } catch (error) {
         console.error("Callback handling error:", error);
         toast({
