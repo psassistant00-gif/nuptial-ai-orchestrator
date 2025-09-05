@@ -28,6 +28,15 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/auth/callback" component={AuthCallback} />
       
+      {/* Handle Supabase OAuth redirects that might come to wrong paths */}
+      <Route path="/a/:token">
+        {(params) => {
+          console.log("Caught malformed OAuth redirect, fixing...");
+          window.location.href = window.location.href.replace(/\/a\/[^#]*/, '/auth/callback');
+          return null;
+        }}
+      </Route>
+      
       <Route path="/admin">
         <ProtectedRoute requiredRole="admin">
           <AdminPanel />
