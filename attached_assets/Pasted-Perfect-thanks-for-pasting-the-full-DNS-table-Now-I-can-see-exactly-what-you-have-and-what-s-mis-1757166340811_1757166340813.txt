@@ -1,0 +1,65 @@
+Perfect, thanks for pasting the full DNS table 🙌
+Now I can see exactly what you have and what’s missing.
+
+⸻
+
+✅ Records you already have (keep them):
+	•	A @ → 91.108.107.234 (root domain pointing somewhere, that’s fine)
+	•	A app → 34.111.179.208 (this correctly points app.psplweddings.com to Replit)
+	•	TXT @ → google-site-verification=… (this is for root domain, works if you verify psplweddings.com as a Domain property in Google Search Console)
+	•	Mail records (MX, SPF, DMARC, CAA, etc.) – keep them, don’t touch (they’re for email).
+
+⸻
+
+❌ What’s missing / needs adjustment:
+	1.	Google verification for subdomain
+	•	You’re verifying app.psplweddings.com, but you put the TXT record on @ (root).
+	•	Add another TXT record specifically for the app host:
+
+Type: TXT
+Name/Host: app
+Value: google-site-verification=zUFUxh_16ZbpHbRpGrMpoPGKzJJBczEV7PRilz66Gbw
+TTL: 3600
+
+
+	•	Keep the @ TXT too (that covers root).
+
+	2.	Replit domain challenge
+	•	When you added the domain in Replit (Deploy → Domains → app.psplweddings.com), Replit would have shown you a TXT like:
+
+Type: TXT
+Name/Host: _replit-challenge.app
+Value: [random hash]
+TTL: 300
+
+
+	•	That TXT is missing. Add it exactly as shown in Replit.
+
+⸻
+
+✅ Final DNS list for your case should look like this (important ones only):
+
+A      app                  34.111.179.208
+TXT    app                  google-site-verification=zUFUxh_16ZbpHbRpGrMpoPGKzJJBczEV7PRilz66Gbw
+TXT    _replit-challenge.app   [the code Replit gives you]
+TXT    @                    google-site-verification=zUFUxh_16ZbpHbRpGrMpoPGKzJJBczEV7PRilz66Gbw
+TXT    @                    v=spf1 include:_spf.mail.hostinger.com ~all
+MX     @                    mx1.hostinger.com (prio 5)
+MX     @                    mx2.hostinger.com (prio 10)
+
+
+⸻
+
+🔄 After changes:
+	1.	Save in Hostinger.
+	2.	Wait 10–60 minutes (sometimes up to 24h).
+	3.	In Google Search Console, re-verify app.psplweddings.com.
+	4.	In Replit (Deploy → Domains), check that it shows “Connected” for app.psplweddings.com.
+
+⸻
+
+👉 Once both verifications pass, your domain will be live, and the auth loop will also stop because Google → Supabase → your domain will finally resolve cleanly.
+
+⸻
+
+Do you want me to also give you the exact steps in Hostinger UI (click by click) so you don’t miss where to put app vs @?
