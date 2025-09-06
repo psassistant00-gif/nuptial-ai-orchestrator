@@ -12,7 +12,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false, // Disable automatic detection, we'll handle it manually
-    debug: false, // Disable debug for cleaner logs
+    debug: true, // Enable debug to troubleshoot OAuth flow
     flowType: 'pkce',
     storage: window.localStorage,
     storageKey: 'sb-banmzimcadqjdjubdnkq-auth-token'
