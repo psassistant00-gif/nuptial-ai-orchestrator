@@ -28,8 +28,8 @@ export function useAuth() {
   }, []);
 
   const signInWithGoogle = async () => {
-    // Always use production domain for OAuth - must match Supabase config
-    const redirectTo = 'https://app.psplweddings.com/auth/callback';
+    // Use root domain for OAuth since app is just a page, not subdomain
+    const redirectTo = 'https://psplweddings.com/auth/callback';
     
     console.log("Starting Google OAuth with redirect:", redirectTo);
     console.log("Current origin:", window.location.origin);
