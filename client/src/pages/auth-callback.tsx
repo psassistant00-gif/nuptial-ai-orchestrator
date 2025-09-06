@@ -24,11 +24,16 @@ export default function AuthCallback() {
         const code = url.searchParams.get("code");
         if (code) {
           pushLog("Found ?code=... → exchanging for session");
-          const { error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+          pushLog(`Full URL: ${window.location.href}`);
+          pushLog(`Code parameter: ${code}`);
+          
+          const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href);
           if (error) {
             pushLog(`exchangeCodeForSession error: ${error.message}`);
+            pushLog(`Error details: ${JSON.stringify(error)}`);
           } else {
             pushLog("Session created via code exchange.");
+            pushLog(`Session data: ${JSON.stringify(data?.session?.user?.email || 'no user')}`);
           }
         }
 

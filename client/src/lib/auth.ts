@@ -28,14 +28,12 @@ export function useAuth() {
   }, []);
 
   const signInWithGoogle = async () => {
-    // Use production domain for OAuth - this is what's configured in Google/Supabase
-    const isProduction = window.location.hostname === 'app.psplweddings.com';
-    const redirectTo = isProduction 
-      ? 'https://app.psplweddings.com/auth/callback'
-      : `${window.location.origin}/auth/callback`;
+    // Use current domain for OAuth callback - this ensures it works in both dev and prod
+    const redirectTo = `${window.location.origin}/auth/callback`;
     
     console.log("Starting Google OAuth with redirect:", redirectTo);
     console.log("Current origin:", window.location.origin);
+    console.log("Current hostname:", window.location.hostname);
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
