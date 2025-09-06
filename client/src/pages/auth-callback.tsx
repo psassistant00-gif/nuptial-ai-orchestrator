@@ -1,92 +1,65 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 export default function AuthCallback() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const [log, setLog] = useState<string[]>(["Starting auth callback..."]);
+  const [log, setLog] = useState<string[]>(["🔍 Auth callback starting..."]);
   
   const pushLog = (m: string) => {
     console.log(m);
     setLog((x) => [...x, m]);
   };
 
+  const url = useMemo(() => new URL(window.location.href), []);
+  const qs = useMemo(() => new URLSearchParams(url.search), [url]);
+  const hash = useMemo(() => new URLSearchParams(url.hash.replace(/^#/, "")), [url]);
+
+  const goDashboard = () => {
+    // Clean URL then redirect
+    window.history.replaceState({}, "", "/auth/callback");
+    setLocation("/dashboard");
+  };
+
   useEffect(() => {
     (async () => {
       try {
-        const url = new URL(window.location.href);
+        // Check email allow-list
+        const allowedEmails = [
+          'pankhurysharmandco@gmail.com', 
+          'psassistant00@gmail.com',
+          'psncoweddings@gmail.com',
+          'salespsplweddings@gmail.com',
+          'contactpsplwedding@gmail.com',
+          'infopsplweddings@gmail.com',
+          'pankurysharma-ndco@gmail.com',
+          'pankhurisharma18@gmail.com',
+          'pankhurisharma.pspl@gmail.com',
+          'pankhurisharma1@gmail.com'
+        ];
 
-        // --- CASE A: New Supabase PKCE flow: ?code=... on the URL ---
-        const code = url.searchParams.get("code");
+        // 1) Authorization code flow (PKCE)
+        const code = qs.get("code");
         if (code) {
-          pushLog("Found ?code=... → exchanging for session");
-          pushLog(`Full URL: ${window.location.href}`);
-          pushLog(`Code parameter: ${code}`);
+          pushLog("Found ?code=... → exchangeCodeForSession");
+          pushLog(`Code: ${code.substring(0, 20)}...`);
           
-          const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href);
+          const { data, error } = await supabase.auth.exchangeCodeForSession(code);
           if (error) {
-            pushLog(`exchangeCodeForSession error: ${error.message}`);
-            pushLog(`Error details: ${JSON.stringify(error)}`);
-          } else {
-            pushLog("Session created via code exchange.");
-            pushLog(`Session data: ${JSON.stringify(data?.session?.user?.email || 'no user')}`);
+            pushLog(`❌ exchangeCodeForSession error: ${error.message}`);
+            throw error;
           }
-        }
-
-        // --- CASE B: Old implicit flow: #access_token=...&refresh_token=... ---
-        if (window.location.hash.includes("access_token")) {
-          pushLog("Found #access_token → extracting tokens and setting session");
-          const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-          const access_token = hash.get("access_token") || "";
-          const refresh_token = hash.get("refresh_token") || "";
-
-          if (access_token && refresh_token) {
-            const { error } = await supabase.auth.setSession({ access_token, refresh_token });
-            if (error) pushLog(`setSession error: ${error.message}`);
-            else pushLog("Session set via hash tokens.");
-          } else {
-            pushLog("Hash present but tokens missing.");
-          }
-        }
-
-        // --- Retry until session exists (handles slow network / cookie writes) ---
-        let session = null;
-        for (let i = 0; i < 8; i++) {
-          const { data } = await supabase.auth.getSession();
-          session = data.session;
-          if (session) break;
-          pushLog(`No session yet (try ${i + 1}) → waiting 400ms`);
-          await wait(400);
-        }
-
-        // --- Clean URL (remove ?code or #hash) ---
-        const cleanUrl = `${url.origin}${url.pathname}`;
-        window.history.replaceState({}, "", cleanUrl);
-
-        if (session) {
-          // Check email allow-list
-          const allowedEmails = [
-            'pankhurysharmandco@gmail.com', 
-            'psassistant00@gmail.com',
-            'psncoweddings@gmail.com',
-            'salespsplweddings@gmail.com',
-            'contactpsplwedding@gmail.com',
-            'infopsplweddings@gmail.com',
-            'pankurysharma-ndco@gmail.com',
-            'pankhurisharma18@gmail.com',
-            'pankhurisharma.pspl@gmail.com',
-            'pankhurisharma1@gmail.com'
-          ];
           
-          if (!allowedEmails.includes(session.user.email || '')) {
-            pushLog(`❌ Email ${session.user.email} not authorized`);
+          pushLog(`✅ Session created for: ${data.user?.email ?? 'unknown'}`);
+          
+          // Check authorization
+          if (!allowedEmails.includes(data.user?.email || '')) {
+            pushLog(`❌ Email ${data.user?.email} not authorized`);
             toast({
               title: "Access denied",
-              description: `Your email ${session.user.email} is not authorized`,
+              description: `Your email ${data.user?.email} is not authorized`,
               variant: "destructive",
             });
             await supabase.auth.signOut();
@@ -94,32 +67,80 @@ export default function AuthCallback() {
             return;
           }
 
-          pushLog("✅ Session ready → redirecting to dashboard");
+          pushLog("✅ Email authorized → redirecting to dashboard");
           toast({
             title: "Welcome!",
-            description: `Signed in as ${session.user.email}`,
+            description: `Signed in as ${data.user?.email}`,
           });
-          setLocation("/dashboard");
-        } else {
-          pushLog("❌ Still no session → sending back to login");
-          toast({
-            title: "Authentication incomplete", 
-            description: "Please try signing in again",
-            variant: "destructive",
-          });
-          setLocation("/login");
+          return goDashboard();
         }
+
+        // 2) Hash-token fallback (implicit flow)
+        const access_token = hash.get("access_token");
+        const refresh_token = hash.get("refresh_token");
+        if (access_token && refresh_token) {
+          pushLog("Found tokens in hash → setSession");
+          
+          const { data, error } = await supabase.auth.setSession({ 
+            access_token, 
+            refresh_token 
+          });
+          if (error) {
+            pushLog(`❌ setSession error: ${error.message}`);
+            throw error;
+          }
+          
+          pushLog(`✅ Session created for: ${data.user?.email ?? 'unknown'}`);
+          
+          // Check authorization
+          if (!allowedEmails.includes(data.user?.email || '')) {
+            pushLog(`❌ Email ${data.user?.email} not authorized`);
+            toast({
+              title: "Access denied",
+              description: `Your email ${data.user?.email} is not authorized`,
+              variant: "destructive",
+            });
+            await supabase.auth.signOut();
+            setLocation("/login");
+            return;
+          }
+
+          pushLog("✅ Email authorized → redirecting to dashboard");
+          toast({
+            title: "Welcome!",
+            description: `Signed in as ${data.user?.email}`,
+          });
+          return goDashboard();
+        }
+
+        // 3) Already have a session?
+        const { data } = await supabase.auth.getSession();
+        if (data.session) {
+          pushLog("✅ Existing session found → redirecting to dashboard");
+          return goDashboard();
+        }
+
+        // 4) Nothing → back to login
+        pushLog("⚠️ No session or tokens found → redirecting to login");
+        toast({
+          title: "Authentication incomplete",
+          description: "Please try signing in again",
+          variant: "destructive",
+        });
+        setLocation("/login");
+
       } catch (e: any) {
-        pushLog(`Fatal error: ${e?.message || e}`);
+        console.error("Auth callback error:", e);
+        pushLog(`❌ Fatal error: ${e?.message || String(e)}`);
         toast({
           title: "Authentication error",
           description: "Something went wrong during sign-in",
           variant: "destructive",
         });
-        setLocation("/login");
+        setTimeout(() => setLocation("/login"), 800);
       }
     })();
-  }, [setLocation, toast]);
+  }, [setLocation, toast, qs, hash]);
 
   return (
     <div className="flex min-h-screen items-center justify-center p-6 bg-blush-50">

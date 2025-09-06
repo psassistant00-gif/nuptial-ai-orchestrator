@@ -1,0 +1,74 @@
+// src/routes/auth/callback.tsx (or your /auth/callback page)
+import { useEffect, useMemo, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!,
+  { auth: { persistSession: true, autoRefreshToken: true } }
+);
+
+export default function AuthCallback() {
+  const [log, setLog] = useState<string[]>([]);
+  const push = (m: string) => setLog(p => [...p, m]);
+
+  const url = useMemo(() => new URL(window.location.href), []);
+  const qs  = useMemo(() => new URLSearchParams(url.search), [url]);
+  const hash= useMemo(() => new URLSearchParams(url.hash.replace(/^#/,'') ), [url]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        push('🔍 Auth callback…');
+
+        // 1) Authorization code flow
+        const code = qs.get('code');
+        if (code) {
+          push('Found ?code=… → exchangeCodeForSession');
+          const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+          push(`✅ Session for: ${data.user?.email ?? 'unknown'}`);
+          return goDashboard();
+        }
+
+        // 2) Hash-token fallback
+        const access_token  = hash.get('access_token');
+        const refresh_token = hash.get('refresh_token');
+        if (access_token && refresh_token) {
+          push('Found tokens in hash → setSession');
+          const { data, error } = await supabase.auth.setSession({ access_token, refresh_token } as any);
+          if (error) throw error;
+          push(`✅ Session for: ${data.user?.email ?? 'unknown'}`);
+          return goDashboard();
+        }
+
+        // 3) Already have a session?
+        const { data } = await supabase.auth.getSession();
+        if (data.session) return goDashboard();
+
+        // 4) Nothing → back to login
+        push('⚠️ No session → /login');
+        window.location.replace('/login');
+      } catch (e:any) {
+        console.error(e);
+        push(`❌ ${e?.message ?? String(e)}`);
+        setTimeout(() => window.location.replace('/login'), 800);
+      }
+    })();
+
+    function goDashboard() {
+      // Clean URL then go
+      window.history.replaceState({}, '', '/auth/callback');
+      window.location.replace('/dashboard'); // adjust if your home is different
+    }
+  }, []);
+
+  return (
+    <div style={{maxWidth: 720, margin: '80px auto', fontFamily: 'ui-sans-serif'}}>
+      <h2>Connecting…</h2>
+      <pre style={{whiteSpace:'pre-wrap', background:'#111', color:'#0f0', padding:12, borderRadius:8}}>
+        {log.join('\n')}
+      </pre>
+    </div>
+  );
+}
