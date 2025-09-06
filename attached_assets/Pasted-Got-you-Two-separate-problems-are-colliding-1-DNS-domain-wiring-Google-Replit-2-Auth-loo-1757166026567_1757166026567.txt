@@ -1,0 +1,199 @@
+Got you. Two separate problems are colliding:
+	1.	DNS / domain wiring (Google + Replit)
+	2.	Auth loop (the callback isn’t turning the Google redirect into a Supabase session)
+
+Below is a tight, do-once checklist that fixes both. I’ll point at what in your screenshots is wrong and give copy-paste code for the callback.
+
+⸻
+
+1) DNS + Google verification (what to change in Hostinger)
+
+You’re verifying app.psplweddings.com, but your TXT record is at @ (root).
+For a subdomain verification, the TXT must be on app.
+
+Do this in Hostinger → DNS / Nameservers:
+	•	Keep these (you already have them):
+	•	A   app   34.111.179.208  (this points the subdomain to your Replit app)
+	•	MX, SPF, DMARC, CAA etc. — leave all mail records as-is.
+	•	Add / fix these:
+	1.	Google Search Console TXT (subdomain)
+	•	Type: TXT
+	•	Name/Host: app
+	•	Value: google-site-verification=zUFUxh_16ZbpHbRpGrMpoPGKzJJBczEV7PRilz66Gbw
+	•	TTL: keep default (e.g., 3600)
+	2.	Replit domain verification TXT (if Replit shows one)
+	•	Type: TXT
+	•	Name/Host: _replit-challenge.app
+	•	Value: (paste the exact value Replit gives you under Deploy → Domains)
+
+You do not need the old replit-verify=... TXT anymore. If it exists, delete it.
+
+Propagation: wait 10–60 minutes. Then in Google Search Console, verify the property app.psplweddings.com again.
+(If you instead verify the Domain property psplweddings.com, then the TXT goes on @. But for your screenshots, you picked the subdomain property.)
+
+⸻
+
+2) Google Cloud OAuth settings (your screen is mostly correct)
+
+In Google Cloud Console → Google Auth Platform → Clients → “Supabase Google Auth”:
+	•	Authorized JavaScript origins (your screenshot shows these ✅):
+	•	https://app.psplweddings.com
+	•	https://banmzimcadqjdjubdnkq.supabase.co
+	•	(optional) your replit preview domain if you use it interactively
+	•	Authorized redirect URIs (must be exactly the Supabase callback):
+	•	https://banmzimcadqjdjubdnkq.supabase.co/auth/v1/callback  ✅
+
+Do not add your app callback here; Google must redirect to Supabase first.
+
+In OAuth consent screen → Authorized domains:
+	•	Add: psplweddings.com, supabase.co, (optional) replit.app.
+	•	You don’t put app.psplweddings.com here — the base domain is enough.
+	•	“Verification not required” is normal for Testing mode.
+
+⸻
+
+3) Supabase Auth settings (double-check)
+
+In Supabase → Authentication → URL Configuration:
+	•	Site URL: https://app.psplweddings.com  ✅
+	•	Redirect URLs:
+	•	https://app.psplweddings.com/auth/callback  ✅
+	•	(optional debug) https://app.psplweddings.com/auth/callback/debug
+
+Nothing else needed here.
+
+⸻
+
+4) The auth loop (the real blocker)
+
+Your console shows:
+	•	/auth/v1/user 401 → expected before login.
+	•	Local Storage empty (sb-...-auth-token not set) → the callback isn’t creating a session.
+
+With supabase-js v2, Google returns to Supabase, which redirects to your app with ?code=...&state=... (PKCE).
+Your callback must call exchangeCodeForSession() (not parse hash tokens).
+
+Drop-in callback route (React / Vite)
+
+Create the route /auth/callback and use this component:
+
+// client/src/pages/AuthCallback.tsx
+import { useEffect, useState } from 'react'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL!,
+  import.meta.env.VITE_SUPABASE_ANON_KEY!,
+  { auth: { persistSession: true, detectSessionInUrl: false } }
+)
+
+export default function AuthCallback() {
+  const [msg, setMsg] = useState('Connecting...')
+
+  useEffect(() => {
+    (async () => {
+      try {
+        setMsg('Exchanging authorization code for a session...')
+        // IMPORTANT: use the full URL with ?code=...&state=...
+        const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href)
+
+        if (error) {
+          console.error('exchangeCodeForSession error:', error)
+          setMsg('Auth error. Sending you back to login...')
+          // small delay so user sees the message in case of failure
+          setTimeout(() => (window.location.href = '/login'), 800)
+          return
+        }
+
+        console.log('Session:', data.session)
+        // Optional: allow-list check on email here before redirecting
+        // if (!ALLOWED_EMAILS.includes(data.session?.user.email ?? '')) { ... }
+
+        // Clean the querystring
+        window.history.replaceState({}, '', '/auth/callback')
+
+        setMsg('All set! Redirecting to dashboard...')
+        window.location.replace('/dashboard')
+      } catch (e) {
+        console.error('Callback fatal:', e)
+        setMsg('Unexpected error. Redirecting to login...')
+        setTimeout(() => (window.location.href = '/login'), 800)
+      }
+    })()
+  }, [])
+
+  return (
+    <div style={{ maxWidth: 480, margin: '15vh auto', fontFamily: 'system-ui, sans-serif' }}>
+      <h2>Nuptial AI</h2>
+      <p>{msg}</p>
+      <small>Debug URL: {window.location.href}</small>
+    </div>
+  )
+}
+
+Router wiring (example):
+
+// client/src/App.tsx (or your router file)
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import AuthCallback from './pages/AuthCallback'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="*" element={<Login />} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+Login button (make sure it’s a redirect, not popup):
+
+// inside Login component
+import { createClient } from '@supabase/supabase-js'
+const supabase = createClient(import.meta.env.VITE_SUPABASE_URL!, import.meta.env.VITE_SUPABASE_ANON_KEY!)
+
+async function loginWithGoogle() {
+  await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: 'https://app.psplweddings.com/auth/callback', // EXACTLY this
+      queryParams: { prompt: 'select_account' }
+    }
+  })
+}
+
+After this change, the callback will trade ?code=... for a session and you’ll see sb-banmzimcadqjdjubdnkq-auth-token appear under Application → Local storage for your domain. No more bounce back to /login.
+
+⸻
+
+5) Small gotchas that cause loops
+	•	Different domain in redirectTo (e.g., pointing to replit preview while Site URL is app.psplweddings.com) → use the production URL in redirectTo.
+	•	Route guard that runs before session exists → if you have a useEffect on /login that blindly calls /auth/v1/user and redirects back, remove it or only run it after you have a session.
+	•	3rd-party cookie warning in Chrome “intermediate websites” → safe to ignore; Supabase PKCE doesn’t rely on 3rd-party cookies.
+
+⸻
+
+What to do right now (quick checklist)
+	1.	Hostinger
+	•	Add TXT on app with the Google value (keep the @ one if you also verify the domain property; otherwise you can remove it).
+	•	Add TXT _replit-challenge.app with the value Replit shows (Deploy → Domains).
+	•	Keep A app 34.111.179.208.
+	2.	Replit → Deploy → Domains
+	•	Add app.psplweddings.com if not already. It will show you the exact TXT challenge; confirm “Connected” after propagation.
+	3.	Code
+	•	Replace your callback with the exchangeCodeForSession version above.
+	•	Ensure the Login button uses redirectTo: 'https://app.psplweddings.com/auth/callback'.
+	4.	Test flow
+	•	Open DevTools → Application → Local storage for https://app.psplweddings.com.
+	•	Click “Continue with Google”, choose account, you should land on /auth/callback, see “All set!” then /dashboard.
+	•	Local storage should now contain sb-banmzimcadqjdjubdnkq-auth-token.
+
+If anything still bounces, tell me:
+	•	the exact URL shown on the callback (query string),
+	•	and whether sb-...-auth-token appears in Local Storage.
