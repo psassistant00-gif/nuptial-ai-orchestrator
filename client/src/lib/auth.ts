@@ -28,8 +28,8 @@ export function useAuth() {
   }, []);
 
   const signInWithGoogle = async () => {
-    // Use Replit domain for OAuth - eliminates all DNS configuration issues
-    const redirectTo = 'https://destination-wedding-crm-pankhurisharma1.replit.app/auth/callback';
+    // Use your actual subdomain since it exists at Hostinger
+    const redirectTo = 'https://app.psplweddings.com/auth/callback';
     
     console.log("Starting Google OAuth with redirect:", redirectTo);
     console.log("Current origin:", window.location.origin);
