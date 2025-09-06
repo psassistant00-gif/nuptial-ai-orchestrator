@@ -55,7 +55,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
 
         if (!user || !user.email) {
           // During OAuth flow, allow time for callback to process tokens
-          const isCallbackFlow = window.location.pathname === '/auth/callback' || 
+          const isCallbackFlow = window.location.pathname.startsWith('/auth/callback') || 
                                  window.location.hash.includes('access_token') ||
                                  new URLSearchParams(window.location.search).has('code');
           
@@ -64,7 +64,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
             // Give callback page time to process tokens - don't redirect yet
             setTimeout(() => {
               if (mounted) checkAuth();
-            }, 2000);
+            }, 1000);
             return;
           }
           
