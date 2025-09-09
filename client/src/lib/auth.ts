@@ -28,7 +28,7 @@ export function useAuth() {
   }, []);
 
   const signInWithGoogle = async () => {
-    // Use your actual subdomain since it exists at Hostinger
+    // Use your professional custom subdomain for OAuth
     const redirectTo = 'https://app.psplweddings.com/auth/callback';
     
     console.log("Starting Google OAuth with redirect:", redirectTo);
