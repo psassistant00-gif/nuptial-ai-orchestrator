@@ -48,8 +48,8 @@ export default function Login() {
       }
 
       const next = encodeURIComponent('/dashboard');
-      // CRITICAL: Always use production URL for OAuth, not window.location.origin
-      const productionUrl = 'https://destination-wedding-crm-pankhurisharma1.replit.app';
+      const site = import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin;
+      const productionUrl = site;
       const redirectTo = `${productionUrl}/auth/callback?next=${next}`;
       console.debug("[login] OAuth redirect URL:", redirectTo);
       

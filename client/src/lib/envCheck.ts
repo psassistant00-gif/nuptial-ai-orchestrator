@@ -6,7 +6,7 @@ export interface EnvStatus {
 }
 
 export function checkEnv(): EnvStatus {
-  const productionUrl = 'https://destination-wedding-crm-pankhurisharma1.replit.app';
+  const productionUrl = (import.meta.env.VITE_PUBLIC_SITE_URL as string) || window.location.origin;
   const status: EnvStatus = {
     VITE_SUPABASE_URL: !!import.meta.env.VITE_SUPABASE_URL,
     VITE_SUPABASE_ANON_KEY: !!import.meta.env.VITE_SUPABASE_ANON_KEY,

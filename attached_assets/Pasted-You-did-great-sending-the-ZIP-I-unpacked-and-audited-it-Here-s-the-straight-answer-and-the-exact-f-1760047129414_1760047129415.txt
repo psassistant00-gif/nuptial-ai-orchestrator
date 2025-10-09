@@ -1,0 +1,84 @@
+You did great sending the ZIP. I unpacked and audited it. Here’s the straight answer and the exact fixes you can paste in now.
+
+What’s actually breaking the login
+	1.	Your OAuth redirect is hard-coded to an old Replit URL in multiple files.
+	•	When the app is on any other host, Google sends users back to the old domain. Session never lands on the current app, so it “looks” like a loop.
+	2.	You also gate sign-in by an allow-list of emails in auth-callback.tsx. If you log in with a non-listed email, it signs you out and bounces you to Login. That can feel like a loop too.
+	3.	Everything else in your auth stack is fine: you’re using pkce, detectSessionInUrl, and a hydration gate.
+
+The three files causing the redirect mismatch
+	•	client/src/pages/login.tsx
+	•	client/src/lib/envCheck.ts
+	•	client/src/pages/auth-debug.tsx
+
+Each one hard-codes:
+
+https://destination-wedding-crm-pankhurisharma1.replit.app
+
+Paste-ready patches (minimal, safe)
+
+These edits make the app use VITE_PUBLIC_SITE_URL if you set it, or else window.location.origin. That way it works on Replit, Lovable, localhost, or a custom domain without changing code again.
+
+1) client/src/pages/login.tsx
+
+Change the OAuth redirect base:
+
+-      const productionUrl = 'https://destination-wedding-crm-pankhurisharma1.replit.app';
++      const site = import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin;
++      const productionUrl = site;
+       const redirectTo = `${productionUrl}/auth/callback?next=${next}`;
+
+2) client/src/lib/envCheck.ts
+
+Use env or current origin for the “Redirect URI” check:
+
+-export function checkEnv(): EnvStatus {
+-  const productionUrl = 'https://destination-wedding-crm-pankhurisharma1.replit.app';
++export function checkEnv(): EnvStatus {
++  const productionUrl = (import.meta.env.VITE_PUBLIC_SITE_URL as string) || window.location.origin;
+   const status: EnvStatus = {
+
+3) client/src/pages/auth-debug.tsx
+
+Use env or current origin for debug login and the displayed Redirect URI:
+
+-    const next = encodeURIComponent('/auth-debug');
+-    const productionUrl = 'https://destination-wedding-crm-pankhurisharma1.replit.app';
++    const next = encodeURIComponent('/auth-debug');
++    const productionUrl = import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin;
+     await supabase.auth.signInWithOAuth({
+       provider: 'google',
+       options: {
+         redirectTo: `${productionUrl}/auth/callback?next=${next}`,
+
+And near the bottom:
+
+-              <li>Redirect URI: https://destination-wedding-crm-pankhurisharma1.replit.app/auth/callback</li>
++              <li>Redirect URI: {(import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin) + '/auth/callback'}</li>
+
+Important note about your allow-list
+
+In client/src/pages/auth-callback.tsx you enforce allowed emails. That is fine if intentional, but remember:
+	•	If you log in with an email not in the list, it signs out and redirects to /login. That is not an auth bug, it is the allow-list doing its job.
+	•	If you want a friend or tester to get in, add their email to the allowedEmails array or turn this off temporarily.
+
+5-minute verify checklist
+	1.	Set environment variables in your host:
+	•	VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+	•	Optional but recommended: VITE_PUBLIC_SITE_URL = your exact current host (for Replit, that full https URL shown in the address bar).
+	2.	Supabase Dashboard → Authentication → URL configuration
+	•	Site URL = your current host
+	•	Redirect URLs includes https://YOUR_HOST/auth/callback
+	3.	Google Cloud Console → OAuth 2.0
+	•	Authorized redirect URI = https://YOUR_HOST/auth/callback
+	4.	Visit /auth-debug in a fresh incognito window.
+	•	Click “Login with Google”
+	•	After returning, getSession() and getUser() should both show a user.
+	5.	Go to /dashboard. If your email is allow-listed, you stay in. If not, you’ll be signed out by the allow-list logic.
+
+Why this fixes it
+	•	The old hard-coded Replit domain was the real blocker. Your app was sending users to the wrong callback base whenever the host changed.
+	•	Using VITE_PUBLIC_SITE_URL || window.location.origin means the redirect always matches where the app is actually running.
+	•	With Supabase and Google set to that same …/auth/callback, the loop disappears.
+
+If you want, I can also give you an optional tiny tweak to the allow-list so it shows a clear “Access denied” page instead of feeling like a loop.

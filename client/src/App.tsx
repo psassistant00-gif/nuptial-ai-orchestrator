@@ -26,20 +26,8 @@ import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
-// Force production URL - critical for OAuth to work
+// Safety net: forward stray OAuth params to callback BEFORE app boots
 (() => {
-  const productionUrl = 'https://destination-wedding-crm-pankhurisharma1.replit.app';
-  const currentUrl = window.location.href;
-  
-  // If not on production domain, redirect there
-  if (!currentUrl.startsWith(productionUrl) && !currentUrl.includes('localhost')) {
-    console.log('[redirect] Forcing production URL for OAuth compatibility');
-    const newUrl = currentUrl.replace(window.location.origin, productionUrl);
-    window.location.replace(newUrl);
-    return;
-  }
-  
-  // Safety net: forward stray OAuth params to callback
   try {
     const qs = new URLSearchParams(window.location.search);
     const hasCode = !!qs.get('code');

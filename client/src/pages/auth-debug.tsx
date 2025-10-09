@@ -20,7 +20,7 @@ export default function AuthDebug() {
   const handleLogin = async () => {
     setLoading(true);
     const next = encodeURIComponent('/auth-debug');
-    const productionUrl = 'https://destination-wedding-crm-pankhurisharma1.replit.app';
+    const productionUrl = import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin;
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -84,7 +84,7 @@ export default function AuthDebug() {
               <li>Origin: {window.location.origin}</li>
               <li>VITE_SUPABASE_URL: {import.meta.env.VITE_SUPABASE_URL ? 'present' : 'MISSING'}</li>
               <li>VITE_SUPABASE_ANON_KEY: {import.meta.env.VITE_SUPABASE_ANON_KEY ? 'present' : 'MISSING'}</li>
-              <li>Redirect URI: https://destination-wedding-crm-pankhurisharma1.replit.app/auth/callback</li>
+              <li>Redirect URI: {(import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin) + '/auth/callback'}</li>
             </ul>
           </div>
         </CardContent>
