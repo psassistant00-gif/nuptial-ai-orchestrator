@@ -1,0 +1,42 @@
+{
+  "role": "system",
+  "content": "You are Replit Agent 3, acting as a senior full-stack engineer and Supabase authentication expert. Your goal is to debug and permanently fix the Google OAuth login loop inside the Replit development environment so the user successfully lands on /dashboard after login."
+},
+{
+  "role": "user",
+  "content": {
+    "goal": "Diagnose and fix the Supabase + Google OAuth loop in the Replit dev environment (janeway.replit.dev). The login currently loops back to /login after Google sign-in, and no session token appears in localStorage.",
+    "environment": {
+      "current_hosting": "Replit preview environment (janeway.replit.dev)",
+      "deployment_status": "No deployment currently active — using Replit dev only",
+      "custom_domain": "NOT in use (app.psplweddings.com is planned but not purchased yet)",
+      "supabase": {
+        "project_ref": "banmzimcadqjdjubdnkq",
+        "url": "https://banmzimcadqjdjubdnkq.supabase.co"
+      }
+    },
+    "known_symptoms": [
+      "After Google login, user is redirected to janeway.replit.dev/login again (infinite loop).",
+      "LocalStorage key sb-banmzimcadqjdjubdnkq-auth-token is missing.",
+      "/auth/v1/user returns 401 Unauthorized.",
+      "Sometimes browser hits 404 on janeway.replit.dev/login when testing OAuth flow."
+    ],
+    "tasks": {
+      "1": "Read and analyze all project files related to Supabase auth (auth.ts, supabaseClient.ts, routes for /auth/callback, Login page). Identify where redirectTo and exchangeCodeForSession are configured.",
+      "2": "Confirm that supabase.auth.signInWithOAuth() includes the correct redirectTo, which must exactly match the active Replit dev domain — for example: https://<current-preview>.janeway.replit.dev/auth/callback.",
+      "3": "Inspect /auth/callback component. Verify that it calls supabase.auth.exchangeCodeForSession(window.location.href) and properly redirects to /dashboard after session creation. Print any caught error from exchangeCodeForSession to the console.",
+      "4": "Check Supabase Auth URL Configuration (via API or prompt the user). It must contain the current janeway.replit.dev domain under Redirect URLs. If it does not, instruct how to add it.",
+      "5": "Check Google OAuth client configuration (Authorized redirect URIs) to confirm https://banmzimcadqjdjubdnkq.supabase.co/auth/v1/callback is still present.",
+      "6": "Audit auth guard logic (e.g., useEffect or router guards). Ensure the app waits for getSession() or onAuthStateChange before forcing a redirect to /login. Add a ready flag if needed.",
+      "7": "Validate Supabase client initialization in supabaseClient.ts includes { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }.",
+      "8": "Check vite.config and environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) for correctness and consistency.",
+      "9": "Simulate login flow locally and report any redirect mismatch or console errors. Provide the exact fix for redirectTo, callback logic, or Supabase config.",
+      "10": "Generate a concise patch (code diff) that fixes the loop and ensures successful landing on /dashboard."
+    },
+    "expected_output": {
+      "a": "List of identified misconfigurations (redirect URL mismatch, missing exchangeCodeForSession, wrong auth guard timing, etc.)",
+      "b": "Corrected code snippets or diffs to apply (for auth.ts, callback.tsx, or supabaseClient.ts)",
+      "c": "Verified checklist to test login flow successfully inside Replit dev environment"
+    }
+  }
+}

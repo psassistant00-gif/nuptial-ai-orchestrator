@@ -18,19 +18,15 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return adminEmails.includes(email);
   };
 
-  // Check if email is in allow-list
+  // Check if email is in allow-list - must match Google OAuth test users exactly
   const isAllowedEmail = (email: string) => {
     const allowedEmails = [
-      'pankhurysharmandco@gmail.com', 
+      'contactpsplweddings@gmail.com',
+      'pankhurisharma18@gmail.com',
+      'pankhurysharmandco@gmail.com',
       'psassistant00@gmail.com',
       'psncoweddings@gmail.com',
-      'salespsplweddings@gmail.com',
-      'contactpsplwedding@gmail.com',
-      'infopsplweddings@gmail.com',
-      'pankurysharma-ndco@gmail.com',
-      'pankhurisharma18@gmail.com',
-      'pankhurisharma.pspl@gmail.com',
-      'pankhurisharma1@gmail.com'
+      'salespsplweddings@gmail.com'
     ];
     
     return allowedEmails.includes(email);

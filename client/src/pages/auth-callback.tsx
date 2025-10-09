@@ -21,18 +21,14 @@ export default function AuthCallback() {
 
         console.log('Session:', data.session);
         
-        // Email allow-list check
+        // Email allow-list check - must match Google OAuth test users exactly
         const allowedEmails = [
-          'pankhurysharmandco@gmail.com', 
+          'contactpsplweddings@gmail.com',
+          'pankhurisharma18@gmail.com',
+          'pankhurysharmandco@gmail.com',
           'psassistant00@gmail.com',
           'psncoweddings@gmail.com',
-          'salespsplweddings@gmail.com',
-          'contactpsplwedding@gmail.com',
-          'infopsplweddings@gmail.com',
-          'pankurysharma-ndco@gmail.com',
-          'pankhurisharma18@gmail.com',
-          'pankhurisharma.pspl@gmail.com',
-          'pankhurisharma1@gmail.com'
+          'salespsplweddings@gmail.com'
         ];
 
         if (!allowedEmails.includes(data.session?.user.email ?? '')) {
