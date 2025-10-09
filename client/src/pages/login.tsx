@@ -1,58 +1,51 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 import { Chrome } from "lucide-react";
 
 export default function Login() {
-  const [, setLocation] = useLocation();
   const [isLoading, setIsLoading] = useState(false);
-  const { toast } = useToast();
-  const { signInWithGoogle, user } = useAuth();
+  const [error, setError] = useState<string | null>(null);
   
-  // Debug: Log auth state
-  console.log("Login page - User:", user, "Loading:", isLoading);
-
-  // Check current URL for OAuth fragments
-  const urlHash = window.location.hash;
-  const searchParams = new URLSearchParams(window.location.search);
-  
-  console.log("Login page URL hash:", urlHash);
-  console.log("Login page search params:", Object.fromEntries(searchParams.entries()));
-  
-  // If we have OAuth tokens in URL, redirect to callback
-  if (urlHash.includes('access_token') || searchParams.get('code')) {
-    console.log("OAuth tokens detected, redirecting to callback");
-    setLocation("/auth/callback");
-    return null;
-  }
-
-  // Redirect if already authenticated
-  if (user) {
-    setLocation("/dashboard");
-    return null;
-  }
+  // CRITICAL DEBUG - This should appear in console
+  console.log("=== LOGIN PAGE LOADED ===");
+  console.log("Current URL:", window.location.href);
+  console.log("Supabase client initialized:", !!supabase);
 
   const handleGoogleSignIn = async () => {
+    console.log("=== BUTTON CLICKED ===");
     setIsLoading(true);
+    setError(null);
     
     try {
-      await signInWithGoogle();
+      const redirectTo = `${window.location.origin}/auth/callback`;
+      console.log("Starting OAuth with redirect:", redirectTo);
       
-      toast({
-        title: "Redirecting to Google", 
-        description: "Please complete the sign-in process",
+      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectTo,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'select_account',
+          }
+        }
       });
+
+      if (oauthError) {
+        console.error("OAuth initiation error:", oauthError);
+        setError(`OAuth error: ${oauthError.message}`);
+        setIsLoading(false);
+        return;
+      }
       
-    } catch (error) {
-      console.error("Google sign-in error:", error);
-      toast({
-        title: "Sign-in failed",
-        description: "Unable to connect to Google. Please try again.",
-        variant: "destructive",
-      });
+      console.log("OAuth initiated successfully:", data);
+      // The browser will redirect to Google, so we won't reach here
+      
+    } catch (err: any) {
+      console.error("Unexpected error in handleGoogleSignIn:", err);
+      setError(`Unexpected error: ${err.message}`);
       setIsLoading(false);
     }
   };
@@ -74,10 +67,18 @@ export default function Login() {
             </p>
           </div>
           
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+              <p className="text-sm font-medium text-red-800 mb-1">Error</p>
+              <p className="text-xs text-red-700">{error}</p>
+            </div>
+          )}
+          
           <Button
             onClick={handleGoogleSignIn}
             className="w-full bg-white hover:bg-gray-50 text-gray-700 border border-gray-300"
             disabled={isLoading}
+            data-testid="button-google-signin"
           >
             <Chrome className="w-4 h-4 mr-3" />
             {isLoading ? "Connecting..." : "Continue with Google"}
