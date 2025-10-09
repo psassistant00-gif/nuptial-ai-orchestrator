@@ -57,9 +57,12 @@ export default function AuthCallback() {
           setMsg('Success! Redirecting...');
           setDebugInfo(`Logged in as: ${userEmail}`);
           
-          // Redirect to dashboard
-          console.log('✅ Redirecting to dashboard now...');
-          setTimeout(() => window.location.replace('/dashboard'), 300);
+          // Get next parameter or default to dashboard
+          const params = new URLSearchParams(window.location.search);
+          const next = params.get('next') || '/dashboard';
+          console.log('✅ Redirecting to:', next);
+          
+          setTimeout(() => window.location.replace(next), 300);
           return;
         }
 
@@ -113,8 +116,12 @@ export default function AuthCallback() {
         setMsg('Success! Redirecting...');
         setDebugInfo(`Logged in as: ${userEmail}`);
         
-        console.log('✅ Redirecting to dashboard now...');
-        setTimeout(() => window.location.replace('/dashboard'), 300);
+        // Get next parameter or default to dashboard
+        const params = new URLSearchParams(window.location.search);
+        const next = params.get('next') || '/dashboard';
+        console.log('✅ Redirecting to:', next);
+        
+        setTimeout(() => window.location.replace(next), 300);
         
       } catch (e: any) {
         console.error('❌ Fatal error in callback:', e);

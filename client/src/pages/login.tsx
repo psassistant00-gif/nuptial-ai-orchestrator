@@ -19,7 +19,8 @@ export default function Login() {
     setError(null);
     
     try {
-      const redirectTo = `${window.location.origin}/auth/callback`;
+      const next = encodeURIComponent('/dashboard');
+      const redirectTo = `${window.location.origin}/auth/callback?next=${next}`;
       console.log("Starting OAuth with redirect:", redirectTo);
       
       const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
@@ -27,8 +28,7 @@ export default function Login() {
         options: {
           redirectTo: redirectTo,
           queryParams: {
-            access_type: 'offline',
-            prompt: 'select_account',
+            prompt: 'consent',
           }
         }
       });
