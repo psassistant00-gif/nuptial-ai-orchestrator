@@ -2,14 +2,19 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/lib/supabaseClient";
+import { checkEnv, EnvStatus } from "@/lib/envCheck";
 import { Chrome } from "lucide-react";
 
 export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [envStatus, setEnvStatus] = useState<EnvStatus | null>(null);
   
-  // Clear any stale sessions on login page load
+  // Check environment and existing session
   useEffect(() => {
+    const env = checkEnv();
+    setEnvStatus(env);
+    
     console.debug("[login] Checking for existing session...");
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (sessionError) {
@@ -83,11 +88,25 @@ export default function Login() {
           <p className="text-gray-600">Orchestrator</p>
         </CardHeader>
         <CardContent>
+          {envStatus && envStatus.missing.length > 0 && (
+            <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
+              <p className="text-sm font-medium text-orange-800 mb-1">⚠️ Configuration Issue</p>
+              <p className="text-xs text-orange-700">
+                Missing environment variables: {envStatus.missing.join(', ')}
+              </p>
+            </div>
+          )}
+          
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
             <p className="text-sm font-medium text-blue-800 mb-2">🔒 Secure Access</p>
             <p className="text-xs text-blue-700">
               Sign in with your Google account. Only authorized email addresses can access this system.
             </p>
+            {envStatus && (
+              <p className="text-xs text-blue-600 mt-2">
+                Redirect: {envStatus.redirectUri}
+              </p>
+            )}
           </div>
           
           {error && (

@@ -1,0 +1,21 @@
+You are my build engineer. Fix the existing Google OAuth loop with Supabase. No new auth methods. No design changes. Minimal edits only.
+
+Acceptance criteria
+1) After clicking Login with Google the app returns to my app and remains logged in.
+2) supabase.auth.getSession and supabase.auth.getUser return valid data after callback.
+3) Cookies are set for the exact current Replit host with SameSite=lax and secure=true when HTTPS.
+4) Redirect URIs used in code match what is configured in Supabase and Google.
+
+Tasks
+A) Print repository tree and list full file paths that contain these strings: supabase.auth, getUser, getSession, signInWithOAuth, redirect_uri, callback, state, code_verifier, Authorization: Bearer, service_role, anon.
+B) Show the login start function, the OAuth callback handler, and every route guard or middleware that redirects when unauthenticated. Paste their code.
+C) Add a runtime env check that logs present or missing for: SUPABASE_URL, SUPABASE_ANON_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_SITE_URL. Do not log secrets. Show the result in the terminal and also render a small banner on the login screen if anything is missing.
+D) Set auth cookies correctly for the current Replit host using the framework’s official option. Cookie domain must equal the exact host. SameSite=lax. Secure=true on HTTPS.
+E) Output the three redirect URIs you find: in code, in Supabase settings, in Google console. If the code value differs, change code to match Supabase and Google. Do not change Supabase or Google from here.
+F) Prevent premature redirects. Modify guards so they wait for initial auth hydration. Use supabase.auth.onAuthStateChange once before any redirect. If guard is on the login page, do not redirect to login again on error. Show the error instead.
+G) Remove any browser code that sends service_role or any manual Authorization: Bearer token. Only the anon key should initialize the supabase-js client.
+H) Create a temporary page at /auth-debug that renders the output of await supabase.auth.getSession() and await supabase.auth.getUser(). Include two buttons Login and Logout that call the exact methods used by the app.
+I) Test in a fresh incognito session and paste the Network request names in order: authorize, consent, callback, token, set-cookie. Confirm that after callback the session exists and guard does not bounce.
+J) Write AUTH_REPORT.md at repo root with a list of the files changed and short diffs. Include the final redirect URI in use.
+
+Make the smallest possible changes to pass acceptance criteria.

@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 import AuthCallback from "@/pages/auth-callback";
 import AuthCallbackDebug from "@/pages/auth-callback-debug";
+import AuthDebug from "@/pages/auth-debug";
 import AdminPanel from "@/pages/admin";
 import Analytics from "@/pages/analytics";
 import Leads from "@/pages/leads";
@@ -47,6 +48,7 @@ function Router() {
       <Route path="/login" component={Login} />
       <Route path="/auth/callback" component={AuthCallback} />
       <Route path="/auth/callback/debug" component={AuthCallbackDebug} />
+      <Route path="/auth-debug" component={AuthDebug} />
       
       {/* Handle Supabase OAuth redirects that might come to wrong paths */}
       <Route path="/a/:token">
