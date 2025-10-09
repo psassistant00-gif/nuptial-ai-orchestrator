@@ -9,24 +9,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: true, // Let Supabase detect OAuth callback automatically
-    debug: true, // Enable debug to troubleshoot OAuth flow
-    flowType: 'pkce',
-    storage: window.localStorage,
-    storageKey: 'sb-banmzimcadqjdjubdnkq-auth-token'
+    autoRefreshToken: true,
+    detectSessionInUrl: true, // IMPORTANT for OAuth callback
+    flowType: 'pkce',         // default in v2, keeps Safari happy
   }
 })
-
-// Safety check: If we have OAuth code but not on callback page, redirect there
-;(() => {
-  const params = new URLSearchParams(window.location.search);
-  const hasCode = params.get('code');
-  const isCallbackPage = window.location.pathname === '/auth/callback';
-  
-  if (hasCode && !isCallbackPage) {
-    console.log('⚠️ OAuth code detected on wrong page, redirecting to callback...');
-    window.location.replace(`/auth/callback${window.location.search}`);
-  }
-})()
