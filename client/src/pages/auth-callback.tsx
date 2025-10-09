@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 export default function AuthCallback() {
-  const [msg, setMsg] = useState('Connecting...');
+  const [msg, setMsg] = useState('Completing sign-in...');
   const [debugInfo, setDebugInfo] = useState<string>('');
 
   useEffect(() => {
@@ -11,34 +11,86 @@ export default function AuthCallback() {
       console.log('Full URL:', window.location.href);
       
       try {
-        setMsg('Exchanging authorization code for a session...');
-        setDebugInfo(`URL: ${window.location.href}`);
+        // Step 1: Get the session - this triggers Supabase to process the OAuth callback
+        setMsg('Getting session...');
+        console.log('Step 1: Calling getSession()...');
         
-        // IMPORTANT: use the full URL with ?code=...&state=...
-        const { data, error } = await supabase.auth.exchangeCodeForSession(window.location.href);
-
-        console.log('Exchange result:', { data, error });
-
-        if (error) {
-          console.error('❌ exchangeCodeForSession error:', error);
-          setMsg(`Auth error: ${error.message}`);
-          setDebugInfo(`Error: ${error.message} | Code: ${error.code || 'N/A'}`);
-          setTimeout(() => (window.location.href = '/login'), 3000);
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        
+        console.log('getSession result:', { sessionData, sessionError });
+        
+        if (sessionError) {
+          console.error('❌ Session error:', sessionError);
+          setMsg(`Session error: ${sessionError.message}`);
+          setDebugInfo(`Error: ${sessionError.message}`);
+          setTimeout(() => window.location.replace('/login'), 2000);
           return;
         }
 
-        if (!data.session) {
-          console.error('❌ No session returned!');
-          setMsg('No session created. Redirecting...');
-          setDebugInfo('Session is null');
-          setTimeout(() => (window.location.href = '/login'), 3000);
+        // If we have a session, we're done!
+        if (sessionData.session) {
+          console.log('✅ Session exists:', sessionData.session);
+          
+          const userEmail = sessionData.session.user.email ?? '';
+          console.log('User email:', userEmail);
+          
+          // Email allow-list check
+          const allowedEmails = [
+            'contactpsplweddings@gmail.com',
+            'pankhurisharma18@gmail.com',
+            'pankhurysharmandco@gmail.com',
+            'psassistant00@gmail.com',
+            'psncoweddings@gmail.com',
+            'salespsplweddings@gmail.com'
+          ];
+
+          if (!allowedEmails.includes(userEmail)) {
+            console.error('❌ Email not authorized:', userEmail);
+            setMsg(`Email not authorized: ${userEmail}`);
+            setDebugInfo(`Unauthorized: ${userEmail}`);
+            await supabase.auth.signOut();
+            setTimeout(() => window.location.replace('/login'), 2000);
+            return;
+          }
+
+          console.log('✅ Email authorized!');
+          setMsg('Success! Redirecting...');
+          setDebugInfo(`Logged in as: ${userEmail}`);
+          
+          // Redirect to dashboard
+          console.log('✅ Redirecting to dashboard now...');
+          setTimeout(() => window.location.replace('/dashboard'), 300);
           return;
         }
 
-        console.log('✅ Session created:', data.session);
-        console.log('User email:', data.session.user.email);
+        // No session yet - try to exchange the code
+        console.log('No session found, trying exchangeCodeForSession...');
+        setMsg('Exchanging authorization code...');
         
-        // Email allow-list check - must match Google OAuth test users exactly
+        const { data: exchangeData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(window.location.href);
+        
+        console.log('exchangeCodeForSession result:', { exchangeData, exchangeError });
+
+        if (exchangeError) {
+          console.error('❌ Exchange error:', exchangeError);
+          setMsg(`Auth error: ${exchangeError.message}`);
+          setDebugInfo(`Error: ${exchangeError.message}`);
+          setTimeout(() => window.location.replace('/login'), 2000);
+          return;
+        }
+
+        if (!exchangeData.session) {
+          console.error('❌ No session after exchange!');
+          setMsg('Could not create session');
+          setDebugInfo('Session is null after exchange');
+          setTimeout(() => window.location.replace('/login'), 2000);
+          return;
+        }
+
+        // Email check for exchanged session
+        const userEmail = exchangeData.session.user.email ?? '';
+        console.log('User email from exchange:', userEmail);
+        
         const allowedEmails = [
           'contactpsplweddings@gmail.com',
           'pankhurisharma18@gmail.com',
@@ -48,38 +100,27 @@ export default function AuthCallback() {
           'salespsplweddings@gmail.com'
         ];
 
-        const userEmail = data.session.user.email ?? '';
-        console.log('Checking email:', userEmail);
-        console.log('Against allowed list:', allowedEmails);
-
         if (!allowedEmails.includes(userEmail)) {
-          console.error('❌ Email not in allow-list:', userEmail);
+          console.error('❌ Email not authorized:', userEmail);
           setMsg(`Email not authorized: ${userEmail}`);
-          setDebugInfo(`Unauthorized email: ${userEmail}`);
+          setDebugInfo(`Unauthorized: ${userEmail}`);
           await supabase.auth.signOut();
-          setTimeout(() => (window.location.href = '/login'), 3000);
+          setTimeout(() => window.location.replace('/login'), 2000);
           return;
         }
 
-        console.log('✅ Email authorized!');
-        console.log('✅ Redirecting to dashboard...');
-
-        // Clean the querystring
-        window.history.replaceState({}, '', '/auth/callback');
-
-        setMsg('All set! Redirecting to dashboard...');
-        setDebugInfo('Success! Going to dashboard...');
+        console.log('✅ Session created and authorized!');
+        setMsg('Success! Redirecting...');
+        setDebugInfo(`Logged in as: ${userEmail}`);
         
-        // Give a moment for logs to show
-        setTimeout(() => {
-          window.location.replace('/dashboard');
-        }, 500);
+        console.log('✅ Redirecting to dashboard now...');
+        setTimeout(() => window.location.replace('/dashboard'), 300);
         
       } catch (e: any) {
-        console.error('❌ Callback fatal error:', e);
+        console.error('❌ Fatal error in callback:', e);
         setMsg(`Unexpected error: ${e.message}`);
-        setDebugInfo(`Fatal: ${e.message} | ${e.stack?.substring(0, 100)}`);
-        setTimeout(() => (window.location.href = '/login'), 3000);
+        setDebugInfo(`Fatal: ${e.message}`);
+        setTimeout(() => window.location.replace('/login'), 2000);
       }
     })();
   }, []);

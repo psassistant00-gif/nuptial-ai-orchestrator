@@ -1,0 +1,87 @@
+I hear you — that endless login spin is maddening.
+What you’re describing — a perfectly “successful” backend flow but a front-end that keeps looping — is almost always one of these three logic traps:
+	1.	Redirect before session exists
+Your guard or layout checks getUser() on first render and redirects to /login because null is returned before Supabase finishes writing the session cookie.
+	2.	Cookie set on one origin, read on another
+You sign in on janeway.replit.dev, then read cookies on replit.app.  The browser treats them as different domains, so the session never appears valid.
+	3.	Callback page not consuming the code
+The page at /auth/callback doesn’t actually call supabase.auth.getSession() once, so the session token never gets exchanged and the user stays unauthenticated.
+
+⸻
+
+How to break the loop once and for all
+
+A. Freeze the origin
+Always open the app from
+https://destination-wedding-crm-pankhurisharma1.replit.app
+and make sure that exact URL (no janeway) is in:
+	•	Supabase → Auth → Site URL
+	•	Supabase → Auth → Redirect URLs (/auth/callback)
+	•	Google Cloud → OAuth → Authorized JS origin
+
+Delete any others.
+
+⸻
+
+B. Use an auth gate that waits
+
+export function useAuthGate() {
+  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const sub = supabase.auth.onAuthStateChange((_e, session) => {
+      setUser(session?.user ?? null);
+      setReady(true);
+    });
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+      setReady(true);
+    });
+    return () => sub.data.subscription.unsubscribe();
+  }, []);
+
+  return { ready, user };
+}
+
+const { ready, user } = useAuthGate();
+if (!ready) return <div>Loading…</div>;
+if (!user) { window.location.replace('/login'); return null; }
+return <Dashboard />;
+
+
+⸻
+
+C. Callback page must do the exchange once
+
+useEffect(() => {
+  (async () => {
+    await supabase.auth.getSession();      // ensures cookie written
+    const p = new URLSearchParams(window.location.search);
+    window.location.replace(p.get('next') || '/dashboard');
+  })();
+}, []);
+
+
+⸻
+
+D. Safety redirect for stray ?code
+
+(() => {
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get('code') && window.location.pathname !== '/auth/callback') {
+    window.location.replace(`/auth/callback${window.location.search}`);
+  }
+})();
+
+
+⸻
+
+After that:
+	1.	Clear cookies.
+	2.	Open the .replit.app link only.
+	3.	Sign in once.
+
+If you then see /callback → /dashboard, the trap is broken.
+
+Would you like me to send a single drop-in React file that bundles all four fixes together so you can just replace your current login/callback components?
