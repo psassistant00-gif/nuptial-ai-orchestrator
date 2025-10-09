@@ -23,6 +23,7 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     const allowedEmails = [
       'contactpsplweddings@gmail.com',
       'pankhurisharma18@gmail.com',
+      'pankhurisharma12@gmail.com',
       'pankhurysharmandco@gmail.com',
       'psassistant00@gmail.com',
       'psncoweddings@gmail.com',
