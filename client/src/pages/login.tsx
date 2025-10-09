@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/lib/supabaseClient";
@@ -8,10 +8,25 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
-  // CRITICAL DEBUG - This should appear in console
-  console.log("=== LOGIN PAGE LOADED ===");
-  console.log("Current URL:", window.location.href);
-  console.log("Supabase client initialized:", !!supabase);
+  // Clear any stale sessions on login page load
+  useEffect(() => {
+    console.debug("[login] Checking for existing session...");
+    supabase.auth.getSession().then(({ data, error: sessionError }) => {
+      if (sessionError) {
+        console.debug("[login] Session error, clearing:", sessionError);
+        supabase.auth.signOut();
+      } else if (!data.session) {
+        console.debug("[login] No session found - ready for login");
+      } else {
+        console.debug("[login] Valid session exists, redirecting to dashboard");
+        window.location.replace('/dashboard');
+      }
+    });
+  }, []);
+  
+  console.debug("[login] Page loaded");
+  console.debug("[login] Current URL:", window.location.href);
+  console.debug("[login] Supabase client initialized:", !!supabase);
 
   const handleGoogleSignIn = async () => {
     console.debug("[login] Starting Google OAuth...");
