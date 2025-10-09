@@ -25,6 +25,14 @@ import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
+// Safety net: forward stray ?code to callback
+(() => {
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get('code') && window.location.pathname !== '/auth/callback') {
+    window.location.replace(`/auth/callback${window.location.search}`);
+  }
+})();
+
 function Router() {
   return (
     <Switch>
