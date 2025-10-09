@@ -15,3 +15,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     flowType: 'pkce',         // default in v2, keeps Safari happy
   }
 })
+
+// Expose supabase globally for debugging
+if (typeof window !== 'undefined') {
+  (window as any).supabase = supabase;
+}
