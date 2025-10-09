@@ -1,0 +1,94 @@
+Great—your Supabase Site URL and Redirect URL look correct in the screenshot.
+That means the remaining loop is almost certainly in the app side (missing redirectTo, callback not handling the session, or guard redirecting too early).
+
+Do these three copy-paste fixes in your app and it will land on /dashboard:
+
+1) Login button (must pass redirectTo)
+
+// login.tsx (or wherever you trigger Google signin)
+import { supabase } from '../lib/supabaseClient';
+
+export async function signInWithGoogle() {
+  const next = encodeURIComponent('/dashboard');
+  await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback?next=${next}`,
+      queryParams: { prompt: 'consent' }
+    }
+  });
+}
+
+2) Auth callback route (resolve session → send to next)
+
+// routes/AuthCallback.tsx
+import { useEffect } from 'react';
+import { supabase } from '../lib/supabaseClient';
+
+export default function AuthCallback() {
+  useEffect(() => {
+    (async () => {
+      await supabase.auth.getSession(); // ensures cookie/session is set
+      const p = new URLSearchParams(window.location.search);
+      const next = p.get('next') || '/dashboard';
+      // tiny delay avoids race on some hosts
+      setTimeout(() => window.location.replace(next), 10);
+    })();
+  }, []);
+  return <div>Signing you in…</div>;
+}
+
+3) Guard for protected pages (don’t kick to /login until ready)
+
+// hooks/useAuthGate.ts
+import { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabaseClient';
+
+export function useAuthGate() {
+  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    const sub = supabase.auth.onAuthStateChange((_e, session) => {
+      setUser(session?.user ?? null);
+      setReady(true);
+    });
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+      setReady(true);
+    });
+    return () => sub.data.subscription.unsubscribe();
+  }, []);
+
+  return { ready, user };
+}
+
+// usage in a protected page:
+const { ready, user } = useAuthGate();
+if (!ready) return <div>Loading…</div>;
+if (!user) { window.location.replace('/login'); return null; }
+return <Dashboard />;
+
+Optional safety net (adds 1 line of defense)
+
+At your app bootstrap (e.g., main.tsx or App.tsx) add:
+
+(() => {
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get('code') && window.location.pathname !== '/auth/callback') {
+    window.location.replace(`/auth/callback${window.location.search}`);
+  }
+})();
+
+Final checks (1 minute)
+	•	Use only this origin while testing: https://destination-wedding-crm-pankhurisharma1.replit.app (don’t open the janeway preview).
+	•	In Google Cloud → Credentials → OAuth client:
+	•	Authorized JS origins: https://destination-wedding-crm-pankhurisharma1.replit.app
+	•	Authorized redirect URIs: https://<YOUR_SUPABASE_PROJECT>.supabase.co/auth/v1/callback
+	•	Clear cookies, try again. In DevTools → Network, you should see:
+…/authorize → Google → /callback (Supabase) → /auth/callback (your app) → /dashboard.
+
+If you still loop after these exact changes, tell me:
+	•	the current Google “Authorized redirect URI” string,
+	•	and confirm you launched the .replit.app URL (not janeway).
+I’ll align them line-by-line.

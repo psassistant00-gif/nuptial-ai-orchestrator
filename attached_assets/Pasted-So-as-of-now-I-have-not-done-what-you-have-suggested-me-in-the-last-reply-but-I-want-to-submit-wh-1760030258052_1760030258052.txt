@@ -1,0 +1,185 @@
+So, as of now, I have not done what you have suggested me in the last reply, but I want to submit what something I found in SuperVase as a JSON prompt. 
+
+{
+  "event_message": "GET | 200 | 13.212.250.24 | 98bf7c0faa101d1c | https://banmzimcadqjdjubdnkq.supabase.co/auth/v1/health | @supabase-infra/mgmt-api/898f749",
+  "id": "6b19621c-292e-4ede-8ed5-214e2fdd424d",
+  "metadata": [
+    {
+      "load_balancer_experimental_routing": null,
+      "load_balancer_geo_aware_info": [],
+      "load_balancer_redirect_identifier": null,
+      "logflare_worker": [
+        {
+          "worker_id": "90CFBT"
+        }
+      ],
+      "request": [
+        {
+          "cf": [
+            {
+              "asOrganization": "Amazon Data Services Singapore",
+              "asn": 16509,
+              "botManagement": [
+                {
+                  "corporateProxy": false,
+                  "detectionIds": [],
+                  "ja3Hash": "1a28e69016765d92e3b381168d68922c",
+                  "ja4": "t13d5911h1_a33745022dd6_1f22a2ca17c4",
+                  "ja4Signals": [
+                    {
+                      "browser_ratio_1h": 0.10367678850889,
+                      "cache_ratio_1h": 0.12434801459312,
+                      "h2h3_ratio_1h": 0.0010981386294588,
+                      "heuristic_ratio_1h": 0.039232946932316,
+                      "ips_quantile_1h": 0.99978440999985,
+                      "ips_rank_1h": 201,
+                      "paths_rank_1h": 95,
+                      "reqs_quantile_1h": 0.99991095066071,
+                      "reqs_rank_1h": 83,
+                      "uas_rank_1h": 172
+                    }
+                  ],
+                  "jsDetection": [
+                    {
+                      "passed": false
+                    }
+                  ],
+                  "score": 6,
+                  "staticResource": false,
+                  "verifiedBot": false
+                }
+              ],
+              "city": "Singapore",
+              "clientAcceptEncoding": "gzip, deflate, br",
+              "clientTcpRtt": 2,
+              "clientTrustScore": 6,
+              "colo": "SIN",
+              "continent": "AS",
+              "country": "SG",
+              "edgeRequestKeepAliveStatus": 1,
+              "httpProtocol": "HTTP/1.1",
+              "isEUCountry": null,
+              "latitude": "1.28967",
+              "longitude": "103.85007",
+              "metroCode": null,
+              "postalCode": "018989",
+              "region": null,
+              "regionCode": null,
+              "requestPriority": null,
+              "timezone": "Asia/Singapore",
+              "tlsCipher": "AEAD-AES256-GCM-SHA384",
+              "tlsClientAuth": [
+                {
+                  "certPresented": "0",
+                  "certRevoked": "0",
+                  "certVerified": "NONE"
+                }
+              ],
+              "tlsClientCiphersSha1": "JZtiTn8H/ntxORk+XXvU2EvNoz8=",
+              "tlsClientExtensionsSha1": "Y7DIC8A6G0/aXviZ8ie/xDbJb7g=",
+              "tlsClientExtensionsSha1Le": "6e+q3vPm88rSgMTN/h7WTTxQ2wQ=",
+              "tlsClientHelloLength": "396",
+              "tlsClientRandom": "XJ4PrRaTcsVJZHLOmMNslTs0lgm1aVVpMgHbRSBj/3Q=",
+              "tlsExportedAuthenticator": [
+                {
+                  "clientFinished": "6f3509cb33cfb56ccdcd441b1dab16e49652f2ed6e7f214d68951ca71532b9bfc4b305641423d5b4770af0e4e70c6520",
+                  "clientHandshake": "6486fa54ed777d0806f349cc3ee814a1f7336ac6cd41d7c04ed649545026bdb9e7ad4eb1c4bebe4ea5c7e2d8f40969cb",
+                  "serverFinished": "49e9b00d89a15153be4b3233187ab3390b62acd81162427ec43f933fdf9cf2800a48ba08f6fab8e829a11530d94c8fd9",
+                  "serverHandshake": "90cc8ecfd3604e58e7671e5fa939d2f8fe5f638658d9e903e3605efc66a46371208692f6a38bb09eb094f5d57ab6e50e"
+                }
+              ],
+              "tlsVersion": "TLSv1.3",
+              "verifiedBotCategory": null
+            }
+          ],
+          "headers": [
+            {
+              "accept": "application/json",
+              "cf_cache_status": null,
+              "cf_connecting_ip": "13.212.250.24",
+              "cf_ipcountry": "SG",
+              "cf_ray": "98bf7c0faa101d1c",
+              "content_length": null,
+              "content_location": null,
+              "content_range": null,
+              "content_type": "application/json",
+              "date": null,
+              "host": "banmzimcadqjdjubdnkq.supabase.co",
+              "prefer": null,
+              "range": null,
+              "referer": null,
+              "sb_gateway_mode": null,
+              "sb_gateway_version": null,
+              "user_agent": "@supabase-infra/mgmt-api/898f749",
+              "x_client_info": null,
+              "x_forwarded_host": null,
+              "x_forwarded_proto": "https",
+              "x_forwarded_user_agent": null,
+              "x_kong_proxy_latency": null,
+              "x_kong_upstream_latency": null,
+              "x_real_ip": "13.212.250.24"
+            }
+          ],
+          "host": "banmzimcadqjdjubdnkq.supabase.co",
+          "method": "GET",
+          "path": "/auth/v1/health",
+          "port": null,
+          "protocol": "https:",
+          "sb": [
+            {
+              "apikey": [],
+              "auth_user": null,
+              "jwt": [
+                {
+                  "apikey": [
+                    {
+                      "invalid": null,
+                      "payload": [
+                        {
+                          "algorithm": "HS256",
+                          "expires_at": 2071729368,
+                          "issuer": "supabase",
+                          "role": "anon",
+                          "signature_prefix": "Y0SSpI",
+                          "subject": null
+                        }
+                      ]
+                    }
+                  ],
+                  "authorization": []
+                }
+              ]
+            }
+          ],
+          "search": null,
+          "url": "https://banmzimcadqjdjubdnkq.supabase.co/auth/v1/health"
+        }
+      ],
+      "response": [
+        {
+          "headers": [
+            {
+              "cf_cache_status": "DYNAMIC",
+              "cf_ray": "98bf7c0fc7f21d1c-SIN",
+              "content_length": null,
+              "content_location": null,
+              "content_range": null,
+              "content_type": "application/json",
+              "date": "Thu, 09 Oct 2025 17:09:15 GMT",
+              "sb_gateway_mode": null,
+              "sb_gateway_version": "1",
+              "sb_request_id": "0199c9f2-c5d5-7a4a-979d-5e2707a79ead",
+              "transfer_encoding": "chunked",
+              "x_kong_proxy_latency": null,
+              "x_kong_upstream_latency": null,
+              "x_sb_error_code": null
+            }
+          ],
+          "origin_time": 212,
+          "status_code": 200
+        }
+      ]
+    }
+  ],
+  "timestamp": 1760029754837000
+}
