@@ -48,7 +48,9 @@ export default function Login() {
       }
 
       const next = encodeURIComponent('/dashboard');
-      const redirectTo = `${window.location.origin}/auth/callback?next=${next}`;
+      // CRITICAL: Always use production URL for OAuth, not window.location.origin
+      const productionUrl = 'https://destination-wedding-crm-pankhurisharma1.replit.app';
+      const redirectTo = `${productionUrl}/auth/callback?next=${next}`;
       console.debug("[login] OAuth redirect URL:", redirectTo);
       
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
