@@ -1,6 +1,7 @@
 import { useLocation } from 'wouter';
 import { useToast } from "@/hooks/use-toast";
 import { useAuthGate } from '@/hooks/useAuthGate';
+import { supabase } from '@/lib/supabaseClient';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/supabaseClient";
 import { Chrome } from "lucide-react";
 
 export default function Login() {
@@ -14,16 +14,24 @@ export default function Login() {
   console.log("Supabase client initialized:", !!supabase);
 
   const handleGoogleSignIn = async () => {
-    console.log("=== BUTTON CLICKED ===");
+    console.debug("[login] Starting Google OAuth...");
     setIsLoading(true);
     setError(null);
     
     try {
+      // Check if already logged in
+      const { data: existingSession } = await supabase.auth.getSession();
+      if (existingSession?.session) {
+        console.debug("[login] Already have session, redirecting to dashboard");
+        window.location.replace('/dashboard');
+        return;
+      }
+
       const next = encodeURIComponent('/dashboard');
       const redirectTo = `${window.location.origin}/auth/callback?next=${next}`;
-      console.log("Starting OAuth with redirect:", redirectTo);
+      console.debug("[login] OAuth redirect URL:", redirectTo);
       
-      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: redirectTo,
@@ -34,17 +42,17 @@ export default function Login() {
       });
 
       if (oauthError) {
-        console.error("OAuth initiation error:", oauthError);
+        console.error("[login] OAuth initiation error:", oauthError);
         setError(`OAuth error: ${oauthError.message}`);
         setIsLoading(false);
         return;
       }
       
-      console.log("OAuth initiated successfully:", data);
+      console.debug("[login] OAuth initiated, redirecting to Google...");
       // The browser will redirect to Google, so we won't reach here
       
     } catch (err: any) {
-      console.error("Unexpected error in handleGoogleSignIn:", err);
+      console.error("[login] Unexpected error:", err);
       setError(`Unexpected error: ${err.message}`);
       setIsLoading(false);
     }

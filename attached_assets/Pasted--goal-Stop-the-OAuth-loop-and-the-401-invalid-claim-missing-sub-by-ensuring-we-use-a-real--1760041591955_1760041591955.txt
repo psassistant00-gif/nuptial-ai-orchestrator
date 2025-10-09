@@ -1,0 +1,108 @@
+{
+  "goal": "Stop the OAuth loop and the `401 invalid claim: missing sub` by ensuring we use a real Supabase Auth access token (not API key), parse the OAuth return on /auth/callback before any redirect, and keep a single origin throughout the flow.",
+  "base_url": "https://destination-wedding-crm-pankhurisharma1.replit.app",
+  "checks": [
+    {
+      "name": "Verify single origin",
+      "type": "assert",
+      "steps": [
+        "Confirm we are testing ONLY the deploy URL above. Do NOT open janeway.replit.dev.",
+        "Search project for any hardcoded 'janeway.replit.dev' or other hosts and remove them."
+      ]
+    },
+    {
+      "name": "Env vars exist",
+      "type": "assert",
+      "steps": [
+        "Open Replit -> Secrets and ensure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are present and correct.",
+        "Fail the run if either is missing."
+      ]
+    }
+  ],
+  "file_tasks": [
+    {
+      "name": "Create/normalize Supabase client",
+      "target": "src/lib/supabaseClient.ts",
+      "action": "replace_with",
+      "content": "import { createClient } from '@supabase/supabase-js';\n\nconst SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL!;\nconst SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY!;\n\nexport const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {\n  auth: {\n    persistSession: true,\n    autoRefreshToken: true,\n    detectSessionInUrl: true,\n    flowType: 'pkce'\n  }\n});\n\n// Expose for console debugging\nif (typeof window !== 'undefined') {\n  (window as any).supabase = supabase;\n}\n"
+    },
+    {
+      "name": "Force any stray ?code/#access_token to callback BEFORE the app boots",
+      "target": "src/main.tsx|src/App.tsx",
+      "action": "prepend_snippet_if_absent",
+      "content": "(() => {\n  try {\n    const qs = new URLSearchParams(window.location.search);\n    const hasCode = !!qs.get('code');\n    const hasHash = typeof window.location.hash === 'string' && window.location.hash.includes('access_token');\n    if ((hasCode || hasHash) && window.location.pathname !== '/auth/callback') {\n      window.location.replace(`/auth/callback${window.location.search}${window.location.hash}`);\n    }\n  } catch {}\n})();\n"
+    },
+    {
+      "name": "Login page uses redirectTo with next=/dashboard",
+      "find": ["src/pages/Login.tsx", "src/routes/Login.tsx", "src/pages/login.tsx", "src/login.tsx"],
+      "action": "ensure_login_logic",
+      "edits": [
+        {
+          "type": "insert_or_replace_function",
+          "signature": "async function signInWithGoogle()",
+          "content": "async function signInWithGoogle() {\n  const next = encodeURIComponent('/dashboard');\n  await supabase.auth.signInWithOAuth({\n    provider: 'google',\n    options: {\n      redirectTo: `${window.location.origin}/auth/callback?next=${next}`,\n      queryParams: { prompt: 'consent' }\n    }\n  });\n}\n"
+        },
+        {
+          "type": "insert_on_mount_once",
+          "content": "supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.replace('/dashboard'); });"
+        }
+      ],
+      "imports": ["import { supabase } from '../lib/supabaseClient';"]
+    },
+    {
+      "name": "Auth callback page parses session BEFORE redirect",
+      "find": ["src/pages/AuthCallback.tsx", "src/routes/AuthCallback.tsx", "src/pages/auth-callback.tsx", "src/pages/auth/callback.tsx", "src/auth/callback.tsx"],
+      "action": "replace_with",
+      "content": "import { useEffect } from 'react';\nimport { supabase } from '../lib/supabaseClient';\n\nexport default function AuthCallback() {\n  useEffect(() => {\n    (async () => {\n      const { data, error } = await supabase.auth.getSession();\n      console.debug('[callback] getSession', { hasSession: !!data?.session, error });\n\n      // If implicit flow sent tokens in hash and they weren't parsed yet, give detectSessionInUrl one more tick\n      if (!data.session && (window.location.search.includes('code') || window.location.hash.includes('access_token'))) {\n        await new Promise(r => setTimeout(r, 20));\n        const retry = await supabase.auth.getSession();\n        console.debug('[callback] retry getSession', { hasSession: !!retry.data?.session, error: retry.error });\n      }\n\n      const params = new URLSearchParams(window.location.search);\n      const next = params.get('next') || '/dashboard';\n      setTimeout(() => window.location.replace(next), 10);\n    })();\n  }, []);\n  return <div>Signing you in…</div>;\n}\n"
+    },
+    {
+      "name": "Guard for protected routes waits until auth is ready",
+      "target": "src/hooks/useAuthGate.ts",
+      "action": "replace_with",
+      "content": "import { useEffect, useState } from 'react';\nimport { supabase } from '../lib/supabaseClient';\n\nexport function useAuthGate() {\n  const [ready, setReady] = useState(false);\n  const [user, setUser] = useState<any>(null);\n\n  useEffect(() => {\n    const sub = supabase.auth.onAuthStateChange((_e, session) => {\n      setUser(session?.user ?? null);\n      setReady(true);\n    });\n    supabase.auth.getSession().then(({ data }) => {\n      setUser(data.session?.user ?? null);\n      setReady(true);\n    });\n    return () => sub.data.subscription.unsubscribe();\n  }, []);\n\n  return { ready, user };\n}\n"
+    },
+    {
+      "name": "Block any accidental auto-login on callback",
+      "type": "search_and_assert_absent",
+      "search_patterns": ["signInWithOAuth(", "supabase.auth.signIn", "startOAuth", "login()"],
+      "scope_hint": "AuthCallback and any file under /auth/* should NOT call sign-in. If found, remove."
+    },
+    {
+      "name": "Ban wrong token usage (missing sub)",
+      "type": "search_and_fix",
+      "search_patterns": [
+        "fetch\\(.*?/auth/v1/user",
+        "Authorization:\\s*`?Bearer\\s*\\${?\\s*import\\.meta\\.env\\.VITE_SUPABASE_ANON_KEY\\s*}?",
+        "Authorization:\\s*Bearer\\s*[\"']?\\w{10,}[\"']?"
+      ],
+      "fix": "Replace any manual calls to /auth/v1/user with `const { data, error } = await supabase.auth.getUser();` and NEVER send the anon key as Bearer. If server-side fetch is required, first get the user's access token via supabase.auth.getSession() and pass THAT token."
+    }
+  ],
+  "instrumentation": [
+    {
+      "name": "Console probes (keep during testing)",
+      "snippets": [
+        "window.__authProbe = async () => { const s = await supabase.auth.getSession(); const u = await supabase.auth.getUser(); console.log('[probe]', { origin: location.origin, hasSession: !!s.data.session, user: u.data?.user?.email, sErr: s.error, uErr: u.error }); };",
+        "console.debug('[boot] origin', location.origin);"
+      ],
+      "where": "Add to app bootstrap after the safety redirect snippet."
+    }
+  ],
+  "manual_verification": [
+    "Open an Incognito window.",
+    "Visit the base_url above (NOT janeway).",
+    "Click Continue with Google.",
+    "In the Network tab you should see: your app → supabase.co/auth/v1/authorize → accounts.google.com → supabase.co/auth/v1/callback → **/auth/callback** → **/dashboard**.",
+    "After landing, run `__authProbe()` in the console. Expect: hasSession: true, user: <your email>, no 401."
+  ],
+  "success_criteria": [
+    "No redirects to /login after successful Google login.",
+    "Console probe shows hasSession: true and a user email.",
+    "No 401 missing sub; no manual fetches to /auth/v1/user without Bearer <access_token>."
+  ],
+  "rollback": "If something breaks, revert only the last edited file; the rest are safe. Keep the safety redirect snippet in place for future resilience.",
+  "notes": [
+    "Supabase settings are already correct; this playbook fixes the code path that redirected before session parse.",
+    "The `missing sub` error happens when code is calling getUser() with a non-auth JWT (like anon key) or before session exists. This removes those cases."
+  ]
+}

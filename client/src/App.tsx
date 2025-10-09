@@ -25,11 +25,17 @@ import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
-// Safety net: forward stray ?code to callback
+// Safety net: forward stray OAuth params to callback BEFORE app boots
 (() => {
-  const qs = new URLSearchParams(window.location.search);
-  if (qs.get('code') && window.location.pathname !== '/auth/callback') {
-    window.location.replace(`/auth/callback${window.location.search}`);
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    const hasCode = !!qs.get('code');
+    const hasHash = typeof window.location.hash === 'string' && window.location.hash.includes('access_token');
+    if ((hasCode || hasHash) && window.location.pathname !== '/auth/callback') {
+      window.location.replace(`/auth/callback${window.location.search}${window.location.hash}`);
+    }
+  } catch (err) {
+    console.error('[safety-net] Error checking OAuth params:', err);
   }
 })();
 
