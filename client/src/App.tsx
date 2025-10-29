@@ -7,9 +7,6 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 import Signup from "@/pages/signup";
-import AuthCallback from "@/pages/auth-callback";
-import AuthCallbackDebug from "@/pages/auth-callback-debug";
-import AuthDebug from "@/pages/auth-debug";
 import AdminPanel from "@/pages/admin";
 import Analytics from "@/pages/analytics";
 import Leads from "@/pages/leads";
@@ -27,19 +24,7 @@ import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
-// Safety net: forward stray OAuth params to callback BEFORE app boots
-(() => {
-  try {
-    const qs = new URLSearchParams(window.location.search);
-    const hasCode = !!qs.get('code');
-    const hasHash = typeof window.location.hash === 'string' && window.location.hash.includes('access_token');
-    if ((hasCode || hasHash) && window.location.pathname !== '/auth/callback') {
-      window.location.replace(`/auth/callback${window.location.search}${window.location.hash}`);
-    }
-  } catch (err) {
-    console.error('[safety-net] Error checking OAuth params:', err);
-  }
-})();
+// Email/password authentication - no OAuth redirect handling needed
 
 function Router() {
   return (
@@ -48,18 +33,6 @@ function Router() {
       <Route path="/terms" component={TermsOfService} />
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
-      <Route path="/auth/callback" component={AuthCallback} />
-      <Route path="/auth/callback/debug" component={AuthCallbackDebug} />
-      <Route path="/auth-debug" component={AuthDebug} />
-      
-      {/* Handle Supabase OAuth redirects that might come to wrong paths */}
-      <Route path="/a/:token">
-        {(params) => {
-          console.log("Caught malformed OAuth redirect, fixing...");
-          window.location.href = window.location.href.replace(/\/a\/[^#]*/, '/auth/callback');
-          return null;
-        }}
-      </Route>
       
       <Route path="/admin">
         <ProtectedRoute requiredRole="admin">
