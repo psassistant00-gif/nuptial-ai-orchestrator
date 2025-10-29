@@ -1,81 +1,68 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { supabase } from "@/lib/supabaseClient";
-import { checkEnv, EnvStatus } from "@/lib/envCheck";
-import { Chrome } from "lucide-react";
+import { Mail, Lock, LogIn } from "lucide-react";
+
+const ALLOWED_EMAILS = [
+  'contactpsplweddings@gmail.com',
+  'pankhurisharma18@gmail.com',
+  'pankhurisharma12@gmail.com',
+  'pankhurysharmandco@gmail.com',
+  'psassistant00@gmail.com',
+  'psncoweddings@gmail.com',
+  'salespsplweddings@gmail.com'
+];
 
 export default function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [envStatus, setEnvStatus] = useState<EnvStatus | null>(null);
   
-  // Check environment and existing session
+  // Check for existing session
   useEffect(() => {
-    const env = checkEnv();
-    setEnvStatus(env);
-    
-    console.debug("[login] Checking for existing session...");
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (sessionError) {
-        console.debug("[login] Session error, clearing:", sessionError);
-        supabase.auth.signOut();
-      } else if (!data.session) {
-        console.debug("[login] No session found - ready for login");
-      } else {
-        console.debug("[login] Valid session exists, redirecting to dashboard");
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) {
         window.location.replace('/dashboard');
       }
     });
   }, []);
-  
-  console.debug("[login] Page loaded");
-  console.debug("[login] Current URL:", window.location.href);
-  console.debug("[login] Supabase client initialized:", !!supabase);
 
-  const handleGoogleSignIn = async () => {
-    console.debug("[login] Starting Google OAuth...");
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
     setIsLoading(true);
     setError(null);
-    
+
     try {
-      // Check if already logged in
-      const { data: existingSession } = await supabase.auth.getSession();
-      if (existingSession?.session) {
-        console.debug("[login] Already have session, redirecting to dashboard");
-        window.location.replace('/dashboard');
-        return;
-      }
-
-      const next = encodeURIComponent('/dashboard');
-      const site = import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin;
-      const productionUrl = site;
-      const redirectTo = `${productionUrl}/auth/callback?next=${next}`;
-      console.debug("[login] OAuth redirect URL:", redirectTo);
-      
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: redirectTo,
-          queryParams: {
-            prompt: 'consent',
-          }
-        }
-      });
-
-      if (oauthError) {
-        console.error("[login] OAuth initiation error:", oauthError);
-        setError(`OAuth error: ${oauthError.message}`);
+      // Check if email is in allowlist
+      if (!ALLOWED_EMAILS.includes(email.toLowerCase().trim())) {
+        setError("This email address is not authorized. Please contact your administrator.");
         setIsLoading(false);
         return;
       }
-      
-      console.debug("[login] OAuth initiated, redirecting to Google...");
-      // The browser will redirect to Google, so we won't reach here
-      
+
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: password,
+      });
+
+      if (signInError) {
+        console.error("Sign in error:", signInError);
+        setError(signInError.message);
+        setIsLoading(false);
+        return;
+      }
+
+      if (data.session) {
+        console.log("Login successful, redirecting to dashboard");
+        window.location.replace('/dashboard');
+      }
     } catch (err: any) {
-      console.error("[login] Unexpected error:", err);
-      setError(`Unexpected error: ${err.message}`);
+      console.error("Login error:", err);
+      setError(err.message || "An unexpected error occurred");
       setIsLoading(false);
     }
   };
@@ -87,28 +74,14 @@ export default function Login() {
           <CardTitle className="text-3xl font-serif text-gray-800">
             Nuptial AI
           </CardTitle>
-          <p className="text-gray-600">Orchestrator</p>
+          <CardDescription>Orchestrator</CardDescription>
         </CardHeader>
         <CardContent>
-          {envStatus && envStatus.missing.length > 0 && (
-            <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
-              <p className="text-sm font-medium text-orange-800 mb-1">⚠️ Configuration Issue</p>
-              <p className="text-xs text-orange-700">
-                Missing environment variables: {envStatus.missing.join(', ')}
-              </p>
-            </div>
-          )}
-          
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-            <p className="text-sm font-medium text-blue-800 mb-2">🔒 Secure Access</p>
+            <p className="text-sm font-medium text-blue-800 mb-1">🔒 Secure Access</p>
             <p className="text-xs text-blue-700">
-              Sign in with your Google account. Only authorized email addresses can access this system.
+              Sign in with your authorized email address. Only team members can access this system.
             </p>
-            {envStatus && (
-              <p className="text-xs text-blue-600 mt-2">
-                Redirect: {envStatus.redirectUri}
-              </p>
-            )}
           </div>
           
           {error && (
@@ -118,22 +91,65 @@ export default function Login() {
             </div>
           )}
           
-          <Button
-            onClick={handleGoogleSignIn}
-            className="w-full bg-white hover:bg-gray-50 text-gray-700 border border-gray-300"
-            disabled={isLoading}
-            data-testid="button-google-signin"
-          >
-            <Chrome className="w-4 h-4 mr-3" />
-            {isLoading ? "Connecting..." : "Continue with Google"}
-          </Button>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="your@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="pl-9"
+                  data-testid="input-email"
+                  autoComplete="email"
+                />
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="pl-9"
+                  data-testid="input-password"
+                  autoComplete="current-password"
+                />
+              </div>
+            </div>
+            
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isLoading}
+              data-testid="button-login"
+            >
+              <LogIn className="w-4 h-4 mr-2" />
+              {isLoading ? "Signing in..." : "Sign In"}
+            </Button>
+          </form>
           
           <div className="mt-6 text-center">
-            <p className="text-xs text-gray-500">
-              Powered by secure OAuth authentication
+            <p className="text-xs text-gray-500 mb-2">
+              Don't have an account?{" "}
+              <a href="/signup" className="text-gold-600 hover:underline">
+                Sign up here
+              </a>
+            </p>
+            <p className="text-xs text-gray-400">
+              Powered by secure email authentication
             </p>
           </div>
-
         </CardContent>
       </Card>
     </div>

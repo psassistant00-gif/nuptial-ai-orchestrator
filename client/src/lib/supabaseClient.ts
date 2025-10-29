@@ -7,7 +7,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: true,
+    detectSessionInUrl: false, // Disabled since we're not using OAuth
     flowType: 'pkce'
   }
 });
@@ -28,4 +28,4 @@ if (typeof window !== 'undefined') {
   };
 }
 
-console.debug('[boot] origin', location.origin);
+console.debug('[boot] Email/password auth enabled');

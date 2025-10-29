@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
+import Signup from "@/pages/signup";
 import AuthCallback from "@/pages/auth-callback";
 import AuthCallbackDebug from "@/pages/auth-callback-debug";
 import AuthDebug from "@/pages/auth-debug";
@@ -46,6 +47,7 @@ function Router() {
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/terms" component={TermsOfService} />
       <Route path="/login" component={Login} />
+      <Route path="/signup" component={Signup} />
       <Route path="/auth/callback" component={AuthCallback} />
       <Route path="/auth/callback/debug" component={AuthCallbackDebug} />
       <Route path="/auth-debug" component={AuthDebug} />
