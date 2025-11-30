@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { supabase } from "@/lib/supabaseClient";
-import { Mail, Lock, UserPlus, User } from "lucide-react";
+import { Mail, Lock, UserPlus, User, AlertCircle } from "lucide-react";
 
 const ALLOWED_EMAILS = [
   'contactpsplweddings@gmail.com',
@@ -23,18 +23,21 @@ export default function Signup() {
   const [fullName, setFullName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorType, setErrorType] = useState<'config' | 'auth' | null>(null);
   const [success, setSuccess] = useState(false);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
+    setErrorType(null);
     setSuccess(false);
 
     try {
       // Validate email is in allowlist
       if (!ALLOWED_EMAILS.includes(email.toLowerCase().trim())) {
         setError("This email address is not authorized. Only team members can create accounts.");
+        setErrorType('auth');
         setIsLoading(false);
         return;
       }
@@ -42,6 +45,7 @@ export default function Signup() {
       // Validate password match
       if (password !== confirmPassword) {
         setError("Passwords do not match");
+        setErrorType('auth');
         setIsLoading(false);
         return;
       }
@@ -49,9 +53,12 @@ export default function Signup() {
       // Validate password strength
       if (password.length < 6) {
         setError("Password must be at least 6 characters long");
+        setErrorType('auth');
         setIsLoading(false);
         return;
       }
+
+      console.log("Attempting signup for:", email);
 
       const { data, error: signUpError } = await supabase.auth.signUp({
         email: email.trim(),
@@ -65,7 +72,19 @@ export default function Signup() {
 
       if (signUpError) {
         console.error("Sign up error:", signUpError);
-        setError(signUpError.message);
+        
+        // Check for specific Supabase configuration errors
+        if (signUpError.message.includes('Email signups are disabled') || 
+            signUpError.message.includes('Signups not allowed')) {
+          setError("Email authentication is not enabled in Supabase. Please enable the Email provider in your Supabase dashboard under Authentication > Providers.");
+          setErrorType('config');
+        } else if (signUpError.message.includes('already registered')) {
+          setError("An account with this email already exists. Please login instead.");
+          setErrorType('auth');
+        } else {
+          setError(signUpError.message);
+          setErrorType('auth');
+        }
         setIsLoading(false);
         return;
       }
@@ -74,7 +93,7 @@ export default function Signup() {
         setSuccess(true);
         console.log("Signup successful");
         
-        // Auto-login after successful signup
+        // Auto-redirect to login after successful signup
         setTimeout(() => {
           window.location.replace('/login');
         }, 2000);
@@ -82,6 +101,7 @@ export default function Signup() {
     } catch (err: any) {
       console.error("Signup error:", err);
       setError(err.message || "An unexpected error occurred");
+      setErrorType('auth');
       setIsLoading(false);
     }
   };
@@ -126,9 +146,28 @@ export default function Signup() {
           </div>
           
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-              <p className="text-sm font-medium text-red-800 mb-1">Error</p>
-              <p className="text-xs text-red-700">{error}</p>
+            <div className={`rounded-lg p-4 mb-4 ${errorType === 'config' ? 'bg-orange-50 border border-orange-200' : 'bg-red-50 border border-red-200'}`}>
+              <div className="flex items-start gap-2">
+                <AlertCircle className={`h-5 w-5 mt-0.5 ${errorType === 'config' ? 'text-orange-600' : 'text-red-600'}`} />
+                <div>
+                  <p className={`text-sm font-medium mb-1 ${errorType === 'config' ? 'text-orange-800' : 'text-red-800'}`}>
+                    {errorType === 'config' ? 'Configuration Required' : 'Error'}
+                  </p>
+                  <p className={`text-xs ${errorType === 'config' ? 'text-orange-700' : 'text-red-700'}`}>{error}</p>
+                  {errorType === 'config' && (
+                    <div className="mt-3 p-2 bg-orange-100 rounded text-xs text-orange-800">
+                      <strong>To fix:</strong>
+                      <ol className="list-decimal ml-4 mt-1 space-y-1">
+                        <li>Go to supabase.com/dashboard</li>
+                        <li>Select your project</li>
+                        <li>Click Authentication → Providers</li>
+                        <li>Enable "Email" and disable "Confirm email"</li>
+                        <li>Save and try again</li>
+                      </ol>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
           
@@ -218,7 +257,7 @@ export default function Signup() {
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-500 mb-2">
               Already have an account?{" "}
-              <a href="/login" className="text-gold-600 hover:underline">
+              <a href="/login" className="text-gold-600 hover:underline font-medium">
                 Sign in here
               </a>
             </p>

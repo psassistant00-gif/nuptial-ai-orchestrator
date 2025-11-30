@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { supabase } from "@/lib/supabaseClient";
-import { Mail, Lock, LogIn } from "lucide-react";
+import { Mail, Lock, LogIn, AlertCircle } from "lucide-react";
 
 const ALLOWED_EMAILS = [
   'contactpsplweddings@gmail.com',
@@ -21,6 +21,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorType, setErrorType] = useState<'config' | 'auth' | null>(null);
   
   // Check for existing session
   useEffect(() => {
@@ -35,15 +36,19 @@ export default function Login() {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
+    setErrorType(null);
 
     try {
       // Check if email is in allowlist
       if (!ALLOWED_EMAILS.includes(email.toLowerCase().trim())) {
         setError("This email address is not authorized. Please contact your administrator.");
+        setErrorType('auth');
         setIsLoading(false);
         return;
       }
 
+      console.log("Attempting login for:", email);
+      
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password: password,
@@ -51,7 +56,22 @@ export default function Login() {
 
       if (signInError) {
         console.error("Sign in error:", signInError);
-        setError(signInError.message);
+        
+        // Check for specific Supabase configuration errors
+        if (signInError.message.includes('Email signups are disabled') || 
+            signInError.message.includes('Signups not allowed')) {
+          setError("Email authentication is not enabled in Supabase. Please enable the Email provider in your Supabase dashboard under Authentication > Providers.");
+          setErrorType('config');
+        } else if (signInError.message.includes('Invalid login credentials')) {
+          setError("Invalid email or password. If you haven't created an account yet, please sign up first.");
+          setErrorType('auth');
+        } else if (signInError.message.includes('Email not confirmed')) {
+          setError("Please check your email and confirm your account before logging in.");
+          setErrorType('auth');
+        } else {
+          setError(signInError.message);
+          setErrorType('auth');
+        }
         setIsLoading(false);
         return;
       }
@@ -63,6 +83,7 @@ export default function Login() {
     } catch (err: any) {
       console.error("Login error:", err);
       setError(err.message || "An unexpected error occurred");
+      setErrorType('auth');
       setIsLoading(false);
     }
   };
@@ -85,9 +106,28 @@ export default function Login() {
           </div>
           
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-              <p className="text-sm font-medium text-red-800 mb-1">Error</p>
-              <p className="text-xs text-red-700">{error}</p>
+            <div className={`rounded-lg p-4 mb-4 ${errorType === 'config' ? 'bg-orange-50 border border-orange-200' : 'bg-red-50 border border-red-200'}`}>
+              <div className="flex items-start gap-2">
+                <AlertCircle className={`h-5 w-5 mt-0.5 ${errorType === 'config' ? 'text-orange-600' : 'text-red-600'}`} />
+                <div>
+                  <p className={`text-sm font-medium mb-1 ${errorType === 'config' ? 'text-orange-800' : 'text-red-800'}`}>
+                    {errorType === 'config' ? 'Configuration Required' : 'Error'}
+                  </p>
+                  <p className={`text-xs ${errorType === 'config' ? 'text-orange-700' : 'text-red-700'}`}>{error}</p>
+                  {errorType === 'config' && (
+                    <div className="mt-3 p-2 bg-orange-100 rounded text-xs text-orange-800">
+                      <strong>To fix:</strong>
+                      <ol className="list-decimal ml-4 mt-1 space-y-1">
+                        <li>Go to supabase.com/dashboard</li>
+                        <li>Select your project</li>
+                        <li>Click Authentication → Providers</li>
+                        <li>Enable "Email" and disable "Confirm email"</li>
+                        <li>Save and try again</li>
+                      </ol>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           )}
           
@@ -142,7 +182,7 @@ export default function Login() {
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-500 mb-2">
               Don't have an account?{" "}
-              <a href="/signup" className="text-gold-600 hover:underline">
+              <a href="/signup" className="text-gold-600 hover:underline font-medium">
                 Sign up here
               </a>
             </p>

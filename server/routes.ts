@@ -72,22 +72,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
-  // Legacy authentication routes (SECURED)
-  app.post("/api/auth/login", async (req, res) => {
-    try {
-      // SECURITY: Hardcoded credentials removed for production security
-      // Use Google OAuth through Supabase instead
-      return res.status(410).json({ 
-        error: "Legacy login disabled for security",
-        message: "Please use Google OAuth login",
-        redirect: "/login"
-      });
-    } catch (error) {
-      console.error('Login error:', error);
-      res.status(500).json({ message: "Legacy login disabled" });
-    }
-  });
-
   app.post("/api/auth/register", 
     validateZodSchema(insertUserSchema),
     async (req, res) => {
