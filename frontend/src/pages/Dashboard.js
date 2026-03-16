@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Calendar, Users, Building2, LogOut, Sparkles } from 'lucide-react';
+import { Plus, Calendar, Users, Building2, LogOut, Sparkles, Monitor } from 'lucide-react';
 import { toast } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -139,7 +139,7 @@ export default function Dashboard() {
                     </div>
                     <div className="text-sm text-muted-foreground">{wedding.location}</div>
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 gap-2 mb-3">
                     <Button
                       data-testid={`guests-button-${wedding.id}`}
                       onClick={() => navigate(`/guests/${wedding.id}`)}
@@ -169,6 +169,16 @@ export default function Dashboard() {
                     >
                       <Sparkles className="w-3 h-3 mr-1" />
                       RSVP
+                    </Button>
+                    <Button
+                      data-testid={`control-tower-button-${wedding.id}`}
+                      onClick={() => navigate(`/control-tower/${wedding.id}`)}
+                      variant="default"
+                      size="sm"
+                      className="rounded-none font-mono uppercase tracking-wider text-xs"
+                    >
+                      <Monitor className="w-3 h-3 mr-1" />
+                      Tower
                     </Button>
                   </div>
                 </CardContent>

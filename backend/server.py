@@ -189,6 +189,22 @@ class RSVPAnalysisResult(BaseModel):
     sheet_row_format: str
     confidence_score: float
 
+class MessageQueueItem(BaseModel):
+    guest_id: str
+    guest_name: str
+    phone: Optional[str]
+    last_message: Optional[str]
+    timestamp: datetime
+    status: str
+    queue_column: str
+
+class GuestRiskAssessment(BaseModel):
+    guest_id: str
+    risk_level: str
+    risk_factors: List[str]
+    confidence: float
+    recommended_intervention: str
+
 # Auth helper functions
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
@@ -661,6 +677,283 @@ async def get_follow_up_guests(wedding_id: str, user_id: str = Depends(get_curre
     except Exception as e:
         logging.error(f"Follow-up analysis error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Follow-up analysis failed: {str(e)}")
+
+# RSVP Control Tower
+@api_router.get("/rsvp/control-tower/{wedding_id}")
+async def get_control_tower_data(wedding_id: str, user_id: str = Depends(get_current_user)):
+    try:
+        wedding = await db.weddings.find_one({"id": wedding_id, "user_id": user_id}, {"_id": 0})
+        if not wedding:
+            raise HTTPException(status_code=404, detail="Wedding not found")
+        
+        guests = await db.guests.find({"wedding_id": wedding_id}, {"_id": 0}).to_list(1000)
+        
+        now = datetime.now(timezone.utc)
+        
+        # Calculate summary statistics
+        total_guests = len(guests)
+        total_people = sum(g.get('guest_count', 1) for g in guests)
+        confirmed = len([g for g in guests if g['rsvp_status'] == 'confirmed'])
+        awaiting_response = len([g for g in guests if g['rsvp_status'] == 'pending'])
+        not_attending = len([g for g in guests if g['rsvp_status'] == 'declined'])
+        
+        travel_pending = len([g for g in guests if g['rsvp_status'] == 'confirmed' and not g.get('arrival_date')])
+        pickups_required = len([g for g in guests if g.get('pickup_required', False)])
+        
+        # Message Queue categorization
+        message_queue = {
+            "new_messages": [],
+            "awaiting_reply": [],
+            "follow_ups_required": [],
+            "travel_details_missing": []
+        }
+        
+        # Operational alerts
+        alerts = []
+        
+        # Guest operations with AI next actions
+        guest_operations = []
+        arrival_timeline = []
+        
+        for guest in guests:
+            guest_created = guest.get('created_at')
+            if isinstance(guest_created, str):
+                guest_created = datetime.fromisoformat(guest_created)
+            
+            days_since_created = (now - guest_created).days
+            hours_since_created = (now - guest_created).total_seconds() / 3600
+            
+            # Categorize into message queue
+            if guest['rsvp_status'] == 'pending':
+                if days_since_created < 1:
+                    message_queue['new_messages'].append({
+                        "guest_id": guest['id'],
+                        "guest_name": guest['name'],
+                        "phone": guest.get('phone'),
+                        "last_message": "RSVP invitation sent",
+                        "timestamp": guest_created.isoformat(),
+                        "status": "New"
+                    })
+                elif days_since_created >= 3:
+                    message_queue['follow_ups_required'].append({
+                        "guest_id": guest['id'],
+                        "guest_name": guest['name'],
+                        "phone": guest.get('phone'),
+                        "last_message": f"No response for {days_since_created} days",
+                        "timestamp": guest_created.isoformat(),
+                        "status": "Urgent"
+                    })
+                    
+                    # Alert: No response after 3 days
+                    alerts.append({
+                        "type": "warning",
+                        "guest_name": guest['name'],
+                        "message": f"{guest['name']} - No RSVP response for {days_since_created} days",
+                        "priority": "high"
+                    })
+                else:
+                    message_queue['awaiting_reply'].append({
+                        "guest_id": guest['id'],
+                        "guest_name": guest['name'],
+                        "phone": guest.get('phone'),
+                        "last_message": f"Awaiting RSVP",
+                        "timestamp": guest_created.isoformat(),
+                        "status": "Pending"
+                    })
+            
+            elif guest['rsvp_status'] == 'confirmed':
+                if not guest.get('arrival_date') or not guest.get('flight_number'):
+                    message_queue['travel_details_missing'].append({
+                        "guest_id": guest['id'],
+                        "guest_name": guest['name'],
+                        "phone": guest.get('phone'),
+                        "last_message": "Confirmed - needs travel details",
+                        "timestamp": guest_created.isoformat(),
+                        "status": "Action Required"
+                    })
+                    
+                    if days_since_created >= 2:
+                        alerts.append({
+                            "type": "info",
+                            "guest_name": guest['name'],
+                            "message": f"{guest['name']} confirmed but missing travel details",
+                            "priority": "medium"
+                        })
+            
+            # Generate AI next action
+            next_action = "No action needed"
+            if guest['rsvp_status'] == 'pending':
+                if days_since_created >= 3:
+                    next_action = "🔴 Send urgent RSVP reminder"
+                elif days_since_created >= 1:
+                    next_action = "🟡 Follow up on RSVP"
+                else:
+                    next_action = "⏳ Wait for response"
+            elif guest['rsvp_status'] == 'confirmed':
+                missing = []
+                if not guest.get('arrival_date'):
+                    missing.append("arrival date")
+                if not guest.get('flight_number'):
+                    missing.append("flight details")
+                if not guest.get('hotel_name'):
+                    missing.append("hotel preference")
+                if guest.get('flight_number') and not guest.get('pickup_required'):
+                    missing.append("pickup confirmation")
+                
+                if missing:
+                    next_action = f"📋 Request: {', '.join(missing[:2])}"
+                else:
+                    next_action = "✅ All details complete"
+            elif guest['rsvp_status'] == 'declined':
+                next_action = "❌ Not attending"
+            
+            # Guest operations row
+            guest_operations.append({
+                "guest_id": guest['id'],
+                "guest_name": guest['name'],
+                "family_side": guest.get('notes', '').split('Side:')[-1].strip() if 'Side:' in guest.get('notes', '') else "N/A",
+                "phone": guest.get('phone', 'N/A'),
+                "rsvp_status": guest['rsvp_status'],
+                "guest_count": guest.get('guest_count', 1),
+                "arrival_date": guest.get('arrival_date', 'TBD'),
+                "arrival_time": guest.get('arrival_time', 'TBD'),
+                "flight_details": guest.get('flight_number', 'TBD'),
+                "hotel_required": "Yes" if guest.get('hotel_name') else "Unknown",
+                "pickup_required": "Yes" if guest.get('pickup_required') else "No",
+                "notes": guest.get('notes', ''),
+                "next_action": next_action,
+                "days_since_added": days_since_created
+            })
+            
+            # Arrival timeline
+            if guest.get('arrival_date') and guest.get('arrival_time'):
+                arrival_timeline.append({
+                    "guest_name": guest['name'],
+                    "arrival_date": guest['arrival_date'],
+                    "arrival_time": guest['arrival_time'],
+                    "flight_details": guest.get('flight_number', 'N/A'),
+                    "guest_count": guest.get('guest_count', 1),
+                    "pickup_required": guest.get('pickup_required', False)
+                })
+        
+        # Sort arrival timeline
+        arrival_timeline.sort(key=lambda x: (x['arrival_date'], x['arrival_time']))
+        
+        return {
+            "summary": {
+                "total_guests": total_guests,
+                "total_people": total_people,
+                "rsvp_confirmed": confirmed,
+                "awaiting_response": awaiting_response,
+                "not_attending": not_attending,
+                "travel_pending": travel_pending,
+                "pickups_required": pickups_required
+            },
+            "message_queue": message_queue,
+            "guest_operations": guest_operations,
+            "alerts": sorted(alerts, key=lambda x: {"high": 0, "medium": 1, "low": 2}[x['priority']]),
+            "arrival_timeline": arrival_timeline
+        }
+        
+    except Exception as e:
+        logging.error(f"Control tower error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Control tower failed: {str(e)}")
+
+@api_router.post("/rsvp/risk-detection/{wedding_id}")
+async def detect_guest_risks(wedding_id: str, user_id: str = Depends(get_current_user)):
+    try:
+        wedding = await db.weddings.find_one({"id": wedding_id, "user_id": user_id}, {"_id": 0})
+        if not wedding:
+            raise HTTPException(status_code=404, detail="Wedding not found")
+        
+        guests = await db.guests.find({"wedding_id": wedding_id}, {"_id": 0}).to_list(1000)
+        
+        system_prompt = """You are an expert wedding operations analyst specializing in guest risk detection.
+Analyze guest RSVP patterns and identify potential risks such as:
+- Likely to cancel or not show up
+- Missing critical information close to wedding date
+- Communication issues (not responding)
+- Special needs not adequately addressed
+- Travel complications
+
+Return risk assessment in JSON format:
+{
+  "risk_level": "high" | "medium" | "low",
+  "risk_factors": ["list of specific risk factors"],
+  "confidence": 0.0 to 1.0,
+  "recommended_intervention": "specific action to mitigate risk"
+}"""
+
+        risk_assessments = []
+        now = datetime.now(timezone.utc)
+        
+        for guest in guests:
+            # Only analyze guests who need attention
+            if guest['rsvp_status'] == 'declined':
+                continue
+                
+            guest_created = guest.get('created_at')
+            if isinstance(guest_created, str):
+                guest_created = datetime.fromisoformat(guest_created)
+            
+            days_since_created = (now - guest_created).days
+            
+            # Quick risk scoring without AI for performance
+            risk_level = "low"
+            risk_factors = []
+            recommended_intervention = "Continue monitoring"
+            
+            if guest['rsvp_status'] == 'pending' and days_since_created >= 5:
+                risk_level = "high"
+                risk_factors.append(f"No RSVP response for {days_since_created} days")
+                recommended_intervention = "Urgent: Call guest directly"
+            elif guest['rsvp_status'] == 'pending' and days_since_created >= 3:
+                risk_level = "medium"
+                risk_factors.append("RSVP overdue")
+                recommended_intervention = "Send reminder message"
+            
+            if guest['rsvp_status'] == 'confirmed':
+                if not guest.get('phone') and not guest.get('email'):
+                    risk_level = "high" if risk_level != "high" else "high"
+                    risk_factors.append("No contact information")
+                    recommended_intervention = "Obtain contact details urgently"
+                
+                if not guest.get('arrival_date') and days_since_created >= 3:
+                    if risk_level == "low":
+                        risk_level = "medium"
+                    risk_factors.append("Travel details missing")
+                    recommended_intervention = "Request travel information"
+                
+                if guest.get('special_requests') or 'dietary' in guest.get('notes', '').lower():
+                    risk_factors.append("Has special requirements - needs attention")
+            
+            if len(risk_factors) > 0:
+                risk_assessments.append({
+                    "guest_id": guest['id'],
+                    "guest_name": guest['name'],
+                    "risk_level": risk_level,
+                    "risk_factors": risk_factors,
+                    "confidence": 0.85,
+                    "recommended_intervention": recommended_intervention
+                })
+        
+        # Sort by risk level
+        risk_order = {"high": 0, "medium": 1, "low": 2}
+        risk_assessments.sort(key=lambda x: risk_order[x['risk_level']])
+        
+        return {
+            "risk_assessments": risk_assessments,
+            "summary": {
+                "high_risk": len([r for r in risk_assessments if r['risk_level'] == 'high']),
+                "medium_risk": len([r for r in risk_assessments if r['risk_level'] == 'medium']),
+                "low_risk": len([r for r in risk_assessments if r['risk_level'] == 'low']),
+                "total": len(risk_assessments)
+            }
+        }
+        
+    except Exception as e:
+        logging.error(f"Risk detection error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Risk detection failed: {str(e)}")
 
 app.include_router(api_router)
 
