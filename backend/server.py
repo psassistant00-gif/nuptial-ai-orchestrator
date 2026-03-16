@@ -396,21 +396,21 @@ async def delete_vendor(vendor_id: str, user_id: str = Depends(get_current_user)
 @api_router.post("/ai/insights")
 async def get_ai_insights(request: AIRequest, user_id: str = Depends(get_current_user)):
     try:
-        llm = LlmChat(api_key=EMERGENT_LLM_KEY, model="gpt-4o")
-        
         system_prompt = "You are an expert luxury wedding planner assistant. Provide elegant, sophisticated insights and suggestions."
+        
+        llm = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"wedding-ai-{user_id}",
+            system_message=system_prompt
+        ).with_model("openai", "gpt-4o")
+        
         user_message = UserMessage(text=request.prompt)
+        response_text = await llm.send_message(user_message)
         
-        response = llm.generate_completion(
-            system_prompt=system_prompt,
-            user_message=user_message,
-            temperature=0.7
-        )
-        
-        return {"insight": response.choices[0].message.content}
+        return {"insight": response_text}
     except Exception as e:
         logging.error(f"AI insight error: {str(e)}")
-        raise HTTPException(status_code=500, detail="AI service unavailable")
+        raise HTTPException(status_code=500, detail=f"AI service error: {str(e)}")
 
 app.include_router(api_router)
 
