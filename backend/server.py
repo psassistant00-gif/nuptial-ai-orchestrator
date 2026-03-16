@@ -166,6 +166,29 @@ class AIRequest(BaseModel):
     prompt: str
     context: Optional[dict] = None
 
+class RSVPAnalysisRequest(BaseModel):
+    message: str
+    wedding_id: str
+    existing_guest_id: Optional[str] = None
+
+class RSVPAnalysisResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    guest_name: str
+    rsvp_status: str
+    number_of_guests: Optional[int] = None
+    travel_details_provided: bool = False
+    arrival_date: Optional[str] = None
+    arrival_time: Optional[str] = None
+    flight_train_details: Optional[str] = None
+    hotel_required: str = "Unknown"
+    pickup_required: str = "Unknown"
+    special_requests: Optional[str] = None
+    missing_information: List[str]
+    current_stage: str
+    recommended_action: str
+    sheet_row_format: str
+    confidence_score: float
+
 # Auth helper functions
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
@@ -411,6 +434,233 @@ async def get_ai_insights(request: AIRequest, user_id: str = Depends(get_current
     except Exception as e:
         logging.error(f"AI insight error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"AI service error: {str(e)}")
+
+# RSVP Intelligence Agent
+@api_router.post("/rsvp/analyze")
+async def analyze_rsvp_message(request: RSVPAnalysisRequest, user_id: str = Depends(get_current_user)):
+    try:
+        wedding = await db.weddings.find_one({"id": request.wedding_id, "user_id": user_id}, {"_id": 0})
+        if not wedding:
+            raise HTTPException(status_code=404, detail="Wedding not found")
+        
+        system_prompt = """You are an expert RSVP coordinator for luxury destination weddings. 
+Analyze WhatsApp messages from guests and extract structured RSVP information.
+
+RSVP Stages:
+1. Introduction Message
+2. Invite Sent
+3. RSVP Follow-up
+4. Travel Details Collection
+5. Reminder
+6. Final Confirmation
+7. Arrival Message
+8. Function Reminder
+
+Return a JSON object with these exact fields:
+{
+  "guest_name": "Full name extracted from message",
+  "rsvp_status": "Attending" | "Not Attending" | "Pending",
+  "number_of_guests": number or null,
+  "travel_details_provided": true/false,
+  "arrival_date": "YYYY-MM-DD or null",
+  "arrival_time": "HH:MM or null",
+  "flight_train_details": "Flight/train number or null",
+  "hotel_required": "Yes" | "No" | "Unknown",
+  "pickup_required": "Yes" | "No" | "Unknown",
+  "special_requests": "Any special dietary/accessibility needs or null",
+  "missing_information": ["list", "of", "missing", "fields"],
+  "current_stage": "Stage number and name",
+  "recommended_action": "Specific next step for coordinator",
+  "confidence_score": 0.0 to 1.0
+}
+
+Be thorough in extracting information even if implied. Infer context appropriately."""
+
+        prompt = f"""Analyze this WhatsApp message from a wedding guest:
+
+MESSAGE:
+{request.message}
+
+WEDDING CONTEXT:
+- Wedding: {wedding['title']}
+- Date: {wedding['wedding_date']}
+- Location: {wedding['location']}
+
+Extract all RSVP information and determine the current stage and recommended next action."""
+
+        llm = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"rsvp-analysis-{user_id}",
+            system_message=system_prompt
+        ).with_model("openai", "gpt-4o")
+        
+        user_message = UserMessage(text=prompt)
+        response_text = await llm.send_message(user_message)
+        
+        # Parse JSON response
+        import json
+        analysis_data = json.loads(response_text)
+        
+        # Format for Google Sheets
+        sheet_row = f"{analysis_data['guest_name']}\t{analysis_data['rsvp_status']}\t{analysis_data.get('number_of_guests', '')}\t{analysis_data.get('arrival_date', '')}\t{analysis_data.get('arrival_time', '')}\t{analysis_data.get('flight_train_details', '')}\t{analysis_data['hotel_required']}\t{analysis_data['pickup_required']}\t{analysis_data.get('special_requests', '')}"
+        
+        analysis_data['sheet_row_format'] = sheet_row
+        
+        # Store analysis for audit
+        analysis_record = {
+            "id": str(uuid.uuid4()),
+            "wedding_id": request.wedding_id,
+            "user_id": user_id,
+            "message": request.message,
+            "analysis": analysis_data,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.rsvp_analyses.insert_one(analysis_record)
+        
+        return analysis_data
+        
+    except json.JSONDecodeError as e:
+        logging.error(f"RSVP analysis JSON error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to parse AI response")
+    except Exception as e:
+        logging.error(f"RSVP analysis error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
+
+@api_router.post("/rsvp/update-guest")
+async def update_guest_from_analysis(
+    wedding_id: str,
+    guest_id: str,
+    analysis_data: dict,
+    user_id: str = Depends(get_current_user)
+):
+    try:
+        guest = await db.guests.find_one({"id": guest_id, "wedding_id": wedding_id}, {"_id": 0})
+        if not guest:
+            raise HTTPException(status_code=404, detail="Guest not found")
+        
+        wedding = await db.weddings.find_one({"id": wedding_id, "user_id": user_id}, {"_id": 0})
+        if not wedding:
+            raise HTTPException(status_code=404, detail="Unauthorized")
+        
+        # Map analysis data to guest fields
+        update_fields = {}
+        if analysis_data.get('rsvp_status'):
+            status_map = {"Attending": "confirmed", "Not Attending": "declined", "Pending": "pending"}
+            update_fields['rsvp_status'] = status_map.get(analysis_data['rsvp_status'], 'pending')
+        
+        if analysis_data.get('number_of_guests'):
+            update_fields['guest_count'] = int(analysis_data['number_of_guests'])
+        
+        if analysis_data.get('arrival_date'):
+            update_fields['arrival_date'] = analysis_data['arrival_date']
+        
+        if analysis_data.get('arrival_time'):
+            update_fields['arrival_time'] = analysis_data['arrival_time']
+        
+        if analysis_data.get('flight_train_details'):
+            update_fields['flight_number'] = analysis_data['flight_train_details']
+        
+        if analysis_data.get('hotel_required') == 'Yes':
+            update_fields['hotel_name'] = 'TBD - Required'
+        
+        if analysis_data.get('pickup_required') == 'Yes':
+            update_fields['pickup_required'] = True
+            if analysis_data.get('arrival_time'):
+                update_fields['pickup_time'] = analysis_data['arrival_time']
+        
+        if analysis_data.get('special_requests'):
+            existing_notes = guest.get('notes', '')
+            new_notes = f"{existing_notes}\nSpecial Requests: {analysis_data['special_requests']}".strip()
+            update_fields['notes'] = new_notes
+        
+        if update_fields:
+            await db.guests.update_one({"id": guest_id}, {"$set": update_fields})
+        
+        return {"message": "Guest updated successfully", "updated_fields": list(update_fields.keys())}
+        
+    except Exception as e:
+        logging.error(f"Update guest from analysis error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Update failed: {str(e)}")
+
+@api_router.get("/rsvp/follow-ups/{wedding_id}")
+async def get_follow_up_guests(wedding_id: str, user_id: str = Depends(get_current_user)):
+    try:
+        wedding = await db.weddings.find_one({"id": wedding_id, "user_id": user_id}, {"_id": 0})
+        if not wedding:
+            raise HTTPException(status_code=404, detail="Wedding not found")
+        
+        guests = await db.guests.find({"wedding_id": wedding_id}, {"_id": 0}).to_list(1000)
+        
+        # Analyze each guest for follow-up needs
+        follow_ups = []
+        now = datetime.now(timezone.utc)
+        
+        for guest in guests:
+            guest_created = guest.get('created_at')
+            if isinstance(guest_created, str):
+                guest_created = datetime.fromisoformat(guest_created)
+            
+            days_since_created = (now - guest_created).days
+            
+            priority = "low"
+            reason = ""
+            suggested_action = ""
+            
+            # Determine follow-up priority
+            if guest['rsvp_status'] == 'pending':
+                if days_since_created >= 3:
+                    priority = "high"
+                    reason = f"No RSVP response for {days_since_created} days"
+                    suggested_action = "Send RSVP reminder"
+                elif days_since_created >= 1:
+                    priority = "medium"
+                    reason = f"Awaiting RSVP ({days_since_created} days)"
+                    suggested_action = "Follow up on RSVP"
+            
+            elif guest['rsvp_status'] == 'confirmed':
+                missing_info = []
+                if not guest.get('flight_number') and not guest.get('arrival_date'):
+                    missing_info.append("travel details")
+                if not guest.get('hotel_name'):
+                    missing_info.append("hotel accommodation")
+                if guest.get('flight_number') and not guest.get('pickup_required'):
+                    missing_info.append("pickup preference")
+                
+                if missing_info and days_since_created >= 2:
+                    priority = "medium"
+                    reason = f"Missing: {', '.join(missing_info)}"
+                    suggested_action = f"Request {missing_info[0]}"
+            
+            if priority != "low":
+                follow_ups.append({
+                    "guest_id": guest['id'],
+                    "guest_name": guest['name'],
+                    "email": guest.get('email'),
+                    "phone": guest.get('phone'),
+                    "rsvp_status": guest['rsvp_status'],
+                    "days_since_added": days_since_created,
+                    "priority": priority,
+                    "reason": reason,
+                    "suggested_action": suggested_action,
+                    "missing_info": []
+                })
+        
+        # Sort by priority
+        priority_order = {"high": 0, "medium": 1, "low": 2}
+        follow_ups.sort(key=lambda x: (priority_order[x['priority']], -x['days_since_added']))
+        
+        return {
+            "follow_ups": follow_ups,
+            "summary": {
+                "high_priority": len([f for f in follow_ups if f['priority'] == 'high']),
+                "medium_priority": len([f for f in follow_ups if f['priority'] == 'medium']),
+                "total": len(follow_ups)
+            }
+        }
+        
+    except Exception as e:
+        logging.error(f"Follow-up analysis error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Follow-up analysis failed: {str(e)}")
 
 app.include_router(api_router)
 

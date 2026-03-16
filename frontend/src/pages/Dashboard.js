@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Calendar, Users, Building2, LogOut } from 'lucide-react';
+import { Plus, Calendar, Users, Building2, LogOut, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -139,15 +139,15 @@ export default function Dashboard() {
                     </div>
                     <div className="text-sm text-muted-foreground">{wedding.location}</div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <Button
                       data-testid={`guests-button-${wedding.id}`}
                       onClick={() => navigate(`/guests/${wedding.id}`)}
                       variant="outline"
                       size="sm"
-                      className="flex-1 rounded-none font-mono uppercase tracking-wider text-xs"
+                      className="rounded-none font-mono uppercase tracking-wider text-xs"
                     >
-                      <Users className="w-3 h-3 mr-2" />
+                      <Users className="w-3 h-3 mr-1" />
                       Guests
                     </Button>
                     <Button
@@ -155,10 +155,20 @@ export default function Dashboard() {
                       onClick={() => navigate(`/vendors/${wedding.id}`)}
                       variant="outline"
                       size="sm"
-                      className="flex-1 rounded-none font-mono uppercase tracking-wider text-xs"
+                      className="rounded-none font-mono uppercase tracking-wider text-xs"
                     >
-                      <Building2 className="w-3 h-3 mr-2" />
+                      <Building2 className="w-3 h-3 mr-1" />
                       Vendors
+                    </Button>
+                    <Button
+                      data-testid={`rsvp-button-${wedding.id}`}
+                      onClick={() => navigate(`/rsvp/${wedding.id}`)}
+                      variant="outline"
+                      size="sm"
+                      className="rounded-none font-mono uppercase tracking-wider text-xs"
+                    >
+                      <Sparkles className="w-3 h-3 mr-1" />
+                      RSVP
                     </Button>
                   </div>
                 </CardContent>

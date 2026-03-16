@@ -8,6 +8,7 @@ import LandingPage from './pages/LandingPage';
 import Dashboard from './pages/Dashboard';
 import GuestIntelligence from './pages/GuestIntelligence';
 import VendorCommand from './pages/VendorCommand';
+import RSVPAssistant from './pages/RSVPAssistant';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 const queryClient = new QueryClient();
@@ -32,6 +33,7 @@ function App() {
             <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
             <Route path="/guests/:weddingId" element={<PrivateRoute><GuestIntelligence /></PrivateRoute>} />
             <Route path="/vendors/:weddingId" element={<PrivateRoute><VendorCommand /></PrivateRoute>} />
+            <Route path="/rsvp/:weddingId" element={<PrivateRoute><RSVPAssistant /></PrivateRoute>} />
           </Routes>
           <Toaster />
         </BrowserRouter>
