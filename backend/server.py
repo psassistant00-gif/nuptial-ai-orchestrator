@@ -205,6 +205,25 @@ class GuestRiskAssessment(BaseModel):
     confidence: float
     recommended_intervention: str
 
+class BulkGuestImport(BaseModel):
+    wedding_id: str
+    guests: List[dict]
+
+class AIReplyRequest(BaseModel):
+    analysis: dict
+    guest_name: str
+    missing_info: List[str]
+
+class CommunicationLog(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    guest_id: str
+    message_type: str
+    message_content: str
+    sender: str
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    response_status: Optional[str] = None
+
 # Auth helper functions
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
@@ -954,6 +973,204 @@ Return risk assessment in JSON format:
     except Exception as e:
         logging.error(f"Risk detection error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Risk detection failed: {str(e)}")
+
+# AI Reply Generator
+@api_router.post("/rsvp/generate-reply")
+async def generate_whatsapp_reply(request: AIReplyRequest, user_id: str = Depends(get_current_user)):
+    try:
+        analysis = request.analysis
+        missing_info = request.missing_info or []
+        
+        system_prompt = """You are a luxury wedding RSVP coordinator for PSPL. 
+Generate warm, professional WhatsApp replies based on RSVP analysis.
+Use elegant language appropriate for luxury destination weddings.
+Keep replies concise but personable.
+Always address the guest by name.
+"""
+
+        # Build context for reply
+        context = f"""Guest: {request.guest_name}
+RSVP Status: {analysis.get('rsvp_status', 'Unknown')}
+Current Stage: {analysis.get('current_stage', 'Unknown')}
+Missing Information: {', '.join(missing_info) if missing_info else 'None'}
+
+Generate an appropriate WhatsApp reply."""
+
+        if analysis.get('rsvp_status') == 'Pending':
+            context += "\n\nThis is a follow-up for RSVP confirmation."
+        elif missing_info:
+            context += f"\n\nRequest the following information: {', '.join(missing_info[:2])}"
+        elif analysis.get('rsvp_status') == 'Attending':
+            context += "\n\nConfirm their attendance and thank them."
+        
+        llm = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=f"reply-gen-{user_id}",
+            system_message=system_prompt
+        ).with_model("openai", "gpt-4o")
+        
+        user_message = UserMessage(text=context)
+        reply = await llm.send_message(user_message)
+        
+        return {"suggested_reply": reply}
+        
+    except Exception as e:
+        logging.error(f"Reply generation error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Reply generation failed: {str(e)}")
+
+# Bulk Guest Import
+@api_router.post("/guests/bulk-import")
+async def bulk_import_guests(import_data: BulkGuestImport, user_id: str = Depends(get_current_user)):
+    try:
+        wedding = await db.weddings.find_one({"id": import_data.wedding_id, "user_id": user_id}, {"_id": 0})
+        if not wedding:
+            raise HTTPException(status_code=404, detail="Wedding not found")
+        
+        imported = 0
+        skipped = 0
+        errors = []
+        
+        for guest_data in import_data.guests:
+            try:
+                # Validate required fields
+                if not guest_data.get('name'):
+                    skipped += 1
+                    errors.append(f"Row skipped: Missing name")
+                    continue
+                
+                # Create guest
+                guest = Guest(
+                    wedding_id=import_data.wedding_id,
+                    name=guest_data.get('name'),
+                    email=guest_data.get('email'),
+                    phone=guest_data.get('phone'),
+                    rsvp_status=guest_data.get('rsvp_status', 'pending').lower(),
+                    guest_count=int(guest_data.get('guest_count', 1)),
+                    notes=guest_data.get('notes', '')
+                )
+                
+                guest_dict = guest.model_dump()
+                guest_dict['created_at'] = guest_dict['created_at'].isoformat()
+                
+                await db.guests.insert_one(guest_dict)
+                imported += 1
+                
+            except Exception as e:
+                skipped += 1
+                errors.append(f"Error importing {guest_data.get('name', 'Unknown')}: {str(e)}")
+        
+        return {
+            "imported": imported,
+            "skipped": skipped,
+            "total": len(import_data.guests),
+            "errors": errors[:10]
+        }
+        
+    except Exception as e:
+        logging.error(f"Bulk import error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Bulk import failed: {str(e)}")
+
+# RSVP Analytics
+@api_router.get("/rsvp/analytics/{wedding_id}")
+async def get_rsvp_analytics(wedding_id: str, user_id: str = Depends(get_current_user)):
+    try:
+        wedding = await db.weddings.find_one({"id": wedding_id, "user_id": user_id}, {"_id": 0})
+        if not wedding:
+            raise HTTPException(status_code=404, detail="Wedding not found")
+        
+        guests = await db.guests.find({"wedding_id": wedding_id}, {"_id": 0}).to_list(1000)
+        now = datetime.now(timezone.utc)
+        
+        # Calculate metrics
+        total_guests = len(guests)
+        confirmed = len([g for g in guests if g['rsvp_status'] == 'confirmed'])
+        pending = len([g for g in guests if g['rsvp_status'] == 'pending'])
+        declined = len([g for g in guests if g['rsvp_status'] == 'declined'])
+        
+        response_rate = (confirmed + declined) / total_guests * 100 if total_guests > 0 else 0
+        confirmation_rate = confirmed / total_guests * 100 if total_guests > 0 else 0
+        
+        # Travel details completion
+        confirmed_with_travel = len([g for g in guests if g['rsvp_status'] == 'confirmed' and g.get('arrival_date')])
+        travel_completion = confirmed_with_travel / confirmed * 100 if confirmed > 0 else 0
+        
+        # Response time analysis
+        response_times = []
+        for guest in guests:
+            if guest['rsvp_status'] != 'pending':
+                created = guest.get('created_at')
+                if isinstance(created, str):
+                    created = datetime.fromisoformat(created)
+                response_times.append((now - created).days)
+        
+        avg_response_time = sum(response_times) / len(response_times) if response_times else 0
+        
+        # RSVP trend (by day)
+        rsvp_by_day = {}
+        for guest in guests:
+            if guest['rsvp_status'] != 'pending':
+                created = guest.get('created_at')
+                if isinstance(created, str):
+                    created = datetime.fromisoformat(created)
+                day = created.strftime('%Y-%m-%d')
+                rsvp_by_day[day] = rsvp_by_day.get(day, 0) + 1
+        
+        # Arrival distribution
+        arrival_distribution = {}
+        for guest in guests:
+            if guest.get('arrival_date'):
+                date = guest['arrival_date']
+                arrival_distribution[date] = arrival_distribution.get(date, 0) + guest.get('guest_count', 1)
+        
+        return {
+            "summary": {
+                "total_guests": total_guests,
+                "confirmed": confirmed,
+                "pending": pending,
+                "declined": declined,
+                "response_rate": round(response_rate, 1),
+                "confirmation_rate": round(confirmation_rate, 1),
+                "travel_completion": round(travel_completion, 1),
+                "avg_response_days": round(avg_response_time, 1)
+            },
+            "rsvp_trend": sorted(rsvp_by_day.items()),
+            "arrival_distribution": sorted(arrival_distribution.items()),
+            "status_breakdown": {
+                "confirmed": confirmed,
+                "pending": pending,
+                "declined": declined
+            }
+        }
+        
+    except Exception as e:
+        logging.error(f"Analytics error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Analytics failed: {str(e)}")
+
+# Communication Log
+@api_router.post("/rsvp/communication-log")
+async def add_communication_log(log: CommunicationLog, user_id: str = Depends(get_current_user)):
+    try:
+        log_dict = log.model_dump()
+        log_dict['timestamp'] = log_dict['timestamp'].isoformat()
+        await db.communication_logs.insert_one(log_dict)
+        return {"message": "Log added successfully"}
+    except Exception as e:
+        logging.error(f"Communication log error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to add log: {str(e)}")
+
+@api_router.get("/rsvp/communication-log/{guest_id}")
+async def get_communication_log(guest_id: str, user_id: str = Depends(get_current_user)):
+    try:
+        logs = await db.communication_logs.find({"guest_id": guest_id}, {"_id": 0}).sort("timestamp", -1).to_list(100)
+        
+        for log in logs:
+            if isinstance(log['timestamp'], str):
+                log['timestamp'] = datetime.fromisoformat(log['timestamp'])
+        
+        return {"logs": logs}
+    except Exception as e:
+        logging.error(f"Get communication log error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to get logs: {str(e)}")
 
 app.include_router(api_router)
 
