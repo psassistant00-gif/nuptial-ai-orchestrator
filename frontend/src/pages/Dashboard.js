@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Calendar, Users, Building2, LogOut, Sparkles, Monitor } from 'lucide-react';
+import { Plus, Calendar, Users, Building2, LogOut, Sparkles, Monitor, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -18,7 +18,10 @@ export default function Dashboard() {
   const { user, logout } = useAuth();
   const [weddings, setWeddings] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [showBulkImport, setShowBulkImport] = useState(false);
+  const [selectedWeddingId, setSelectedWeddingId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [importFile, setImportFile] = useState(null);
 
   useEffect(() => {
     fetchWeddings();
@@ -60,6 +63,70 @@ export default function Dashboard() {
     navigate('/');
   };
 
+  const handleBulkImport = async (e) => {
+    e.preventDefault();
+    if (!importFile || !selectedWeddingId) {
+      toast.error('Please select a wedding and upload a file');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const text = event.target.result;
+        const lines = text.split('\n').filter(line => line.trim());
+        
+        if (lines.length < 2) {
+          toast.error('File must have headers and at least one guest');
+          setLoading(false);
+          return;
+        }
+
+        // Parse CSV
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const guests = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const values = lines[i].split(',').map(v => v.trim());
+          const guest = {};
+          
+          headers.forEach((header, idx) => {
+            const value = values[idx];
+            if (header.includes('name')) guest.name = value;
+            else if (header.includes('email')) guest.email = value;
+            else if (header.includes('phone')) guest.phone = value;
+            else if (header.includes('count')) guest.guest_count = value;
+            else if (header.includes('status')) guest.rsvp_status = value;
+            else if (header.includes('note')) guest.notes = value;
+          });
+          
+          if (guest.name) guests.push(guest);
+        }
+
+        // Send to backend
+        const response = await axios.post(`${API}/guests/bulk-import`, {
+          wedding_id: selectedWeddingId,
+          guests: guests
+        });
+
+        toast.success(`Imported ${response.data.imported} guests!`);
+        if (response.data.skipped > 0) {
+          toast.warning(`Skipped ${response.data.skipped} rows`);
+        }
+        
+        setShowBulkImport(false);
+        setImportFile(null);
+      };
+      
+      reader.readAsText(importFile);
+    } catch (error) {
+      toast.error('Import failed: ' + (error.response?.data?.detail || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <nav className="border-b border-border/50 bg-card">
@@ -94,14 +161,25 @@ export default function Dashboard() {
             <h1 className="text-4xl md:text-5xl font-serif tracking-tight mb-2">Your Weddings</h1>
             <p className="text-muted-foreground font-sans">Manage all your luxury wedding events</p>
           </div>
-          <Button
-            data-testid="create-wedding-button"
-            onClick={() => setShowCreate(true)}
-            className="rounded-none font-mono uppercase tracking-widest text-xs h-12 px-8"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Wedding
-          </Button>
+          <div className="flex gap-3">
+            <Button
+              data-testid="bulk-import-button"
+              onClick={() => setShowBulkImport(true)}
+              variant="outline"
+              className="rounded-none font-mono uppercase tracking-widest text-xs h-12 px-8"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Import Guests
+            </Button>
+            <Button
+              data-testid="create-wedding-button"
+              onClick={() => setShowCreate(true)}
+              className="rounded-none font-mono uppercase tracking-widest text-xs h-12 px-8"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Wedding
+            </Button>
+          </div>
         </div>
 
         {weddings.length === 0 ? (
@@ -249,6 +327,74 @@ export default function Dashboard() {
               className="w-full rounded-none font-mono uppercase tracking-widest text-xs h-12"
             >
               {loading ? 'Creating...' : 'Create Wedding'}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Import Dialog */}
+      <Dialog open={showBulkImport} onOpenChange={setShowBulkImport}>
+        <DialogContent data-testid="bulk-import-dialog" className="rounded-none max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-serif">Bulk Import Guests</DialogTitle>
+          </DialogHeader>
+          
+          <form onSubmit={handleBulkImport} className="space-y-6 pt-4">
+            <div>
+              <Label htmlFor="wedding-select" className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+                Select Wedding
+              </Label>
+              <select
+                data-testid="wedding-select-import"
+                id="wedding-select"
+                value={selectedWeddingId}
+                onChange={(e) => setSelectedWeddingId(e.target.value)}
+                required
+                className="w-full rounded-none border border-input bg-background px-3 h-12 font-sans mt-2"
+              >
+                <option value="">Choose wedding...</option>
+                {weddings.map(wedding => (
+                  <option key={wedding.id} value={wedding.id}>
+                    {wedding.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <Label htmlFor="csv-file" className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+                Upload CSV File
+              </Label>
+              <Input
+                data-testid="csv-file-input"
+                id="csv-file"
+                type="file"
+                accept=".csv"
+                onChange={(e) => setImportFile(e.target.files[0])}
+                required
+                className="rounded-none mt-2"
+              />
+              <p className="text-xs text-muted-foreground mt-2">
+                CSV format: Name, Email, Phone, Guest Count, RSVP Status, Notes
+              </p>
+            </div>
+
+            <div className="bg-muted/30 p-4 rounded-sm text-xs">
+              <div className="font-mono uppercase tracking-wider mb-2">Example CSV:</div>
+              <pre className="font-mono">
+Name,Email,Phone,Guest Count,RSVP Status,Notes
+Rahul Sharma,rahul@email.com,+919876543210,4,pending,Vegetarian
+Priya Mehta,priya@email.com,+919876543211,2,confirmed,
+              </pre>
+            </div>
+
+            <Button 
+              data-testid="import-submit-button"
+              type="submit" 
+              disabled={loading}
+              className="w-full rounded-none font-mono uppercase tracking-widest text-xs h-12"
+            >
+              {loading ? 'Importing...' : 'Import Guests'}
             </Button>
           </form>
         </DialogContent>

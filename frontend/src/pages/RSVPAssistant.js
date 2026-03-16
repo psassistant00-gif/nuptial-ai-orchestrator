@@ -376,6 +376,37 @@ export default function RSVPAssistant() {
                           Update Guest Record
                         </Button>
                       )}
+
+                      {/* Generate Reply Button */}
+                      <Button
+                        data-testid="generate-reply-button"
+                        onClick={async () => {
+                          try {
+                            const response = await axios.post(`${API}/rsvp/generate-reply`, {
+                              analysis: analysis,
+                              guest_name: analysis.guest_name,
+                              missing_info: analysis.missing_information
+                            });
+                            const reply = response.data.suggested_reply;
+                            
+                            // Show reply in a nice format
+                            toast.success('Reply generated!');
+                            
+                            // Copy to clipboard
+                            navigator.clipboard.writeText(reply);
+                            
+                            // Show in modal or alert
+                            alert(`Suggested WhatsApp Reply (copied to clipboard):\n\n${reply}`);
+                          } catch (error) {
+                            toast.error('Failed to generate reply');
+                          }
+                        }}
+                        variant="outline"
+                        className="w-full rounded-none font-mono uppercase tracking-widest text-xs h-12"
+                      >
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Generate WhatsApp Reply
+                      </Button>
                     </div>
                   )}
                 </CardContent>

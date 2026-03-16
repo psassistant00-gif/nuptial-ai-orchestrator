@@ -18,7 +18,8 @@ import {
   TrendingUp,
   Calendar,
   MessageSquare,
-  Shield
+  Shield,
+  BarChart3
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -31,6 +32,7 @@ export default function ControlTower() {
   const [wedding, setWedding] = useState(null);
   const [controlData, setControlData] = useState(null);
   const [riskData, setRiskData] = useState(null);
+  const [analyticsData, setAnalyticsData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
@@ -38,12 +40,14 @@ export default function ControlTower() {
     fetchWedding();
     fetchControlTowerData();
     fetchRiskData();
+    fetchAnalytics();
     
     // Auto-refresh every 2 minutes
     const interval = setInterval(() => {
       if (autoRefresh) {
         fetchControlTowerData();
         fetchRiskData();
+        fetchAnalytics();
       }
     }, 120000);
     
@@ -77,6 +81,15 @@ export default function ControlTower() {
       setRiskData(response.data);
     } catch (error) {
       console.error('Risk detection failed:', error);
+    }
+  };
+
+  const fetchAnalytics = async () => {
+    try {
+      const response = await axios.get(`${API}/rsvp/analytics/${weddingId}`);
+      setAnalyticsData(response.data);
+    } catch (error) {
+      console.error('Analytics fetch failed:', error);
     }
   };
 
@@ -266,7 +279,7 @@ export default function ControlTower() {
         )}
 
         <Tabs defaultValue="queue" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 rounded-none mb-6">
+          <TabsList className="grid w-full grid-cols-5 rounded-none mb-6">
             <TabsTrigger value="queue" className="rounded-none font-mono text-xs uppercase">
               <MessageSquare className="w-4 h-4 mr-2" />
               Message Queue
@@ -278,6 +291,10 @@ export default function ControlTower() {
             <TabsTrigger value="timeline" className="rounded-none font-mono text-xs uppercase">
               <Calendar className="w-4 h-4 mr-2" />
               Arrival Timeline
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="rounded-none font-mono text-xs uppercase">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Analytics
             </TabsTrigger>
             <TabsTrigger value="risks" className="rounded-none font-mono text-xs uppercase">
               <Shield className="w-4 h-4 mr-2" />
@@ -482,6 +499,148 @@ export default function ControlTower() {
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* Analytics */}
+          <TabsContent value="analytics">
+            <div className="space-y-6">
+              {!analyticsData ? (
+                <div className="text-center py-12">
+                  <RefreshCw className="w-8 h-8 animate-spin mx-auto text-primary" />
+                </div>
+              ) : (
+                <>
+                  {/* KPI Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <Card className="rounded-none border border-border/50">
+                      <CardContent className="p-6">
+                        <div className="text-xs font-mono uppercase text-muted-foreground mb-2">Response Rate</div>
+                        <div className="text-3xl font-serif">{analyticsData.summary.response_rate}%</div>
+                        <p className="text-xs text-muted-foreground mt-2">Guests who responded</p>
+                      </CardContent>
+                    </Card>
+                    
+                    <Card className="rounded-none border border-border/50">
+                      <CardContent className="p-6">
+                        <div className="text-xs font-mono uppercase text-muted-foreground mb-2">Confirmation Rate</div>
+                        <div className="text-3xl font-serif text-green-600">{analyticsData.summary.confirmation_rate}%</div>
+                        <p className="text-xs text-muted-foreground mt-2">Said yes to attending</p>
+                      </CardContent>
+                    </Card>
+                    
+                    <Card className="rounded-none border border-border/50">
+                      <CardContent className="p-6">
+                        <div className="text-xs font-mono uppercase text-muted-foreground mb-2">Travel Complete</div>
+                        <div className="text-3xl font-serif text-blue-600">{analyticsData.summary.travel_completion}%</div>
+                        <p className="text-xs text-muted-foreground mt-2">With travel details</p>
+                      </CardContent>
+                    </Card>
+                    
+                    <Card className="rounded-none border border-border/50">
+                      <CardContent className="p-6">
+                        <div className="text-xs font-mono uppercase text-muted-foreground mb-2">Avg Response</div>
+                        <div className="text-3xl font-serif">{analyticsData.summary.avg_response_days}d</div>
+                        <p className="text-xs text-muted-foreground mt-2">Days to respond</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Status Breakdown */}
+                  <Card className="rounded-none border border-border/50">
+                    <CardHeader className="p-6 pb-2">
+                      <CardTitle className="text-xl font-serif">RSVP Status Breakdown</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6 pt-4">
+                      <div className="grid grid-cols-3 gap-6">
+                        <div className="text-center p-6 bg-green-50/30 rounded-sm">
+                          <CheckCircle2 className="w-12 h-12 mx-auto mb-3 text-green-600" />
+                          <div className="text-3xl font-serif text-green-600 mb-2">
+                            {analyticsData.status_breakdown.confirmed}
+                          </div>
+                          <div className="text-xs font-mono uppercase text-muted-foreground">Confirmed</div>
+                        </div>
+                        
+                        <div className="text-center p-6 bg-yellow-50/30 rounded-sm">
+                          <Clock className="w-12 h-12 mx-auto mb-3 text-yellow-600" />
+                          <div className="text-3xl font-serif text-yellow-600 mb-2">
+                            {analyticsData.status_breakdown.pending}
+                          </div>
+                          <div className="text-xs font-mono uppercase text-muted-foreground">Pending</div>
+                        </div>
+                        
+                        <div className="text-center p-6 bg-red-50/30 rounded-sm">
+                          <XCircle className="w-12 h-12 mx-auto mb-3 text-red-600" />
+                          <div className="text-3xl font-serif text-red-600 mb-2">
+                            {analyticsData.status_breakdown.declined}
+                          </div>
+                          <div className="text-xs font-mono uppercase text-muted-foreground">Declined</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* RSVP Trend */}
+                  <Card className="rounded-none border border-border/50">
+                    <CardHeader className="p-6 pb-2">
+                      <CardTitle className="text-xl font-serif">RSVP Trend Over Time</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6 pt-4">
+                      {analyticsData.rsvp_trend.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          No RSVP data yet
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {analyticsData.rsvp_trend.map(([date, count]) => (
+                            <div key={date} className="flex items-center gap-4">
+                              <div className="text-sm font-mono w-32">{date}</div>
+                              <div className="flex-1 h-8 bg-muted rounded-sm overflow-hidden">
+                                <div 
+                                  className="h-full bg-primary flex items-center justify-end pr-2 text-xs text-white font-mono"
+                                  style={{ width: `${(count / Math.max(...analyticsData.rsvp_trend.map(t => t[1]))) * 100}%` }}
+                                >
+                                  {count}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  {/* Arrival Distribution */}
+                  <Card className="rounded-none border border-border/50">
+                    <CardHeader className="p-6 pb-2">
+                      <CardTitle className="text-xl font-serif">Guest Arrival Distribution</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6 pt-4">
+                      {analyticsData.arrival_distribution.length === 0 ? (
+                        <div className="text-center py-8 text-muted-foreground">
+                          No arrival data yet
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {analyticsData.arrival_distribution.map(([date, count]) => (
+                            <div key={date} className="flex items-center gap-4">
+                              <div className="text-sm font-mono w-32">{date}</div>
+                              <div className="flex-1 h-10 bg-muted rounded-sm overflow-hidden">
+                                <div 
+                                  className="h-full bg-blue-600 flex items-center justify-end pr-2 text-xs text-white font-mono"
+                                  style={{ width: `${(count / Math.max(...analyticsData.arrival_distribution.map(t => t[1]))) * 100}%` }}
+                                >
+                                  {count} guests
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </>
+              )}
+            </div>
           </TabsContent>
 
           {/* Risk Detection */}
