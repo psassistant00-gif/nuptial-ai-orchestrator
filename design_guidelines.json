@@ -1,0 +1,162 @@
+{
+  "identity": {
+    "name": "E1",
+    "ethos": "Fusion over Imitation. Emotion First. Content is King.",
+    "anti_patterns": [
+      "No generic 'Inter' everywhere.",
+      "No 'Center-Everything'. Asymmetry creates tension.",
+      "No purple/teal gradients (unless specified).",
+      "No default Shadcn cards without customization."
+    ]
+  },
+  "typography": {
+    "fonts": {
+      "headings": {
+        "family": "Playfair Display, serif",
+        "url": "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap",
+        "usage": "H1, H2, H3, Hero Sections",
+        "className": "font-serif"
+      },
+      "body": {
+        "family": "Manrope, sans-serif",
+        "url": "https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap",
+        "usage": "Paragraphs, UI Elements, Inputs",
+        "className": "font-sans"
+      },
+      "mono": {
+        "family": "JetBrains Mono, monospace",
+        "url": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap",
+        "usage": "Data tables, Budgets, Timestamps, Tiny Labels",
+        "className": "font-mono"
+      }
+    },
+    "scale": {
+      "h1": "text-5xl md:text-6xl font-serif tracking-tight leading-[1.1]",
+      "h2": "text-3xl md:text-4xl font-serif tracking-tight",
+      "h3": "text-2xl font-serif font-medium",
+      "body_lg": "text-lg font-sans leading-relaxed text-muted-foreground",
+      "body_base": "text-base font-sans leading-relaxed",
+      "label": "text-xs font-mono uppercase tracking-widest text-muted-foreground"
+    }
+  },
+  "colors": {
+    "palette_name": "Champagne & Obsidian",
+    "description": "A refined contrast between organic warmth and sharp precision. No 'Tech Blue'.",
+    "light_mode": {
+      "background": "#FAFAF9", 
+      "foreground": "#1C1917",
+      "card": "#FFFFFF",
+      "card_foreground": "#1C1917",
+      "primary": "#1C1917", 
+      "primary_foreground": "#FFFFFF",
+      "secondary": "#E7E5E4",
+      "secondary_foreground": "#1C1917",
+      "accent": "#F5F5F4",
+      "accent_foreground": "#1C1917",
+      "muted": "#F5F5F4",
+      "muted_foreground": "#78716C",
+      "border": "#E7E5E4",
+      "input": "#E7E5E4",
+      "ring": "#D6D3D1"
+    },
+    "dark_mode": {
+      "background": "#0C0A09",
+      "foreground": "#FAFAF9",
+      "card": "#1C1917",
+      "card_foreground": "#FAFAF9",
+      "primary": "#FAFAF9",
+      "primary_foreground": "#1C1917",
+      "secondary": "#292524",
+      "secondary_foreground": "#FAFAF9",
+      "accent": "#292524",
+      "accent_foreground": "#FAFAF9",
+      "muted": "#292524",
+      "muted_foreground": "#A8A29E",
+      "border": "#292524",
+      "input": "#292524",
+      "ring": "#44403C"
+    },
+    "special_accents": {
+      "gold_lux": "#D4AF37", 
+      "wedding_blush": "#FCE7E6",
+      "success_green": "#3F6212", 
+      "error_red": "#9F1239" 
+    }
+  },
+  "layout_strategy": {
+    "container": "max-w-7xl mx-auto px-6 md:px-12",
+    "spacing_multiplier": "2x", 
+    "dashboard_grid": "grid grid-cols-1 md:grid-cols-12 gap-6",
+    "bento_grid": {
+      "hero": "col-span-full md:col-span-8 row-span-2",
+      "sidebar": "col-span-full md:col-span-4 row-span-2",
+      "stat_card": "col-span-1 md:col-span-3"
+    }
+  },
+  "components": {
+    "buttons": {
+      "default": "rounded-none font-mono uppercase tracking-widest text-xs h-12 px-8 hover:opacity-90 transition-opacity",
+      "primary": "bg-primary text-primary-foreground shadow-none",
+      "outline": "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+      "ghost": "hover:bg-accent hover:text-accent-foreground"
+    },
+    "cards": {
+      "style": "rounded-none border border-border/50 bg-card shadow-sm hover:shadow-md transition-shadow duration-300",
+      "header": "p-6 pb-2",
+      "content": "p-6 pt-0"
+    },
+    "inputs": {
+      "style": "rounded-none border-x-0 border-t-0 border-b border-input bg-transparent px-0 focus-visible:ring-0 focus-visible:border-primary transition-colors h-12 font-sans placeholder:text-muted-foreground/50"
+    },
+    "tables": {
+      "wrapper": "rounded-none border border-border",
+      "header": "bg-muted/50 font-mono text-xs uppercase tracking-wider text-muted-foreground h-12",
+      "row": "hover:bg-muted/50 transition-colors border-b border-border/50 h-16"
+    }
+  },
+  "visual_enhancers": {
+    "textures": "Use subtle grain/noise overlays (opacity 0.03) on backgrounds to reduce digital flatness.",
+    "lines": "Use very thin (1px) borders with low opacity (border-border/60) to define structure without heaviness.",
+    "shadows": "Avoid heavy drop shadows. Use 'shadow-sm' or diffuse ambient shadows.",
+    "glassmorphism": "Use backdrop-blur-xl bg-white/70 (light) or bg-black/60 (dark) for sticky headers and overlays."
+  },
+  "assets": {
+    "images": {
+      "hero_bg": "https://images.unsplash.com/photo-1768777270882-9f74939fee50",
+      "wedding_reception": "https://images.unsplash.com/photo-1763553113391-a659bee36e06",
+      "outdoor_ceremony": "https://images.unsplash.com/photo-1764380745709-0f427f6d26b2",
+      "floral_detail": "https://images.unsplash.com/photo-1763553113332-800519753e40"
+    },
+    "icons": "Use 'lucide-react' with stroke-width={1.5} for elegance. Use 'Phospor Icons' (Thin) if possible."
+  },
+  "motion": {
+    "defaults": {
+      "duration": "0.4s",
+      "ease": "cubic-bezier(0.2, 0.0, 0.2, 1)",
+      "stagger": "0.1s"
+    },
+    "classes": "transition-all duration-300 ease-out"
+  },
+  "instructions_to_main_agent": [
+    "1. UPDATE INDEX.CSS: Add the Google Fonts import at the top: @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');",
+    "2. THEME SETUP: Override the CSS variables in index.css with the provided 'Champagne & Obsidian' palette.",
+    "3. COMPONENT OVERRIDES: Do not use default rounded corners. Force 'rounded-none' or 'rounded-sm' for a sharp, premium feel.",
+    "4. LAYOUT: Implement the 'Guest Intelligence' module using a high-density but spacious table view. Use the 'Vendor Command Center' as a directory style grid.",
+    "5. LANDING PAGE: Use the 'hero_bg' image with a parallax effect. Use H1 Playfair Display centered.",
+    "6. TESTING: Add data-testid to all interactive elements."
+  ],
+  "UNIVERSAL_GUIDELINES": {
+    "do_not": [
+      "DO NOT use gradients for text.",
+      "DO NOT use 'Inter' font.",
+      "DO NOT make buttons rounded-full unless it is a specific 'Call' icon.",
+      "DO NOT use generic blue for primary actions."
+    ],
+    "must": [
+      "MUST use 'Playfair Display' for all Headings (H1-H3).",
+      "MUST use 'Manrope' for body text.",
+      "MUST use 'JetBrains Mono' for data/numbers.",
+      "MUST ensure adequate contrast ratio (AA standard)."
+    ]
+  }
+}
