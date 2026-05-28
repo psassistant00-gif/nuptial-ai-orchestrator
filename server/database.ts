@@ -2,23 +2,28 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { 
   users, weddings, events, guests, vendors, weddingVendors, 
-  tasks, files, leadsPipeline, budgetItems, payments, pnlEntries,
+  tasks, files, leadsPipeline, budgetItems, payments, pnlEntries, activityLogs,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
   type File, type InsertFile, type Lead, type InsertLead,
-  type BudgetItem, type InsertBudgetItem, type PnlEntry, type InsertPnlEntry
+  type BudgetItem, type InsertBudgetItem, type PnlEntry, type InsertPnlEntry,
+  type ActivityLog, type InsertActivityLog
 } from "@shared/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, ne } from "drizzle-orm";
 import type { IStorage } from "./storage";
 
 // Database connection
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
-  throw new Error("DATABASE_URL environment variable is required");
+  console.warn("DATABASE_URL environment variable is missing. DatabaseStorage will be unavailable.");
 }
-const client = postgres(databaseUrl);
-export const db = drizzle(client);
+const client = databaseUrl ? postgres(databaseUrl) : null;
+export const db = client ? drizzle(client) : undefined as any;
+
+export async function closeDatabaseConnection() {
+  await client?.end();
+}
 
 export class DatabaseStorage implements IStorage {
   // User methods
@@ -32,6 +37,11 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    return result[0];
+  }
+
   async createUser(user: InsertUser): Promise<User> {
     const result = await db.insert(users).values(user).returning();
     return result[0];
@@ -39,7 +49,7 @@ export class DatabaseStorage implements IStorage {
 
   // Wedding methods
   async getWeddings(): Promise<Wedding[]> {
-    return await db.select().from(weddings).orderBy(desc(weddings.createdAt));
+    return await db.select().from(weddings).where(ne(weddings.status, "archived")).orderBy(desc(weddings.createdAt));
   }
 
   async getWedding(id: number): Promise<Wedding | undefined> {
@@ -110,7 +120,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteGuest(id: number): Promise<boolean> {
-    const result = await db.delete(guests).where(eq(guests.id, id));
+    const result = await db.delete(guests).where(eq(guests.id, id)).returning({ id: guests.id });
     return result.length > 0;
   }
 
@@ -149,9 +159,29 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  async assignVendorToWedding(weddingId: number, vendorId: number): Promise<void> {
+    const existing = await db
+      .select({ id: weddingVendors.id })
+      .from(weddingVendors)
+      .where(and(eq(weddingVendors.weddingId, weddingId), eq(weddingVendors.vendorId, vendorId)))
+      .limit(1);
+    if (existing[0]) return;
+
+    await db.insert(weddingVendors).values({
+      weddingId,
+      vendorId,
+      status: "assigned",
+    });
+  }
+
   async updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor | undefined> {
     const result = await db.update(vendors).set(vendor).where(eq(vendors.id, id)).returning();
     return result[0];
+  }
+
+  async deleteVendor(id: number): Promise<boolean> {
+    const result = await db.delete(vendors).where(eq(vendors.id, id)).returning({ id: vendors.id });
+    return result.length > 0;
   }
 
   // Task methods
@@ -179,7 +209,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteTask(id: number): Promise<boolean> {
-    const result = await db.delete(tasks).where(eq(tasks.id, id));
+    const result = await db.delete(tasks).where(eq(tasks.id, id)).returning({ id: tasks.id });
     return result.length > 0;
   }
 
@@ -194,7 +224,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteFile(id: number): Promise<boolean> {
-    const result = await db.delete(files).where(eq(files.id, id));
+    const result = await db.delete(files).where(eq(files.id, id)).returning({ id: files.id });
     return result.length > 0;
   }
 
@@ -212,7 +242,7 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(leadsPipeline).where(eq(leadsPipeline.currentStage, stage));
   }
 
-  async getLeadsByAssignee(userId: string): Promise<Lead[]> {
+  async getLeadsByAssignee(userId: number): Promise<Lead[]> {
     return await db.select().from(leadsPipeline).where(eq(leadsPipeline.assignedPlanner, userId));
   }
 
@@ -273,5 +303,24 @@ export class DatabaseStorage implements IStorage {
   async deletePnlEntry(id: string): Promise<boolean> {
     const result = await db.delete(pnlEntries).where(eq(pnlEntries.id, id));
     return result.length > 0;
+  }
+
+  async createActivityLog(log: InsertActivityLog): Promise<ActivityLog> {
+    const result = await db.insert(activityLogs).values(log).returning();
+    return result[0];
+  }
+
+  async getActivityLogsByWedding(weddingId: number): Promise<ActivityLog[]> {
+    return await db.select().from(activityLogs).where(eq(activityLogs.weddingId, weddingId)).orderBy(desc(activityLogs.createdAt));
+  }
+
+  async getActivityLogsByEntity(entityType: string, entityId: string): Promise<ActivityLog[]> {
+    return await db.select().from(activityLogs)
+      .where(and(eq(activityLogs.entityType, entityType), eq(activityLogs.entityId, entityId)))
+      .orderBy(desc(activityLogs.createdAt));
+  }
+
+  async getRecentActivityLogs(limit = 50): Promise<ActivityLog[]> {
+    return await db.select().from(activityLogs).orderBy(desc(activityLogs.createdAt)).limit(limit);
   }
 }

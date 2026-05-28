@@ -27,13 +27,13 @@ export function ColdLeadAlert({ leads, onLeadUpdate }: ColdLeadAlertProps) {
   });
 
   const handleMarkAsLost = (leadId: string) => {
-    const updates = { currentStage: 'Lost', status: 'lost' };
+    const updates: Partial<Lead> = { currentStage: 'Lost', status: 'lost' };
     updateLeadMutation.mutate({ id: leadId, updates });
     onLeadUpdate?.(leadId, updates);
   };
 
   const handleMoveToFollowUp = (leadId: string) => {
-    const updates = { currentStage: 'Follow-Up', updatedAt: new Date().toISOString() };
+    const updates: Partial<Lead> = { currentStage: 'Follow-Up', updatedAt: new Date() };
     updateLeadMutation.mutate({ id: leadId, updates });
     onLeadUpdate?.(leadId, updates);
   };

@@ -10,7 +10,7 @@ interface VendorDirectoryProps {
 }
 
 export default function VendorDirectory({ wedding, onAddVendor }: VendorDirectoryProps) {
-  const { data: vendors = [] } = useQuery({
+  const { data: vendors = [] } = useQuery<Vendor[]>({
     queryKey: [`/api/weddings/${wedding.id}/vendors`],
   });
 
@@ -75,14 +75,14 @@ export default function VendorDirectory({ wedding, onAddVendor }: VendorDirector
                   <h4 className="font-medium text-gray-800 capitalize">
                     {vendor.category}
                   </h4>
-                  {getStatusBadge(vendor.status)}
+                  {getStatusBadge(vendor.status || "pending")}
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">{vendor.name}</span>
                     <div className="flex items-center space-x-2">
                       <Paperclip className="w-4 h-4 text-gray-400" />
-                      {getStatusIcon(vendor.status)}
+                      {getStatusIcon(vendor.status || "pending")}
                     </div>
                   </div>
                   <div className="flex items-center text-xs text-gray-500">

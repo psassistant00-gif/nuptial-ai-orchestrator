@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useAuth } from '@/lib/auth';
+import { featureFlags } from '@/lib/featureFlags';
 
 interface WatermarkLayerProps {
   opacity?: number;
@@ -15,7 +16,7 @@ export function WatermarkLayer({
   const { user } = useAuth();
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !featureFlags.securityWatermark) return;
 
     // Remove existing watermark if any
     const existingWatermark = document.getElementById('security-watermark');
@@ -100,7 +101,7 @@ export function DiagonalWatermark({
   const { user } = useAuth();
   
   useEffect(() => {
-    if (!user) return;
+    if (!user || !featureFlags.securityWatermark) return;
 
     const watermarkText = text || `${user.username} • ${user.email} • CONFIDENTIAL`;
     
@@ -189,7 +190,7 @@ export function SecureScreenOverlay({ children }: { children: React.ReactNode })
   return (
     <div className="relative">
       {children}
-      {user && (
+      {user && featureFlags.securityWatermark && (
         <>
           <WatermarkLayer opacity={0.08} position="bottom-right" size="small" />
           <DiagonalWatermark opacity={0.03} repeat={true} />

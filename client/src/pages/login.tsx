@@ -3,18 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { supabase } from "@/lib/supabaseClient";
+import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
+import { getAccessProfile, startPreviewSession } from "@/lib/auth";
 import { Mail, Lock, LogIn, AlertCircle } from "lucide-react";
-
-const ALLOWED_EMAILS = [
-  'contactpsplweddings@gmail.com',
-  'pankhurisharma18@gmail.com',
-  'pankhurisharma12@gmail.com',
-  'pankhurysharmandco@gmail.com',
-  'psassistant00@gmail.com',
-  'psncoweddings@gmail.com',
-  'salespsplweddings@gmail.com'
-];
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -25,9 +16,22 @@ export default function Login() {
   
   // Check for existing session
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    if (!isSupabaseConfigured) {
+      setError("Supabase keys are missing. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your environment, then rebuild/restart.");
+      setErrorType('config');
+      return;
+    }
+
+    supabase.auth.getSession().then(async ({ data }) => {
       if (data.session) {
-        window.location.replace('/dashboard');
+        const profile = await getAccessProfile(data.session);
+        if (profile) {
+          window.location.replace('/workspace');
+          return;
+        }
+        await supabase.auth.signOut();
+        setError("Your session could not be authorized. Please sign in again or ask an administrator to check ALLOWED_EMAILS and ADMIN_EMAILS.");
+        setErrorType('auth');
       }
     });
   }, []);
@@ -39,10 +43,9 @@ export default function Login() {
     setErrorType(null);
 
     try {
-      // Check if email is in allowlist
-      if (!ALLOWED_EMAILS.includes(email.toLowerCase().trim())) {
-        setError("This email address is not authorized. Please contact your administrator.");
-        setErrorType('auth');
+      if (!isSupabaseConfigured) {
+        setError("Supabase keys are missing. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your environment, then rebuild/restart.");
+        setErrorType('config');
         setIsLoading(false);
         return;
       }
@@ -77,8 +80,17 @@ export default function Login() {
       }
 
       if (data.session) {
-        console.log("Login successful, redirecting to dashboard");
-        window.location.replace('/dashboard');
+        const profile = await getAccessProfile(data.session);
+        if (!profile) {
+          await supabase.auth.signOut();
+          setError("Login succeeded, but app access was not authorized. Ask an administrator to check your role and allow-list entry.");
+          setErrorType('auth');
+          setIsLoading(false);
+          return;
+        }
+
+        console.log("Login successful, redirecting to workspace");
+        window.location.replace('/workspace');
       }
     } catch (err: any) {
       console.error("Login error:", err);
@@ -88,12 +100,17 @@ export default function Login() {
     }
   };
 
+  const handlePreviewLogin = () => {
+    startPreviewSession();
+    window.location.replace('/workspace');
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-blush-50 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-3xl font-serif text-gray-800">
-            Nuptial AI
+            PSPL
           </CardTitle>
           <CardDescription>Orchestrator</CardDescription>
         </CardHeader>
@@ -178,13 +195,21 @@ export default function Login() {
               {isLoading ? "Signing in..." : "Sign In"}
             </Button>
           </form>
+
+          {!isSupabaseConfigured && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full mt-3"
+              onClick={handlePreviewLogin}
+            >
+              Continue in Preview Mode
+            </Button>
+          )}
           
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-500 mb-2">
-              Don't have an account?{" "}
-              <a href="/signup" className="text-gold-600 hover:underline font-medium">
-                Sign up here
-              </a>
+              Internal PSPL users only. Ask the admin team to create your access.
             </p>
             <p className="text-xs text-gray-400">
               Powered by secure email authentication

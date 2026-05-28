@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Upload, Download, ExternalLink, Eye, FileText, Link as LinkIcon, Image } from "lucide-react";
-import type { Wedding, Task } from "@shared/schema";
+import type { Wedding, Task, File as WeddingFile } from "@shared/schema";
 
 interface TaskManagementProps {
   wedding: Wedding;
@@ -11,11 +11,11 @@ interface TaskManagementProps {
 }
 
 export default function TaskManagement({ wedding, onAddTask }: TaskManagementProps) {
-  const { data: tasks = [] } = useQuery({
+  const { data: tasks = [] } = useQuery<Task[]>({
     queryKey: [`/api/weddings/${wedding.id}/tasks`],
   });
 
-  const { data: files = [] } = useQuery({
+  const { data: files = [] } = useQuery<WeddingFile[]>({
     queryKey: [`/api/weddings/${wedding.id}/files`],
   });
 
@@ -52,27 +52,7 @@ export default function TaskManagement({ wedding, onAddTask }: TaskManagementPro
     }
   };
 
-  // Mock recent files for demo
-  const recentFiles = [
-    {
-      id: 1,
-      fileName: "Catering Contract.pdf",
-      fileType: "application/pdf",
-      createdAt: "2 days ago",
-    },
-    {
-      id: 2,
-      fileName: "Sangeet Decoration Design",
-      fileType: "link/canva",
-      createdAt: "1 day ago",
-    },
-    {
-      id: 3,
-      fileName: "Venue Photos",
-      fileType: "image/gallery",
-      createdAt: "3 days ago",
-    },
-  ];
+  const recentFiles = files.slice(0, 3);
 
   return (
     <Card className="border-blush-200">
@@ -121,8 +101,8 @@ export default function TaskManagement({ wedding, onAddTask }: TaskManagementPro
                       </p>
                       <div className="flex items-center space-x-4 text-xs text-gray-500 mt-1">
                         <span>Due: {task.dueDate || "No due date"}</span>
-                        <span className={getPriorityBadge(task.priority)}>
-                          {task.priority} Priority
+                        <span className={getPriorityBadge(task.priority || "medium")}>
+                          {task.priority || "medium"} Priority
                         </span>
                       </div>
                     </div>
@@ -149,14 +129,16 @@ export default function TaskManagement({ wedding, onAddTask }: TaskManagementPro
             </div>
 
             <div className="space-y-3">
-              {recentFiles.map((file) => (
+              {recentFiles.length > 0 ? recentFiles.map((file) => (
                 <div key={file.id} className="flex items-center space-x-3 p-3 border border-blush-200 rounded-lg">
-                  <div className={`w-8 h-8 ${getFileIconBg(file.fileType)} rounded flex items-center justify-center`}>
-                    {getFileIcon(file.fileType)}
+                  <div className={`w-8 h-8 ${getFileIconBg(file.fileType || "")} rounded flex items-center justify-center`}>
+                    {getFileIcon(file.fileType || "")}
                   </div>
                   <div className="flex-1">
                     <p className="text-sm font-medium text-gray-800">{file.fileName}</p>
-                    <p className="text-xs text-gray-500">{file.createdAt}</p>
+                    <p className="text-xs text-gray-500">
+                      {file.createdAt ? new Date(file.createdAt).toLocaleDateString() : "No upload date"}
+                    </p>
                   </div>
                   <button className="text-gray-400 hover:text-gray-600">
                     {file.fileType.includes("link") ? (
@@ -168,7 +150,12 @@ export default function TaskManagement({ wedding, onAddTask }: TaskManagementPro
                     )}
                   </button>
                 </div>
-              ))}
+              )) : (
+                <div className="text-center py-6 text-gray-500">
+                  <p>No files uploaded yet</p>
+                  <p className="text-sm">Use this panel once file upload storage is configured</p>
+                </div>
+              )}
             </div>
           </div>
         </div>

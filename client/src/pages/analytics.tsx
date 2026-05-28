@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   BarChart, 
   Bar, 
@@ -13,8 +14,6 @@ import {
   PieChart,
   Pie,
   Cell,
-  LineChart,
-  Line
 } from "recharts";
 import { 
   TrendingUp, 
@@ -23,33 +22,74 @@ import {
   Clock, 
   DollarSign,
   Calendar,
-  Target,
   AlertTriangle
 } from "lucide-react";
 import Sidebar from "@/components/layout/sidebar";
-import { useAuth } from "@/lib/auth";
+import type { Guest, Task, Wedding } from "@shared/schema";
+import { getSelectedWeddingId, setSelectedWeddingId as persistSelectedWeddingId } from "@/lib/weddingSelection";
 
 export default function Analytics() {
-  const { user } = useAuth();
-
-  const { data: weddings } = useQuery({
+  const [selectedWeddingId, setSelectedWeddingId] = useState(() => getSelectedWeddingId());
+  const { data: weddings = [], isLoading: weddingsLoading, error: weddingsError } = useQuery<Wedding[]>({
     queryKey: ["/api/weddings"],
-  }) as { data: any[] };
+  });
 
-  const wedding = weddings?.[0];
+  useEffect(() => {
+    if (!selectedWeddingId && weddings.length > 0) {
+      setSelectedWeddingId(String(weddings[0].id));
+    }
+  }, [selectedWeddingId, weddings]);
 
-  const { data: tasks = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding?.id}/tasks`],
-    enabled: !!wedding,
-  }) as { data: any[] };
+  useEffect(() => {
+    if (selectedWeddingId) persistSelectedWeddingId(selectedWeddingId);
+  }, [selectedWeddingId]);
 
-  const { data: guests = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding?.id}/guests`],
-    enabled: !!wedding,
-  }) as { data: any[] };
+  const wedding = weddings.find((item) => String(item.id) === selectedWeddingId);
+
+  const { data: tasks = [], isLoading: tasksLoading, error: tasksError } = useQuery<Task[]>({
+    queryKey: [`/api/weddings/${selectedWeddingId}/tasks`],
+    enabled: !!selectedWeddingId,
+  });
+
+  const { data: guests = [], isLoading: guestsLoading, error: guestsError } = useQuery<Guest[]>({
+    queryKey: [`/api/weddings/${selectedWeddingId}/guests`],
+    enabled: !!selectedWeddingId,
+  });
+
+  const isLoading = weddingsLoading || tasksLoading || guestsLoading;
+  const errors = [weddingsError, tasksError, guestsError].filter(Boolean);
+
+  if (weddingsLoading) {
+    return (
+      <div className="flex h-screen bg-blush-50">
+        <Sidebar />
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-gray-600">Loading analytics...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!wedding) {
-    return <div>Loading...</div>;
+    return (
+      <div className="flex h-screen bg-blush-50">
+        <Sidebar />
+        <div className="flex-1 overflow-auto">
+          <header className="bg-white shadow-sm border-b border-blush-200 px-8 py-4">
+            <h2 className="text-2xl font-serif font-semibold text-gray-800">Analytics Dashboard</h2>
+            <p className="text-gray-600 mt-1">No wedding data available yet.</p>
+          </header>
+          <main className="p-8">
+            <Card className="border-amber-200 bg-amber-50">
+              <CardContent className="p-6">
+                <p className="font-medium text-amber-900">Analytics will activate after the first real wedding is created.</p>
+                <p className="mt-1 text-sm text-amber-800">No seeded or fake metrics are shown in production mode.</p>
+              </CardContent>
+            </Card>
+          </main>
+        </div>
+      </div>
+    );
   }
 
   // Task Analytics
@@ -72,47 +112,48 @@ export default function Analytics() {
     { name: 'Declined', value: guests.filter(g => g.rsvpStatus === 'declined').length, color: '#EF4444' }
   ];
 
-  // Timeline Progress
-  const timelineData = [
-    { week: 'Week 1', planned: 15, completed: 12 },
-    { week: 'Week 2', planned: 20, completed: 18 },
-    { week: 'Week 3', planned: 25, completed: 22 },
-    { week: 'Week 4', planned: 18, completed: 15 },
-    { week: 'Current', planned: 22, completed: 8 }
-  ];
+  const hasTaskStatusData = taskStatusData.some((item) => item.value > 0);
+  const hasGuestStatusData = guestStatusData.some((item) => item.value > 0);
+
+  const completedTasks = tasks.filter(t => t.status === 'completed').length;
+  const respondedGuests = guests.filter(g => g.rsvpStatus !== 'pending').length;
+  const overdueTasks = tasks.filter(t => {
+    if (!t.dueDate || t.status === 'completed') return false;
+    return new Date(t.dueDate) < new Date();
+  }).length;
+  const highPriorityOpenTasks = tasks.filter(t => t.priority === 'high' && t.status !== 'completed').length;
+  const pendingRsvps = guests.filter(g => g.rsvpStatus === 'pending').length;
+  const taskCompletionRate = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
+  const rsvpResponseRate = guests.length > 0 ? Math.round((respondedGuests / guests.length) * 100) : 0;
 
   // Key Metrics
   const metrics = [
     {
       title: 'Task Completion Rate',
-      value: `${Math.round((tasks.filter(t => t.status === 'completed').length / tasks.length) * 100)}%`,
-      change: '+5%',
-      trend: 'up',
+      value: `${taskCompletionRate}%`,
+      helper: `${completedTasks}/${tasks.length} tasks completed`,
       icon: CheckCircle,
       color: 'text-green-600'
     },
     {
       title: 'RSVP Response Rate',
-      value: `${Math.round(((guests.filter(g => g.rsvpStatus !== 'pending').length) / guests.length) * 100)}%`,
-      change: '+12%',
-      trend: 'up',
+      value: `${rsvpResponseRate}%`,
+      helper: `${respondedGuests}/${guests.length} guests responded`,
       icon: Users,
       color: 'text-blue-600'
     },
     {
       title: 'Days Until Wedding',
       value: Math.ceil((new Date(wedding.startDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)),
-      change: '-7',
-      trend: 'down',
+      helper: `${wedding.title}`,
       icon: Calendar,
       color: 'text-purple-600'
     },
     {
-      title: 'Budget Utilization',
-      value: '67%',
-      change: '+8%',
-      trend: 'up',
-      icon: DollarSign,
+      title: 'Open Risk Items',
+      value: overdueTasks + highPriorityOpenTasks + pendingRsvps,
+      helper: `${overdueTasks} overdue, ${highPriorityOpenTasks} high priority, ${pendingRsvps} RSVP pending`,
+      icon: AlertTriangle,
       color: 'text-orange-600'
     }
   ];
@@ -132,18 +173,47 @@ export default function Analytics() {
                 Wedding planning insights and progress tracking
               </p>
             </div>
-            <div className="flex items-center space-x-4">
-              <Button variant="outline">
-                Export Report
-              </Button>
-              <Button className="bg-purple-600 text-white hover:bg-purple-700">
-                Generate Insights
-              </Button>
+            <div className="flex items-center space-x-3">
+              <Select value={selectedWeddingId} onValueChange={setSelectedWeddingId}>
+                <SelectTrigger className="w-72 bg-white">
+                  <SelectValue placeholder="Select a wedding" />
+                </SelectTrigger>
+                <SelectContent>
+                  {weddings.map((item) => (
+                    <SelectItem key={item.id} value={String(item.id)}>
+                      {item.title || `${item.brideName} & ${item.groomName}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </header>
 
         <main className="p-8">
+          {errors.length > 0 && (
+            <Card className="mb-6 border-red-200 bg-red-50">
+              <CardContent className="p-4 text-red-800">
+                <p className="font-medium">Some analytics data could not be loaded.</p>
+                <p className="mt-1 text-sm">Check API health and database configuration before using analytics operationally.</p>
+              </CardContent>
+            </Card>
+          )}
+
+          {isLoading && (
+            <Card className="mb-6 border-blush-200">
+              <CardContent className="p-4 text-gray-600">Loading wedding metrics...</CardContent>
+            </Card>
+          )}
+
+          {!isLoading && tasks.length === 0 && guests.length === 0 && (
+            <Card className="mb-6 border-blush-200 bg-white">
+              <CardContent className="p-4 text-gray-600">
+                No guests or tasks yet for {wedding.title}. Analytics will populate from real operational activity.
+              </CardContent>
+            </Card>
+          )}
+
           {/* Key Metrics */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {metrics.map((metric) => (
@@ -154,10 +224,7 @@ export default function Analytics() {
                       <p className="text-sm text-gray-600">{metric.title}</p>
                       <p className="text-2xl font-bold text-gray-800 mt-1">{metric.value}</p>
                       <div className="flex items-center mt-2">
-                        <span className={`text-sm ${metric.trend === 'up' ? 'text-green-600' : 'text-red-600'}`}>
-                          {metric.change}
-                        </span>
-                        <span className="text-xs text-gray-500 ml-1">vs last week</span>
+                        <span className="text-xs text-gray-500">{metric.helper}</span>
                       </div>
                     </div>
                     <div className={`w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center`}>
@@ -179,7 +246,7 @@ export default function Analytics() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+                {hasTaskStatusData ? <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
                     <Pie
                       data={taskStatusData}
@@ -197,7 +264,9 @@ export default function Analytics() {
                     </Pie>
                     <Tooltip />
                   </PieChart>
-                </ResponsiveContainer>
+                </ResponsiveContainer> : (
+                  <div className="flex h-[300px] items-center justify-center text-sm text-gray-500">No task status data yet.</div>
+                )}
               </CardContent>
             </Card>
 
@@ -209,7 +278,7 @@ export default function Analytics() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
+                {hasGuestStatusData ? <ResponsiveContainer width="100%" height={300}>
                   <PieChart>
                     <Pie
                       data={guestStatusData}
@@ -227,7 +296,9 @@ export default function Analytics() {
                     </Pie>
                     <Tooltip />
                   </PieChart>
-                </ResponsiveContainer>
+                </ResponsiveContainer> : (
+                  <div className="flex h-[300px] items-center justify-center text-sm text-gray-500">No RSVP data yet.</div>
+                )}
               </CardContent>
             </Card>
           </div>
@@ -254,24 +325,28 @@ export default function Analytics() {
               </CardContent>
             </Card>
 
-            {/* Timeline Progress */}
+            {/* Operational Risk Summary */}
             <Card className="border-blush-200">
               <CardHeader>
                 <CardTitle className="text-lg font-serif font-semibold text-gray-800">
-                  Weekly Progress Timeline
+                  Operational Risk Summary
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={timelineData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="week" />
-                    <YAxis />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="planned" stroke="#8884d8" name="Planned" />
-                    <Line type="monotone" dataKey="completed" stroke="#82ca9d" name="Completed" />
-                  </LineChart>
-                </ResponsiveContainer>
+                <div className="space-y-4">
+                  <div className="flex justify-between rounded border border-blush-100 p-3">
+                    <span className="text-sm text-gray-700">Overdue tasks</span>
+                    <span className="font-semibold text-gray-900">{overdueTasks}</span>
+                  </div>
+                  <div className="flex justify-between rounded border border-blush-100 p-3">
+                    <span className="text-sm text-gray-700">Open high-priority tasks</span>
+                    <span className="font-semibold text-gray-900">{highPriorityOpenTasks}</span>
+                  </div>
+                  <div className="flex justify-between rounded border border-blush-100 p-3">
+                    <span className="text-sm text-gray-700">Pending RSVPs</span>
+                    <span className="font-semibold text-gray-900">{pendingRsvps}</span>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -290,15 +365,11 @@ export default function Analytics() {
                 <div className="space-y-3">
                   <div className="flex items-center space-x-2">
                     <CheckCircle className="w-4 h-4 text-green-600" />
-                    <span className="text-sm text-green-800">Task completion rate improved by 15%</span>
+                    <span className="text-sm text-green-800">{taskCompletionRate}% task completion from live task data</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Users className="w-4 h-4 text-green-600" />
-                    <span className="text-sm text-green-800">Guest response rate above target</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Target className="w-4 h-4 text-green-600" />
-                    <span className="text-sm text-green-800">On track for timeline milestones</span>
+                    <span className="text-sm text-green-800">{rsvpResponseRate}% RSVP response from live guest data</span>
                   </div>
                 </div>
               </CardContent>
@@ -316,15 +387,11 @@ export default function Analytics() {
                 <div className="space-y-3">
                   <div className="flex items-center space-x-2">
                     <Clock className="w-4 h-4 text-yellow-600" />
-                    <span className="text-sm text-yellow-800">5 high-priority tasks due this week</span>
+                    <span className="text-sm text-yellow-800">{highPriorityOpenTasks} high-priority tasks remain open</span>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Users className="w-4 h-4 text-yellow-600" />
-                    <span className="text-sm text-yellow-800">Follow up with 23 pending RSVPs</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <DollarSign className="w-4 h-4 text-yellow-600" />
-                    <span className="text-sm text-yellow-800">Review budget allocation for catering</span>
+                    <span className="text-sm text-yellow-800">Follow up with {pendingRsvps} pending RSVPs</span>
                   </div>
                 </div>
               </CardContent>

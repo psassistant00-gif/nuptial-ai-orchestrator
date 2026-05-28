@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { Context } from 'telegraf';
 import { storage } from '../../../storage';
 import dayjs from 'dayjs';

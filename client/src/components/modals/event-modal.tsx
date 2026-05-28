@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { X, Filter } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import type { Wedding, Event, Guest } from "@shared/schema";
+import type { Wedding, Event, Guest, Vendor } from "@shared/schema";
 
 interface EventModalProps {
   event: Event;
@@ -26,11 +26,11 @@ export default function EventModal({ event, wedding, onClose }: EventModalProps)
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: guests = [] } = useQuery({
+  const { data: guests = [] } = useQuery<Guest[]>({
     queryKey: [`/api/weddings/${wedding.id}/guests`],
   });
 
-  const { data: vendors = [] } = useQuery({
+  const { data: vendors = [] } = useQuery<Vendor[]>({
     queryKey: [`/api/weddings/${wedding.id}/vendors`],
   });
 
@@ -192,8 +192,8 @@ export default function EventModal({ event, wedding, onClose }: EventModalProps)
                   className="px-4 py-3 border-b border-blush-200 grid grid-cols-4 gap-4 text-sm"
                 >
                   <span className="text-gray-800">{guest.name}</span>
-                  <span className="text-gray-600">+{guest.familySize - 1}</span>
-                  {getStatusBadge(guest.rsvpStatus)}
+                  <span className="text-gray-600">+{(guest.familySize || 1) - 1}</span>
+                  {getStatusBadge(guest.rsvpStatus || "pending")}
                   <span className="text-gray-600">{guest.dietaryPreferences || "N/A"}</span>
                 </div>
               ))}

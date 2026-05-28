@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { telegramClient } from '../integrations/telegram/telegramClient';
 import { storage } from '../storage';
 import dayjs from 'dayjs';

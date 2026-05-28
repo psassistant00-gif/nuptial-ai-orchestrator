@@ -1,7 +1,7 @@
 import { useLocation } from 'wouter';
 import { useToast } from "@/hooks/use-toast";
 import { useAuthGate } from '@/hooks/useAuthGate';
-import { supabase } from '@/lib/supabaseClient';
+import { normalizeRole } from '@/lib/permissions';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -12,27 +12,6 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { ready, user } = useAuthGate();
-
-  // Check if user email is in admin list
-  const isAdmin = (email: string) => {
-    const adminEmails = ['pankurysharma-ndco@gmail.com', 'pankhurisharma18@gmail.com'];
-    return adminEmails.includes(email);
-  };
-
-  // Check if email is in allow-list - must match Google OAuth test users exactly
-  const isAllowedEmail = (email: string) => {
-    const allowedEmails = [
-      'contactpsplweddings@gmail.com',
-      'pankhurisharma18@gmail.com',
-      'pankhurisharma12@gmail.com',
-      'pankhurysharmandco@gmail.com',
-      'psassistant00@gmail.com',
-      'psncoweddings@gmail.com',
-      'salespsplweddings@gmail.com'
-    ];
-    
-    return allowedEmails.includes(email);
-  };
 
   // Wait for auth to be ready
   if (!ready) {
@@ -53,26 +32,26 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     return null;
   }
 
-  // Check email authorization
-  if (!isAllowedEmail(user.email || '')) {
-    console.log("Email not authorized:", user.email);
+  // MVP v1 is internal-only. Client/vendor records exist, but external login is frozen.
+  const role = normalizeRole(user.role);
+  const internalRoles = ['admin', 'partner', 'wedding_planner_executive'];
+  if (!internalRoles.includes(role)) {
     toast({
-      title: "Access denied",
-      description: `Your email ${user.email} is not authorized to access this system`,
+      title: "Access disabled",
+      description: "Client and vendor login are not enabled for the internal MVP test run.",
       variant: "destructive",
     });
     window.location.replace('/login');
     return null;
   }
 
-  // Check role requirements
-  if (requiredRole === 'admin' && !isAdmin(user.email || '')) {
+  if (requiredRole === 'admin' && role !== 'admin') {
     toast({
       title: "Access denied",
       description: "Admin privileges required",
       variant: "destructive",
     });
-    setLocation('/dashboard', { replace: true });
+    setLocation('/workspace', { replace: true });
     return null;
   }
 

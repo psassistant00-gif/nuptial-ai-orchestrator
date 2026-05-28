@@ -1,32 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Users, Calendar, Handshake, CheckSquare } from "lucide-react";
-import type { Wedding } from "@shared/schema";
+import type { Event, Guest, Task, Vendor, Wedding } from "@shared/schema";
 
 interface WeddingOverviewCardsProps {
   wedding: Wedding;
 }
 
 export default function WeddingOverviewCards({ wedding }: WeddingOverviewCardsProps) {
-  const { data: guests = [] } = useQuery({
+  const { data: guests = [] } = useQuery<Guest[]>({
     queryKey: [`/api/weddings/${wedding.id}/guests`],
   });
 
-  const { data: events = [] } = useQuery({
+  const { data: events = [] } = useQuery<Event[]>({
     queryKey: [`/api/weddings/${wedding.id}/events`],
   });
 
-  const { data: vendors = [] } = useQuery({
+  const { data: vendors = [] } = useQuery<Vendor[]>({
     queryKey: [`/api/weddings/${wedding.id}/vendors`],
   });
 
-  const { data: tasks = [] } = useQuery({
+  const { data: tasks = [] } = useQuery<Task[]>({
     queryKey: [`/api/weddings/${wedding.id}/tasks`],
   });
 
-  const confirmedGuests = guests.filter((guest: any) => guest.rsvpStatus === "confirmed").length;
-  const completedTasks = tasks.filter((task: any) => task.status === "completed").length;
-  const confirmedVendors = vendors.filter((vendor: any) => vendor.status === "confirmed").length;
+  const confirmedGuests = guests.filter((guest) => guest.rsvpStatus === "confirmed").length;
+  const completedTasks = tasks.filter((task) => task.status === "completed").length;
+  const confirmedVendors = vendors.filter((vendor) => vendor.status === "confirmed").length;
 
   const overviewCards = [
     {

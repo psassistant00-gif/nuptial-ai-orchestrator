@@ -1,5 +1,54 @@
 import type { Request, Response, NextFunction } from 'express'
-import { supabaseAdmin } from '../lib/supabaseServer'
+import bcrypt from 'bcryptjs'
+import { isSupabaseServerConfigured, supabaseAdmin } from '../lib/supabaseServer'
+import { storage } from '../storage'
+
+const rolePermissionMap: Record<string, string[]> = {
+  admin: ['*'],
+  partner: ['weddings:read', 'weddings:write', 'users:write', 'leads:read', 'leads:write', 'pnl:read', 'guests:read', 'guests:write', 'vendors:read', 'vendors:write', 'tasks:read', 'tasks:write', 'files:read', 'files:write', 'activity:read'],
+  wedding_planner_executive: ['weddings:read', 'weddings:write', 'users:write', 'leads:read', 'leads:write', 'pnl:read', 'guests:read', 'guests:write', 'vendors:read', 'vendors:write', 'tasks:read', 'tasks:write', 'files:read', 'files:write', 'activity:read'],
+}
+
+const validRoles = new Set([
+  'admin',
+  'partner',
+  'wedding_planner_executive',
+  'client',
+  'vendor',
+])
+
+const internalRoles = new Set(['admin', 'partner', 'wedding_planner_executive'])
+
+function normalizeRole(role: unknown) {
+  if (typeof role !== 'string') return 'client'
+  if (role === 'super_admin') return 'admin'
+  if (role === 'planner' || role === 'hospitality') return 'wedding_planner_executive'
+  if (role === 'finance') return 'wedding_planner_executive'
+  if (role === 'read_only' || role === 'viewer') return 'client'
+  return validRoles.has(role) ? role : 'client'
+}
+
+function getSupabaseUserRole(user: any, isAdmin: boolean) {
+  if (isAdmin) return 'admin'
+  return normalizeRole(user.app_metadata?.role || user.user_metadata?.role)
+}
+
+async function ensureUserProfile(user: any, role: string) {
+  const email = String(user.email || '').trim().toLowerCase()
+  const existing = await storage.getUserByEmail(email)
+  if (existing) return existing
+
+  const name = user.user_metadata?.name || user.user_metadata?.full_name || email.split('@')[0]
+  const password = await bcrypt.hash(`supabase-profile-only:${user.id}:${Date.now()}`, 10)
+
+  return storage.createUser({
+    username: email,
+    email,
+    name,
+    role,
+    password,
+  })
+}
 
 // Extend Request type to include user
 declare global {
@@ -9,6 +58,7 @@ declare global {
         id: string
         email: string
         role?: string
+        supabaseUserId?: string
         user_metadata?: any
       }
     }
@@ -17,6 +67,33 @@ declare global {
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {
+    if (process.env.NODE_ENV !== 'production' && process.env.LOCAL_PREVIEW_AUTH === 'true') {
+      req.user = {
+        id: 'local-preview',
+        email: process.env.LOCAL_PREVIEW_EMAIL || 'preview@pspl.local',
+        role: 'admin',
+        user_metadata: { preview: true }
+      }
+      return next()
+    }
+
+    if (!isSupabaseServerConfigured) {
+      if (process.env.NODE_ENV !== 'production') {
+        req.user = {
+          id: 'local-preview',
+          email: process.env.LOCAL_PREVIEW_EMAIL || 'preview@pspl.local',
+          role: 'admin',
+          user_metadata: { preview: true }
+        }
+        return next()
+      }
+
+      return res.status(503).json({
+        error: 'Supabase server configuration missing',
+        message: 'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY before using protected API routes.'
+      })
+    }
+
     const authHeader = req.headers.authorization
     const token = authHeader?.replace('Bearer ', '')
     
@@ -32,9 +109,32 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     }
 
     // Check email allow-list
-    const allowedEmails = process.env.ALLOWED_EMAILS?.split(',').map(email => email.trim()) || []
+    const missingAuthEnv = ['ALLOWED_EMAILS', 'ADMIN_EMAILS'].filter((name) => !process.env[name])
+    if (missingAuthEnv.length > 0) {
+      console.error(`[auth] Missing required auth env: ${missingAuthEnv.join(', ')}`)
+      return res.status(503).json({
+        error: 'Production auth allow-list configuration missing',
+        missingEnv: missingAuthEnv,
+        message: `Set ${missingAuthEnv.join(', ')} before using protected API routes.`
+      })
+    }
+
+    const allowedEmailEnv = process.env.ALLOWED_EMAILS
+    const adminEmailEnv = process.env.ADMIN_EMAILS
+    if (!allowedEmailEnv || !adminEmailEnv) {
+      return res.status(503).json({
+        error: 'Production auth allow-list configuration missing',
+        missingEnv: [
+          ...(!allowedEmailEnv ? ['ALLOWED_EMAILS'] : []),
+          ...(!adminEmailEnv ? ['ADMIN_EMAILS'] : []),
+        ],
+        message: 'Set ALLOWED_EMAILS and ADMIN_EMAILS before using protected API routes.'
+      })
+    }
+
+    const allowedEmails = allowedEmailEnv.split(',').map(email => email.trim().toLowerCase()).filter(Boolean)
     
-    if (!user.email || !allowedEmails.includes(user.email)) {
+    if (!user.email || !allowedEmails.includes(user.email.toLowerCase())) {
       return res.status(403).json({ 
         error: 'Email not authorized', 
         email: user.email,
@@ -43,15 +143,32 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     }
 
     // Check if user is admin
-    const adminEmails = process.env.ADMIN_EMAILS?.split(',').map(email => email.trim()) || []
-    const isAdmin = user.email && adminEmails.includes(user.email)
+    const adminEmails = adminEmailEnv.split(',').map(email => email.trim().toLowerCase()).filter(Boolean)
+    const isAdmin = user.email && adminEmails.includes(user.email.toLowerCase())
+    const metadataRole = getSupabaseUserRole(user, Boolean(isAdmin))
+    const profile = await ensureUserProfile(user, metadataRole)
+    const role = isAdmin ? 'admin' : normalizeRole(profile.role || metadataRole)
+
+    if (!internalRoles.has(role)) {
+      return res.status(403).json({
+        error: 'External login disabled for MVP v1',
+        currentRole: role,
+        message: 'Client and vendor login are frozen for the internal PSPL test run.'
+      })
+    }
 
     // Attach user info to request
     req.user = {
-      id: user.id,
+      id: String(profile.id),
       email: user.email,
-      role: isAdmin ? 'admin' : 'user',
-      user_metadata: user.user_metadata
+      role,
+      supabaseUserId: user.id,
+      user_metadata: {
+        ...user.user_metadata,
+        name: profile.name,
+        assignedWeddingIds: user.app_metadata?.assignedWeddingIds || user.user_metadata?.assignedWeddingIds,
+        psplUserId: profile.id,
+      }
     }
 
     next()
@@ -67,7 +184,7 @@ export function requireRole(role: string) {
       return res.status(401).json({ error: 'Authentication required' })
     }
 
-    if (req.user.role !== role) {
+    if (req.user.role !== role && req.user.role !== 'admin') {
       return res.status(403).json({ 
         error: 'Insufficient permissions',
         required: role,
@@ -76,5 +193,48 @@ export function requireRole(role: string) {
     }
 
     next()
+  }
+}
+
+export function requirePermission(permission: string) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required' })
+    }
+
+    const role = req.user.role || 'wedding_planner_executive'
+    const permissions = rolePermissionMap[role] || []
+    if (!permissions.includes('*') && !permissions.includes(permission)) {
+      return res.status(403).json({
+        error: 'Insufficient permissions',
+        required: permission,
+        currentRole: role
+      })
+    }
+
+    next()
+  }
+}
+
+export function requireWeddingAccess(paramName = 'weddingId') {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required' })
+    }
+
+    const role = req.user.role || 'wedding_planner_executive'
+    if (role === 'admin' || role === 'partner' || role === 'wedding_planner_executive') return next()
+
+    const weddingId = String(req.params[paramName] || req.body.weddingId || req.query.weddingId || '')
+    const assigned = Array.isArray(req.user.user_metadata?.assignedWeddingIds)
+      ? req.user.user_metadata.assignedWeddingIds.map(String)
+      : []
+
+    if (!weddingId || assigned.includes(weddingId)) return next()
+
+    return res.status(403).json({
+      error: 'Wedding access denied',
+      weddingId
+    })
   }
 }

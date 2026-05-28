@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { apiRequest } from '@/lib/queryClient';
+import { getSelectedWeddingId, setSelectedWeddingId as persistSelectedWeddingId } from '@/lib/weddingSelection';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -33,13 +34,13 @@ import Sidebar from '@/components/layout/sidebar';
 const vendorSchema = z.object({
   name: z.string().min(1, 'Vendor name is required'),
   category: z.string().min(1, 'Category is required'),
-  contact_person: z.string().optional(),
+  contactPerson: z.string().optional(),
   email: z.string().email('Valid email is required').optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
   website: z.string().optional(),
   rating: z.number().min(1).max(5).default(5),
-  budget_range: z.string().optional(),
+  budgetRange: z.string().optional(),
   services: z.string().optional(),
   notes: z.string().optional(),
   status: z.enum(['active', 'contacted', 'booked', 'declined']),
@@ -48,20 +49,27 @@ const vendorSchema = z.object({
 type VendorFormData = z.infer<typeof vendorSchema>;
 
 interface Vendor {
-  id: string;
+  id: number;
   name: string;
   category: string;
-  contact_person?: string;
+  contactPerson?: string;
   email?: string;
   phone?: string;
   address?: string;
   website?: string;
   rating: number;
-  budget_range?: string;
+  budgetRange?: string;
   services?: string;
   notes?: string;
   status: 'active' | 'contacted' | 'booked' | 'declined';
-  created_at: string;
+  createdAt: string;
+}
+
+interface WeddingOption {
+  id: number;
+  title: string;
+  brideName: string;
+  groomName: string;
 }
 
 const vendorCategories = [
@@ -77,6 +85,7 @@ export default function VendorDirectory() {
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
+  const [selectedWeddingId, setSelectedWeddingId] = useState(() => getSelectedWeddingId());
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -86,34 +95,49 @@ export default function VendorDirectory() {
     defaultValues: {
       name: '',
       category: '',
-      contact_person: '',
+      contactPerson: '',
       email: '',
       phone: '',
       address: '',
       website: '',
       rating: 5,
-      budget_range: '',
+      budgetRange: '',
       services: '',
       notes: '',
       status: 'active',
     },
   });
 
-  // Fetch vendors
+  const { data: weddings = [], isLoading: weddingsLoading } = useQuery<WeddingOption[]>({
+    queryKey: ['/api/weddings'],
+  });
+
+  useEffect(() => {
+    if (!selectedWeddingId && weddings.length > 0) {
+      setSelectedWeddingId(String(weddings[0].id));
+    }
+  }, [selectedWeddingId, weddings]);
+
+  useEffect(() => {
+    if (selectedWeddingId) persistSelectedWeddingId(selectedWeddingId);
+  }, [selectedWeddingId]);
+
+  const selectedWedding = weddings.find((wedding) => String(wedding.id) === selectedWeddingId);
+
   const { data: vendors = [], isLoading } = useQuery<Vendor[]>({
-    queryKey: ['/api/vendors'],
-    queryFn: () => apiRequest('/api/vendors')
+    queryKey: ['/api/weddings', selectedWeddingId, 'vendors'],
+    queryFn: () => apiRequest(`/api/weddings/${selectedWeddingId}/vendors`),
+    enabled: !!selectedWeddingId,
   });
 
   // Add vendor mutation
   const addVendorMutation = useMutation({
-    mutationFn: (data: VendorFormData) => apiRequest('/api/vendors', {
+    mutationFn: (data: VendorFormData) => apiRequest(`/api/weddings/${selectedWeddingId}/vendors`, {
       method: 'POST',
-      body: JSON.stringify(data),
-      headers: { 'Content-Type': 'application/json' }
+      body: data,
     }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/vendors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/weddings', selectedWeddingId, 'vendors'] });
       toast({ title: 'Vendor added successfully!' });
       setIsAddDialogOpen(false);
       form.reset();
@@ -125,14 +149,13 @@ export default function VendorDirectory() {
 
   // Update vendor mutation
   const updateVendorMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<VendorFormData> }) => 
+    mutationFn: ({ id, data }: { id: number; data: Partial<VendorFormData> }) => 
       apiRequest(`/api/vendors/${id}`, {
         method: 'PATCH',
-        body: JSON.stringify(data),
-        headers: { 'Content-Type': 'application/json' }
+        body: { ...data, weddingId: selectedWeddingId },
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/vendors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/weddings', selectedWeddingId, 'vendors'] });
       toast({ title: 'Vendor updated successfully!' });
       setEditingVendor(null);
     },
@@ -143,9 +166,9 @@ export default function VendorDirectory() {
 
   // Delete vendor mutation
   const deleteVendorMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/vendors/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: number) => apiRequest(`/api/vendors/${id}`, { method: 'DELETE', body: { weddingId: selectedWeddingId } }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/vendors'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/weddings', selectedWeddingId, 'vendors'] });
       toast({ title: 'Vendor deleted successfully!' });
     },
     onError: () => {
@@ -156,7 +179,7 @@ export default function VendorDirectory() {
   const filteredVendors = vendors.filter(vendor => {
     const matchesSearch = vendor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vendor.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         vendor.contact_person?.toLowerCase().includes(searchTerm.toLowerCase());
+                         vendor.contactPerson?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = filterCategory === 'all' || vendor.category === filterCategory;
     const matchesStatus = filterStatus === 'all' || vendor.status === filterStatus;
     
@@ -173,6 +196,10 @@ export default function VendorDirectory() {
   };
 
   const handleSubmit = (data: VendorFormData) => {
+    if (!selectedWeddingId) {
+      toast({ title: 'Select a wedding to continue', variant: 'destructive' });
+      return;
+    }
     if (editingVendor) {
       updateVendorMutation.mutate({ id: editingVendor.id, data });
     } else {
@@ -185,13 +212,13 @@ export default function VendorDirectory() {
     form.reset({
       name: vendor.name,
       category: vendor.category,
-      contact_person: vendor.contact_person || '',
+      contactPerson: vendor.contactPerson || '',
       email: vendor.email || '',
       phone: vendor.phone || '',
       address: vendor.address || '',
       website: vendor.website || '',
       rating: vendor.rating,
-      budget_range: vendor.budget_range || '',
+      budgetRange: vendor.budgetRange || '',
       services: vendor.services || '',
       notes: vendor.notes || '',
       status: vendor.status,
@@ -232,10 +259,22 @@ export default function VendorDirectory() {
               </h1>
               <p className="text-gray-600 mt-1">Manage wedding vendors and service providers</p>
             </div>
+            <Select value={selectedWeddingId} onValueChange={setSelectedWeddingId}>
+              <SelectTrigger className="w-72 bg-white">
+                <SelectValue placeholder={weddingsLoading ? 'Loading weddings...' : 'Select a wedding'} />
+              </SelectTrigger>
+              <SelectContent>
+                {weddings.map((wedding) => (
+                  <SelectItem key={wedding.id} value={String(wedding.id)}>
+                    {wedding.title || `${wedding.brideName} & ${wedding.groomName}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="flex items-center gap-2">
+                <Button className="flex items-center gap-2" disabled={!selectedWeddingId}>
                   <Plus className="w-4 h-4" />
                   Add Vendor
                 </Button>
@@ -292,7 +331,7 @@ export default function VendorDirectory() {
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
-                        name="contact_person"
+                        name="contactPerson"
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Contact Person</FormLabel>
@@ -391,7 +430,7 @@ export default function VendorDirectory() {
                       
                       <FormField
                         control={form.control}
-                        name="budget_range"
+                        name="budgetRange"
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Budget Range</FormLabel>
@@ -570,9 +609,13 @@ export default function VendorDirectory() {
             <CardContent>
               {isLoading ? (
                 <div className="text-center py-8">Loading vendors...</div>
+              ) : !selectedWeddingId ? (
+                <div className="text-center py-8 text-gray-500">
+                  Select a wedding to continue.
+                </div>
               ) : filteredVendors.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
-                  No vendors found. Add your first vendor to get started!
+                  No vendors yet for {selectedWedding?.title || 'this wedding'}.
                 </div>
               ) : (
                 <Table>
@@ -593,9 +636,9 @@ export default function VendorDirectory() {
                         <TableCell>
                           <div>
                             <div className="font-medium">{vendor.name}</div>
-                            {vendor.contact_person && (
+                            {vendor.contactPerson && (
                               <div className="text-sm text-gray-500">
-                                Contact: {vendor.contact_person}
+                                Contact: {vendor.contactPerson}
                               </div>
                             )}
                             {vendor.website && (
@@ -640,10 +683,10 @@ export default function VendorDirectory() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          {vendor.budget_range ? (
+                          {vendor.budgetRange ? (
                             <div className="flex items-center gap-1 text-sm">
                               <DollarSign className="w-3 h-3" />
-                              {vendor.budget_range}
+                              {vendor.budgetRange}
                             </div>
                           ) : (
                             <span className="text-gray-400">Not specified</span>

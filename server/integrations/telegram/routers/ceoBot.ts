@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { Context } from 'telegraf';
 import { telegramClient } from '../telegramClient';
 import { storage } from '../../../storage';

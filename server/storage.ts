@@ -1,17 +1,20 @@
 import { 
   users, weddings, events, guests, guestEvents, vendors, weddingVendors, 
   tasks, files, telegramMessages, leadsPipeline, budgetItems, payments, pnlEntries,
+  activityLogs,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
   type File, type InsertFile, type Lead, type InsertLead,
-  type BudgetItem, type InsertBudgetItem, type PnlEntry, type InsertPnlEntry
+  type BudgetItem, type InsertBudgetItem, type PnlEntry, type InsertPnlEntry,
+  type ActivityLog, type InsertActivityLog
 } from "@shared/schema";
 
 export interface IStorage {
   // User methods
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
   // Wedding methods
@@ -41,7 +44,9 @@ export interface IStorage {
   getVendor(id: number): Promise<Vendor | undefined>;
   getVendorsByWedding(weddingId: number): Promise<Vendor[]>;
   createVendor(vendor: InsertVendor): Promise<Vendor>;
+  assignVendorToWedding(weddingId: number, vendorId: number): Promise<void>;
   updateVendor(id: number, vendor: Partial<InsertVendor>): Promise<Vendor | undefined>;
+  deleteVendor(id: number): Promise<boolean>;
   
   // Task methods
   getTasks(): Promise<Task[]>;
@@ -60,7 +65,7 @@ export interface IStorage {
   getLeads(): Promise<Lead[]>;
   getLead(id: string): Promise<Lead | undefined>;
   getLeadsByStage(stage: string): Promise<Lead[]>;
-  getLeadsByAssignee(userId: string): Promise<Lead[]>;
+  getLeadsByAssignee(userId: number): Promise<Lead[]>;
   createLead(lead: InsertLead): Promise<Lead>;
   updateLead(id: string, lead: Partial<InsertLead>): Promise<Lead | undefined>;
   deleteLead(id: string): Promise<boolean>;
@@ -77,6 +82,12 @@ export interface IStorage {
   createPnlEntry(entry: InsertPnlEntry): Promise<PnlEntry>;
   updatePnlEntry(id: string, entry: Partial<InsertPnlEntry>): Promise<PnlEntry | undefined>;
   deletePnlEntry(id: string): Promise<boolean>;
+
+  // Activity log methods
+  createActivityLog(log: InsertActivityLog): Promise<ActivityLog>;
+  getActivityLogsByWedding(weddingId: number): Promise<ActivityLog[]>;
+  getActivityLogsByEntity(entityType: string, entityId: string): Promise<ActivityLog[]>;
+  getRecentActivityLogs(limit?: number): Promise<ActivityLog[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -91,6 +102,7 @@ export class MemStorage implements IStorage {
   private leads: Map<string, Lead>;
   private budgetItems: Map<number, BudgetItem>;
   private pnlEntries: Map<string, PnlEntry>;
+  private activityLogs: Map<number, ActivityLog>;
   private currentId: number;
 
   constructor() {
@@ -105,145 +117,8 @@ export class MemStorage implements IStorage {
     this.leads = new Map();
     this.budgetItems = new Map();
     this.pnlEntries = new Map();
+    this.activityLogs = new Map();
     this.currentId = 1;
-    
-    // Initialize with sample data
-    this.initializeSampleData();
-  }
-
-  private initializeSampleData() {
-    // Create sample planner user
-    const planner: User = {
-      id: this.currentId++,
-      username: "priya.sharma",
-      password: "password123",
-      name: "Priya Sharma",
-      email: "priya@example.com",
-      role: "planner",
-      createdAt: new Date(),
-    };
-    this.users.set(planner.id, planner);
-
-    // Create sample wedding
-    const wedding: Wedding = {
-      id: this.currentId++,
-      title: "Rajesh & Meera's Destination Wedding",
-      groomName: "Rajesh",
-      brideName: "Meera",
-      startDate: "2024-03-15",
-      endDate: "2024-03-16",
-      venue: "Grand Palace Resort, Udaipur",
-      totalGuests: 247,
-      status: "planning",
-      plannerId: planner.id,
-      clientId: planner.id,
-      createdAt: new Date(),
-    };
-    this.weddings.set(wedding.id, wedding);
-
-    // Create sample events
-    const day1Events = [
-      { name: "Welcome Lunch", startTime: "12:00 PM", endTime: "2:00 PM", expectedGuests: 156 },
-      { name: "High Tea", startTime: "4:00 PM", endTime: "6:00 PM", expectedGuests: 89 },
-      { name: "Sangeet & Cocktail", startTime: "7:00 PM", endTime: "11:00 PM", expectedGuests: 247 },
-      { name: "Semi-Gala Dinner", startTime: "8:30 PM", endTime: "11:30 PM", expectedGuests: 198 }
-    ];
-
-    const day2Events = [
-      { name: "Haldi Ceremony", startTime: "10:00 AM", endTime: "12:00 PM", expectedGuests: 67 },
-      { name: "Lunch during Haldi", startTime: "12:30 PM", endTime: "2:30 PM", expectedGuests: 89 },
-      { name: "High Tea", startTime: "4:00 PM", endTime: "6:00 PM", expectedGuests: 112 },
-      { name: "Gala Wedding Dinner", startTime: "7:00 PM", endTime: "12:00 AM", expectedGuests: 247 }
-    ];
-
-    [...day1Events, ...day2Events].forEach((eventData, index) => {
-      const event: Event = {
-        id: this.currentId++,
-        weddingId: wedding.id,
-        name: eventData.name,
-        day: index < 4 ? 1 : 2,
-        startTime: eventData.startTime,
-        endTime: eventData.endTime,
-        decorTheme: "Royal theme with gold and maroon accents",
-        expectedGuests: eventData.expectedGuests,
-        status: "planned",
-        notes: null,
-        createdAt: new Date(),
-      };
-      this.events.set(event.id, event);
-    });
-
-    // Create sample guests
-    const sampleGuests = [
-      { name: "Amit Sharma", familySize: 4, rsvpStatus: "confirmed" },
-      { name: "Priya Gupta", familySize: 2, rsvpStatus: "pending" },
-      { name: "Rajesh Uncle", familySize: 3, rsvpStatus: "confirmed" },
-      { name: "Sunita Auntie", familySize: 2, rsvpStatus: "confirmed" },
-      { name: "Ravi Uncle", familySize: 1, rsvpStatus: "declined" }
-    ];
-
-    sampleGuests.forEach(guestData => {
-      const guest: Guest = {
-        id: this.currentId++,
-        weddingId: wedding.id,
-        name: guestData.name,
-        email: `${guestData.name.toLowerCase().replace(/\s+/g, '.')}@example.com`,
-        phone: "+91 9876543210",
-        familySize: guestData.familySize,
-        rsvpStatus: guestData.rsvpStatus,
-        dietaryPreferences: "Vegetarian",
-        notes: null,
-        createdAt: new Date(),
-      };
-      this.guests.set(guest.id, guest);
-    });
-
-    // Create sample vendors
-    const sampleVendors = [
-      { name: "Royal Caterers Ltd.", category: "catering", status: "confirmed" },
-      { name: "Elegant Events Co.", category: "decoration", status: "pending" },
-      { name: "Moments Studio", category: "photography", status: "confirmed" },
-      { name: "DJ Rhythms", category: "music", status: "confirmed" }
-    ];
-
-    sampleVendors.forEach(vendorData => {
-      const vendor: Vendor = {
-        id: this.currentId++,
-        name: vendorData.name,
-        category: vendorData.category,
-        contactPerson: "Contact Person",
-        phone: "+91 9876543210",
-        email: `contact@${vendorData.name.toLowerCase().replace(/\s+/g, '')}.com`,
-        address: "Udaipur, Rajasthan",
-        status: vendorData.status,
-        notes: null,
-        createdAt: new Date(),
-      };
-      this.vendors.set(vendor.id, vendor);
-    });
-
-    // Create sample tasks
-    const sampleTasks = [
-      { title: "Confirm floral arrangements", priority: "high", status: "pending", dueDate: "2024-03-10" },
-      { title: "Send WhatsApp reminders", priority: "medium", status: "pending", dueDate: "2024-03-12" },
-      { title: "Book transportation", priority: "medium", status: "completed", dueDate: "2024-03-08" }
-    ];
-
-    sampleTasks.forEach(taskData => {
-      const task: Task = {
-        id: this.currentId++,
-        weddingId: wedding.id,
-        eventId: null,
-        title: taskData.title,
-        description: `Task description for ${taskData.title}`,
-        assignedTo: planner.id,
-        dueDate: taskData.dueDate,
-        priority: taskData.priority,
-        status: taskData.status,
-        createdAt: new Date(),
-      };
-      this.tasks.set(task.id, task);
-    });
   }
 
   // User methods
@@ -255,16 +130,27 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values()).find(user => user.username === username);
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.email === email);
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentId++;
-    const user: User = { ...insertUser, id, createdAt: new Date() };
+    const user: User = {
+      ...insertUser,
+      id,
+      role: insertUser.role ?? "client",
+      assignedEvents: insertUser.assignedEvents ?? null,
+      permissions: insertUser.permissions ?? null,
+      createdAt: new Date(),
+    };
     this.users.set(id, user);
     return user;
   }
 
   // Wedding methods
   async getWeddings(): Promise<Wedding[]> {
-    return Array.from(this.weddings.values());
+    return Array.from(this.weddings.values()).filter((wedding) => wedding.status !== "archived");
   }
 
   async getWedding(id: number): Promise<Wedding | undefined> {
@@ -281,7 +167,15 @@ export class MemStorage implements IStorage {
 
   async createWedding(insertWedding: InsertWedding): Promise<Wedding> {
     const id = this.currentId++;
-    const wedding: Wedding = { ...insertWedding, id, createdAt: new Date() };
+    const wedding: Wedding = {
+      ...insertWedding,
+      id,
+      totalGuests: insertWedding.totalGuests ?? 0,
+      status: insertWedding.status ?? "planning",
+      plannerId: insertWedding.plannerId ?? null,
+      clientId: insertWedding.clientId ?? null,
+      createdAt: new Date(),
+    };
     this.weddings.set(id, wedding);
     return wedding;
   }
@@ -306,7 +200,15 @@ export class MemStorage implements IStorage {
 
   async createEvent(insertEvent: InsertEvent): Promise<Event> {
     const id = this.currentId++;
-    const event: Event = { ...insertEvent, id, createdAt: new Date() };
+    const event: Event = {
+      ...insertEvent,
+      id,
+      decorTheme: insertEvent.decorTheme ?? null,
+      expectedGuests: insertEvent.expectedGuests ?? 0,
+      status: insertEvent.status ?? "planned",
+      notes: insertEvent.notes ?? null,
+      createdAt: new Date(),
+    };
     this.events.set(id, event);
     return event;
   }
@@ -335,7 +237,17 @@ export class MemStorage implements IStorage {
 
   async createGuest(insertGuest: InsertGuest): Promise<Guest> {
     const id = this.currentId++;
-    const guest: Guest = { ...insertGuest, id, createdAt: new Date() };
+    const guest: Guest = {
+      ...insertGuest,
+      id,
+      email: insertGuest.email ?? null,
+      phone: insertGuest.phone ?? null,
+      familySize: insertGuest.familySize ?? 1,
+      rsvpStatus: insertGuest.rsvpStatus ?? "pending",
+      dietaryPreferences: insertGuest.dietaryPreferences ?? null,
+      notes: insertGuest.notes ?? null,
+      createdAt: new Date(),
+    };
     this.guests.set(id, guest);
     return guest;
   }
@@ -363,15 +275,48 @@ export class MemStorage implements IStorage {
   }
 
   async getVendorsByWedding(weddingId: number): Promise<Vendor[]> {
-    // In a real implementation, this would join with weddingVendors
-    return Array.from(this.vendors.values());
+    const vendorIds = new Set(
+      Array.from(this.weddingVendors.values())
+        .filter((assignment) => assignment.weddingId === weddingId)
+        .map((assignment) => assignment.vendorId)
+    );
+    return Array.from(this.vendors.values()).filter((vendor) => vendorIds.has(vendor.id));
   }
 
   async createVendor(insertVendor: InsertVendor): Promise<Vendor> {
     const id = this.currentId++;
-    const vendor: Vendor = { ...insertVendor, id, createdAt: new Date() };
+    const vendor: Vendor = {
+      ...insertVendor,
+      id,
+      contactPerson: insertVendor.contactPerson ?? null,
+      phone: insertVendor.phone ?? null,
+      email: insertVendor.email ?? null,
+      address: insertVendor.address ?? null,
+      status: insertVendor.status ?? "pending",
+      notes: insertVendor.notes ?? null,
+      createdAt: new Date(),
+    };
     this.vendors.set(id, vendor);
     return vendor;
+  }
+
+  async assignVendorToWedding(weddingId: number, vendorId: number): Promise<void> {
+    const alreadyAssigned = Array.from(this.weddingVendors.values()).some(
+      (assignment) => assignment.weddingId === weddingId && assignment.vendorId === vendorId
+    );
+    if (alreadyAssigned) return;
+
+    const id = this.currentId++;
+    this.weddingVendors.set(id, {
+      id,
+      weddingId,
+      vendorId,
+      eventId: null,
+      contractAmount: null,
+      status: "assigned",
+      notes: null,
+      createdAt: new Date(),
+    });
   }
 
   async updateVendor(id: number, updateData: Partial<InsertVendor>): Promise<Vendor | undefined> {
@@ -381,6 +326,15 @@ export class MemStorage implements IStorage {
     const updated = { ...vendor, ...updateData };
     this.vendors.set(id, updated);
     return updated;
+  }
+
+  async deleteVendor(id: number): Promise<boolean> {
+    for (const [assignmentId, assignment] of Array.from(this.weddingVendors.entries())) {
+      if (assignment.vendorId === id) {
+        this.weddingVendors.delete(assignmentId);
+      }
+    }
+    return this.vendors.delete(id);
   }
 
   // Task methods
@@ -398,7 +352,17 @@ export class MemStorage implements IStorage {
 
   async createTask(insertTask: InsertTask): Promise<Task> {
     const id = this.currentId++;
-    const task: Task = { ...insertTask, id, createdAt: new Date() };
+    const task: Task = {
+      ...insertTask,
+      id,
+      eventId: insertTask.eventId ?? null,
+      description: insertTask.description ?? null,
+      assignedTo: insertTask.assignedTo ?? null,
+      dueDate: insertTask.dueDate ?? null,
+      priority: insertTask.priority ?? "medium",
+      status: insertTask.status ?? "pending",
+      createdAt: new Date(),
+    };
     this.tasks.set(id, task);
     return task;
   }
@@ -423,7 +387,16 @@ export class MemStorage implements IStorage {
 
   async createFile(insertFile: InsertFile): Promise<File> {
     const id = this.currentId++;
-    const file: File = { ...insertFile, id, createdAt: new Date() };
+    const file: File = {
+      ...insertFile,
+      id,
+      eventId: insertFile.eventId ?? null,
+      vendorId: insertFile.vendorId ?? null,
+      fileSize: insertFile.fileSize ?? null,
+      uploadedBy: insertFile.uploadedBy ?? null,
+      category: insertFile.category ?? null,
+      createdAt: new Date(),
+    };
     this.files.set(id, file);
     return file;
   }
@@ -445,13 +418,38 @@ export class MemStorage implements IStorage {
     return Array.from(this.leads.values()).filter(l => l.currentStage === stage);
   }
 
-  async getLeadsByAssignee(userId: string): Promise<Lead[]> {
-    return Array.from(this.leads.values()).filter(l => l.assignedTo === userId);
+  async getLeadsByAssignee(userId: number): Promise<Lead[]> {
+    return Array.from(this.leads.values()).filter(l => l.assignedPlanner === userId);
   }
 
   async createLead(insertLead: InsertLead): Promise<Lead> {
     const id = crypto.randomUUID();
-    const lead: Lead = { ...insertLead, id, createdAt: new Date(), updatedAt: new Date() };
+    const lead: Lead = {
+      ...insertLead,
+      id,
+      contactEmail: insertLead.contactEmail ?? null,
+      contactPhone: insertLead.contactPhone ?? null,
+      eventType: insertLead.eventType ?? null,
+      eventDate: insertLead.eventDate ?? null,
+      budgetEstimate: insertLead.budgetEstimate ?? null,
+      expectedRevenue: insertLead.expectedRevenue ?? null,
+      estimatedCost: insertLead.estimatedCost ?? null,
+      expectedProfitAmount: insertLead.expectedProfitAmount ?? null,
+      expectedProfitPercentage: insertLead.expectedProfitPercentage ?? null,
+      expectedWeightedProfit: insertLead.expectedWeightedProfit ?? null,
+      profitMode: insertLead.profitMode ?? "manual",
+      profitNotes: insertLead.profitNotes ?? null,
+      currentStage: insertLead.currentStage ?? "New",
+      probability: insertLead.probability ?? "0",
+      status: insertLead.status ?? "active",
+      source: insertLead.source ?? null,
+      notes: insertLead.notes ?? null,
+      lastContactDate: insertLead.lastContactDate ?? null,
+      nextFollowUpDate: insertLead.nextFollowUpDate ?? null,
+      assignedPlanner: insertLead.assignedPlanner ?? null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
     this.leads.set(id, lead);
     return lead;
   }
@@ -476,7 +474,18 @@ export class MemStorage implements IStorage {
 
   async createBudgetItem(insertItem: InsertBudgetItem): Promise<BudgetItem> {
     const id = this.currentId++;
-    const item: BudgetItem = { ...insertItem, id, createdAt: new Date() };
+    const item: BudgetItem = {
+      ...insertItem,
+      id,
+      vendorId: insertItem.vendorId ?? null,
+      eventId: insertItem.eventId ?? null,
+      estimatedCost: insertItem.estimatedCost ?? null,
+      actualCost: insertItem.actualCost ?? null,
+      paidAmount: insertItem.paidAmount ?? 0,
+      status: insertItem.status ?? "pending",
+      notes: insertItem.notes ?? null,
+      createdAt: new Date(),
+    };
     this.budgetItems.set(id, item);
     return item;
   }
@@ -504,11 +513,22 @@ export class MemStorage implements IStorage {
   }
 
   async createPnlEntry(insertEntry: InsertPnlEntry): Promise<PnlEntry> {
+    const revenue = Number(insertEntry.revenue ?? 0);
+    const expenses = Number(insertEntry.expenses ?? 0);
+    const netProfit = revenue - expenses;
+    const profitMargin = revenue > 0 ? (netProfit / revenue) * 100 : 0;
     const entry: PnlEntry = { 
       ...insertEntry, 
+      id: crypto.randomUUID(),
+      eventName: insertEntry.eventName ?? null,
+      leadId: insertEntry.leadId ?? null,
+      revenue: String(revenue),
+      expenses: String(expenses),
+      netProfit: String(netProfit),
+      profitMargin: String(profitMargin),
+      dateRange: insertEntry.dateRange ?? null,
       createdAt: new Date(),
-      netProfit: insertEntry.revenue - insertEntry.expenses,
-      profitMargin: insertEntry.revenue > 0 ? ((insertEntry.revenue - insertEntry.expenses) / insertEntry.revenue) * 100 : 0
+      updatedAt: new Date(),
     };
     this.pnlEntries.set(entry.id, entry);
     return entry;
@@ -517,13 +537,19 @@ export class MemStorage implements IStorage {
   async updatePnlEntry(id: string, updateData: Partial<InsertPnlEntry>): Promise<PnlEntry | undefined> {
     const entry = this.pnlEntries.get(id);
     if (!entry) return undefined;
+    const revenue = Number(updateData.revenue ?? entry.revenue ?? 0);
+    const expenses = Number(updateData.expenses ?? entry.expenses ?? 0);
+    const netProfit = revenue - expenses;
+    const profitMargin = revenue > 0 ? (netProfit / revenue) * 100 : 0;
     
     const updatedEntry = { 
       ...entry, 
       ...updateData,
-      netProfit: (updateData.revenue || entry.revenue) - (updateData.expenses || entry.expenses),
-      profitMargin: (updateData.revenue || entry.revenue) > 0 ? 
-        (((updateData.revenue || entry.revenue) - (updateData.expenses || entry.expenses)) / (updateData.revenue || entry.revenue)) * 100 : 0
+      revenue: String(revenue),
+      expenses: String(expenses),
+      netProfit: String(netProfit),
+      profitMargin: String(profitMargin),
+      updatedAt: new Date(),
     };
     this.pnlEntries.set(id, updatedEntry);
     return updatedEntry;
@@ -532,109 +558,46 @@ export class MemStorage implements IStorage {
   async deletePnlEntry(id: string): Promise<boolean> {
     return this.pnlEntries.delete(id);
   }
+
+  async createActivityLog(insertLog: InsertActivityLog): Promise<ActivityLog> {
+    const id = this.currentId++;
+    const log: ActivityLog = {
+      ...insertLog,
+      id,
+      actorUserId: insertLog.actorUserId ?? null,
+      weddingId: insertLog.weddingId ?? null,
+      before: insertLog.before ?? null,
+      after: insertLog.after ?? null,
+      metadata: insertLog.metadata ?? null,
+      createdAt: new Date(),
+    };
+    this.activityLogs.set(id, log);
+    return log;
+  }
+
+  async getActivityLogsByWedding(weddingId: number): Promise<ActivityLog[]> {
+    return Array.from(this.activityLogs.values())
+      .filter(log => log.weddingId === weddingId)
+      .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  }
+
+  async getActivityLogsByEntity(entityType: string, entityId: string): Promise<ActivityLog[]> {
+    return Array.from(this.activityLogs.values())
+      .filter(log => log.entityType === entityType && log.entityId === entityId)
+      .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  }
+
+  async getRecentActivityLogs(limit = 50): Promise<ActivityLog[]> {
+    return Array.from(this.activityLogs.values())
+      .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
+      .slice(0, limit);
+  }
 }
 
 // Use DatabaseStorage if DATABASE_URL is available, otherwise fallback to MemStorage
 import { DatabaseStorage } from "./database";
 
-// Initialize storage with demo data
+// Initialize empty in-memory storage for local preview only.
 const memStorage = new MemStorage();
-
-// Add demo data immediately
-memStorage.guests.set(1, {
-  id: 1,
-  weddingId: 1,
-  name: "Amit Sharma",
-  email: "amit.sharma@example.com",
-  phone: "+91-98765-43210",
-  category: "family",
-  rsvpStatus: "confirmed",
-  dietaryRequirements: "vegetarian",
-  familySize: 4,
-  accommodation: "required",
-  createdAt: new Date()
-});
-
-memStorage.guests.set(2, {
-  id: 2,
-  weddingId: 1,
-  name: "Pooja Patel",
-  email: "pooja.patel@example.com",
-  phone: "+91-98765-43211",
-  category: "friend",
-  rsvpStatus: "pending",
-  dietaryRequirements: "non-vegetarian",
-  familySize: 2,
-  accommodation: "not_required",
-  createdAt: new Date()
-});
-
-memStorage.guests.set(3, {
-  id: 3,
-  weddingId: 1,
-  name: "Vikram Singh",
-  email: "vikram.singh@example.com",
-  phone: "+91-98765-43212",
-  category: "family",
-  rsvpStatus: "confirmed",
-  dietaryRequirements: "vegetarian",
-  familySize: 6,
-  accommodation: "required",
-  createdAt: new Date()
-});
-
-memStorage.tasks.set(1, {
-  id: 1,
-  weddingId: 1,
-  title: "Finalize catering menu",
-  description: "Review and approve the final menu with Royal Caterers",
-  assignedTo: "Arjun Patel",
-  priority: "high",
-  status: "pending",
-  dueDate: "2025-08-15",
-  category: "catering",
-  createdAt: new Date()
-});
-
-memStorage.tasks.set(2, {
-  id: 2,
-  weddingId: 1,
-  title: "Book photographer for pre-wedding shoot",
-  description: "Schedule and confirm pre-wedding photography session",
-  assignedTo: "Arjun Patel",
-  priority: "medium",
-  status: "in_progress",
-  dueDate: "2025-08-20",
-  category: "photography",
-  createdAt: new Date()
-});
-
-memStorage.vendors.set(1, {
-  id: 1,
-  name: "Royal Caterers Udaipur",
-  category: "catering",
-  contact: "chef@royalcaterers.com",
-  phone: "+91-98765-12345",
-  rating: 4.8,
-  priceRange: "premium",
-  location: "Udaipur, Rajasthan",
-  services: ["Traditional Rajasthani cuisine", "Live cooking stations", "Dessert counter"],
-  status: "preferred",
-  notes: "Excellent for destination weddings"
-});
-
-memStorage.vendors.set(2, {
-  id: 2,
-  name: "Lens & Light Photography",
-  category: "photography",
-  contact: "bookings@lenslight.com",
-  phone: "+91-98765-23456",
-  rating: 4.9,
-  priceRange: "premium",
-  location: "Mumbai, Maharashtra",
-  services: ["Wedding photography", "Cinematic videos", "Drone shots"],
-  status: "confirmed",
-  notes: "Award-winning wedding photographers"
-});
 
 export const storage = process.env.DATABASE_URL ? new DatabaseStorage() : memStorage;

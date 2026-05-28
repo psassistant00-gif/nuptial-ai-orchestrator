@@ -10,7 +10,7 @@ interface GuestManagementProps {
 }
 
 export default function GuestManagement({ wedding, onAddGuest }: GuestManagementProps) {
-  const { data: guests = [] } = useQuery({
+  const { data: guests = [] } = useQuery<Guest[]>({
     queryKey: [`/api/weddings/${wedding.id}/guests`],
   });
 
@@ -104,12 +104,12 @@ export default function GuestManagement({ wedding, onAddGuest }: GuestManagement
                 className="flex items-center justify-between py-2 border-b border-blush-100"
               >
                 <div className="flex items-center space-x-3">
-                  <div className={`w-8 h-8 ${getActivityBgColor(guest.rsvpStatus)} rounded-full flex items-center justify-center`}>
-                    {getActivityIcon(guest.rsvpStatus)}
+                  <div className={`w-8 h-8 ${getActivityBgColor(guest.rsvpStatus || "pending")} rounded-full flex items-center justify-center`}>
+                    {getActivityIcon(guest.rsvpStatus || "pending")}
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-800">{guest.name}</p>
-                    <p className="text-xs text-gray-500">{getActivityDescription(guest.rsvpStatus)}</p>
+                    <p className="text-xs text-gray-500">{getActivityDescription(guest.rsvpStatus || "pending")}</p>
                   </div>
                 </div>
                 <span className="text-xs text-gray-400">2h ago</span>

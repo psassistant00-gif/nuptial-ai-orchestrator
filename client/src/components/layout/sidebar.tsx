@@ -16,11 +16,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
 import { useLocation, Link } from "wouter";
-import { hasPermission } from "@/lib/permissions";
+import { hasPermission, normalizeRole } from "@/lib/permissions";
+import { featureFlags } from "@/lib/featureFlags";
 
 export default function Sidebar() {
   const { user } = useAuth();
-  const [location] = useLocation();
+  const [location]= useLocation();
+  const role = normalizeRole(user?.role);
 
   const navigationItems = [
     { 
@@ -28,22 +30,36 @@ export default function Sidebar() {
       label: "Dashboard", 
       path: "/", 
       permission: "canViewDashboard",
-      roles: ["admin", "planner", "finance", "viewer", "client"]
+      roles: ["admin", "partner", "wedding_planner_executive"]
+    },
+    { 
+      icon: Target, 
+      label: "Workspace", 
+      path: "/workspace", 
+      permission: "canViewDashboard",
+      roles: ["admin", "partner", "wedding_planner_executive"]
     },
     { 
       icon: Target, 
       label: "Leads Pipeline", 
       path: "/leads", 
       permission: "canViewLeads",
-      roles: ["admin", "planner", "finance", "viewer"],
-      badge: user?.role === "admin" ? "Admin" : undefined
+      roles: ["admin"],
+      badge: role === "admin" ? "Admin" : undefined
     },
     { 
       icon: DollarSign, 
       label: "P&L Dashboard", 
       path: "/admin-pl", 
       permission: "canViewPnL",
-      roles: ["admin", "finance"]
+      roles: ["admin"]
+    },
+    { 
+      icon: Calendar, 
+      label: "Onboarding", 
+      path: "/onboarding", 
+      permission: "canAccessAdmin",
+      roles: ["admin"]
     },
     { 
       icon: Calendar, 
@@ -57,14 +73,14 @@ export default function Sidebar() {
       label: "Analytics", 
       path: "/analytics", 
       permission: "canViewAnalytics",
-      roles: ["admin", "finance"]
+      roles: ["admin"]
     },
     { 
       icon: Users, 
       label: "Guest Management", 
       path: "/guests", 
       permission: "canViewGuests",
-      roles: ["admin", "planner", "viewer", "client"],
+      roles: ["admin", "partner", "wedding_planner_executive"],
       disabled: false 
     },
     { 
@@ -72,7 +88,7 @@ export default function Sidebar() {
       label: "Vendor Directory", 
       path: "/vendors", 
       permission: "canViewVendors",
-      roles: ["admin", "planner", "finance", "viewer", "client"],
+      roles: ["admin", "partner", "wedding_planner_executive"],
       disabled: false 
     },
     { 
@@ -80,7 +96,7 @@ export default function Sidebar() {
       label: "Task Management", 
       path: "/tasks", 
       permission: "canViewTasks",
-      roles: ["admin", "planner", "viewer", "client", "vendor"],
+      roles: ["admin", "partner", "wedding_planner_executive"],
       disabled: false 
     },
     { 
@@ -88,7 +104,7 @@ export default function Sidebar() {
       label: "Daily Summary", 
       path: "/daily-summary", 
       permission: "canViewDashboard",
-      roles: ["admin", "planner", "finance"],
+      roles: ["admin", "partner", "wedding_planner_executive"],
       disabled: false 
     },
     { 
@@ -107,7 +123,8 @@ export default function Sidebar() {
       permission: "canAccessAdmin",
       roles: ["admin"],
       disabled: false,
-      badge: "BOT"
+      badge: "BOT",
+      feature: "labs"
     },
   ];
 
@@ -115,10 +132,12 @@ export default function Sidebar() {
     if (!user) return false;
     
     // Check role access
-    if (!item.roles.includes(user.role)) return false;
+    if (!item.roles.includes(role)) return false;
     
     // Check specific permission
     if (item.permission && !hasPermission(user, item.permission as any)) return false;
+    if ((item as any).feature === "labs" && !featureFlags.labs) return false;
+    if ((item as any).feature === "legacy" && !featureFlags.legacy) return false;
     
     return true;
   });
@@ -126,7 +145,7 @@ export default function Sidebar() {
   return (
     <div className="w-64 bg-white shadow-lg border-r border-blush-200">
       <div className="p-6 border-b border-blush-200">
-        <h1 className="text-2xl font-serif font-bold text-gray-800">Nuptial AI</h1>
+        <h1 className="text-2xl font-serif font-bold text-gray-800">PSPL</h1>
         <p className="text-sm text-gray-500 mt-1">Orchestrator</p>
       </div>
       
@@ -138,11 +157,11 @@ export default function Sidebar() {
           <div>
             <p className="font-medium text-gray-800">{user?.name}</p>
             <div className="flex items-center space-x-2">
-              <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
-              {(user?.role === "admin" || user?.role === "finance") && (
+              <p className="text-xs text-gray-500 capitalize">{role.replaceAll("_", " ")}</p>
+              {role === "admin" && (
                 <Badge variant="outline" className="text-xs px-1 py-0">
                   <Shield className="w-3 h-3 mr-1" />
-                  {user.role === "admin" ? "Full Access" : "Financial"}
+                  Full Access
                 </Badge>
               )}
             </div>

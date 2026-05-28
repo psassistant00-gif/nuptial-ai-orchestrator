@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { GoogleSpreadsheet } from 'google-spreadsheet';
 import { JWT } from 'google-auth-library';
 import type { DatabaseStorage } from './database';

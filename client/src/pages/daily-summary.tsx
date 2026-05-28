@@ -4,9 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Calendar, TrendingUp, AlertTriangle, Users, DollarSign, Target, MessageSquare, Share } from 'lucide-react';
-import { generateDailySummary, formatWhatsAppSummary, formatTelegramSummary } from '@/utils/generateDailySummary';
-import { ExportTools } from '@/components/reports/ExportTools';
+import { Calendar, TrendingUp, AlertTriangle, Users, IndianRupee, Target, MessageSquare, Share, CheckSquare } from 'lucide-react';
+import { generateDailySummary } from '@/utils/generateDailySummary';
 import { ColdLeadAlert } from '@/components/notifications/ColdLeadAlert';
 import type { Lead, PnlEntry } from '@shared/schema';
 
@@ -19,21 +18,15 @@ export default function DailySummaryPage() {
     queryKey: ['/api/pnl-entries'],
   });
 
+  const { data: tasks = [] } = useQuery<any[]>({
+    queryKey: ['/api/tasks'],
+  });
+
   const summary = generateDailySummary(leads, pnlEntries);
-
-  const handleShareWhatsApp = () => {
-    const message = formatWhatsAppSummary(summary);
-    navigator.clipboard.writeText(message);
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
-    window.open(whatsappUrl, '_blank');
-  };
-
-  const handleShareTelegram = () => {
-    const message = formatTelegramSummary(summary);
-    navigator.clipboard.writeText(message);
-    const telegramUrl = `https://t.me/share/url?text=${encodeURIComponent(message)}`;
-    window.open(telegramUrl, '_blank');
-  };
+  const today = new Date().toISOString().split('T')[0];
+  const pendingTasks = tasks.filter((task) => task.status !== 'completed' && task.status !== 'cancelled');
+  const overdueTasks = pendingTasks.filter((task) => task.dueDate?.split('T')[0] < today);
+  const todayFollowUps = leads.filter((lead: any) => lead.nextFollowUpDate?.split('T')[0] === today);
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -46,13 +39,13 @@ export default function DailySummaryPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button onClick={handleShareWhatsApp} variant="outline" size="sm">
+          <Button variant="outline" size="sm" disabled>
             <MessageSquare className="w-4 h-4 mr-2" />
-            Share WhatsApp
+            WhatsApp Later
           </Button>
-          <Button onClick={handleShareTelegram} variant="outline" size="sm">
+          <Button variant="outline" size="sm" disabled>
             <Share className="w-4 h-4 mr-2" />
-            Share Telegram
+            Telegram Later
           </Button>
         </div>
       </div>
@@ -101,7 +94,7 @@ export default function DailySummaryPage() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-gray-600 flex items-center gap-2">
-              <DollarSign className="w-4 h-4" />
+              <IndianRupee className="w-4 h-4" />
               Pipeline Value
             </CardTitle>
           </CardHeader>
@@ -109,7 +102,7 @@ export default function DailySummaryPage() {
             <div className="text-2xl font-bold text-purple-600">
               ₹{Math.round(summary.pipelineValue / 100000)}L
             </div>
-            <p className="text-xs text-gray-500 mt-1">Weighted forecast</p>
+            <p className="text-xs text-gray-500 mt-1">Total quoted pipeline</p>
           </CardContent>
         </Card>
       </div>
@@ -182,6 +175,32 @@ export default function DailySummaryPage() {
         </Card>
       )}
 
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CheckSquare className="w-5 h-5 text-blue-600" />
+            Today's Follow-ups & Tasks
+          </CardTitle>
+          <CardDescription>Real pending work from leads and task records</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-lg bg-blue-50 p-4">
+              <div className="text-2xl font-bold text-blue-700">{todayFollowUps.length}</div>
+              <div className="text-sm text-gray-600">Today follow-ups</div>
+            </div>
+            <div className="rounded-lg bg-orange-50 p-4">
+              <div className="text-2xl font-bold text-orange-700">{pendingTasks.length}</div>
+              <div className="text-sm text-gray-600">Pending tasks</div>
+            </div>
+            <div className="rounded-lg bg-red-50 p-4">
+              <div className="text-2xl font-bold text-red-700">{overdueTasks.length}</div>
+              <div className="text-sm text-gray-600">Overdue tasks</div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Top Priorities Section */}
       {summary.topPriorities.length > 0 && (
         <Card className="mb-6">
@@ -210,8 +229,10 @@ export default function DailySummaryPage() {
         <ColdLeadAlert leads={leads} />
       </div>
 
-      {/* Export Tools */}
-      <ExportTools leads={leads} pnlEntries={pnlEntries} type="summary" />
+      <Alert>
+        <AlertTriangle className="h-4 w-4" />
+        <AlertDescription>Export and messaging are disabled for MVP v1 until PSPL approves those integrations.</AlertDescription>
+      </Alert>
     </div>
   );
 }

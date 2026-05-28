@@ -17,17 +17,55 @@ import {
   Clock
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { apiRequest } from "@/lib/queryClient";
 import type { Wedding } from "@shared/schema";
+
+function formatDate(value?: string | null) {
+  if (!value) return "No date set";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "No date set" : date.toLocaleDateString();
+}
+
+function daysUntil(value?: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return Math.ceil((date.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+}
 
 export default function AdminPanel() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
-  const { data: weddings } = useQuery({
+  const { data: weddings = [] } = useQuery<Wedding[]>({
     queryKey: ["/api/weddings"],
   });
 
-  const wedding = (weddings as any)?.[0] as Wedding | undefined;
+  const wedding = Array.isArray(weddings) ? weddings[0] : undefined;
+
+  const { data: rawGuests = [] } = useQuery<any[]>({
+    queryKey: ["/api/weddings", wedding?.id, "guests"],
+    queryFn: () => apiRequest(`/api/weddings/${wedding?.id}/guests`),
+    enabled: Boolean(wedding?.id),
+  });
+
+  const { data: rawVendors = [] } = useQuery<any[]>({
+    queryKey: ["/api/weddings", wedding?.id, "vendors"],
+    queryFn: () => apiRequest(`/api/weddings/${wedding?.id}/vendors`),
+    enabled: Boolean(wedding?.id),
+  });
+
+  const { data: rawTasks = [] } = useQuery<any[]>({
+    queryKey: ["/api/weddings", wedding?.id, "tasks"],
+    queryFn: () => apiRequest(`/api/weddings/${wedding?.id}/tasks`),
+    enabled: Boolean(wedding?.id),
+  });
+
+  const { data: rawEvents = [] } = useQuery<any[]>({
+    queryKey: ["/api/weddings", wedding?.id, "events"],
+    queryFn: () => apiRequest(`/api/weddings/${wedding?.id}/events`),
+    enabled: Boolean(wedding?.id),
+  });
 
   if (!wedding) {
     return (
@@ -42,27 +80,50 @@ export default function AdminPanel() {
     );
   }
 
-  const { data: guests = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/guests`],
-  }) as { data: any[] };
-
-  const { data: vendors = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/vendors`],
-  }) as { data: any[] };
-
-  const { data: tasks = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/tasks`],
-  }) as { data: any[] };
-
-  const { data: events = [] } = useQuery({
-    queryKey: [`/api/weddings/${wedding.id}/events`],
-  }) as { data: any[] };
-
   // Calculate stats
+  const guests = Array.isArray(rawGuests) ? rawGuests : [];
+  const vendors = Array.isArray(rawVendors) ? rawVendors : [];
+  const tasks = Array.isArray(rawTasks) ? rawTasks : [];
+  const events = Array.isArray(rawEvents) ? rawEvents : [];
   const confirmedGuests = guests.filter(g => g.rsvpStatus === "confirmed").length;
-  const pendingTasks = tasks.filter(t => t.status === "pending").length;
+  const openTasks = tasks.filter(t => !["completed", "cancelled", "archived", "deleted"].includes(t.status));
+  const completedTasks = tasks.filter(t => t.status === "completed").length;
+  const pendingTasks = openTasks.length;
   const confirmedVendors = vendors.filter(v => v.status === "confirmed").length;
+  const pendingVendors = vendors.filter(v => v.status && v.status !== "confirmed").length;
   const upcomingEvents = events.filter(e => e.status === "planned").length;
+  const progress = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
+  const weddingCountdown = daysUntil(wedding.startDate);
+  const guestResponsesPending = guests.filter(g => g.rsvpStatus !== "confirmed").length;
+  const urgentAlerts = [
+    ...openTasks
+      .filter((task) => task.priority === "urgent" || task.priority === "high" || task.dueDate)
+      .map((task) => ({
+        id: `task-${task.id}`,
+        title: task.title,
+        description: task.description || "Open task requires follow-up",
+        priority: task.priority || "medium",
+        time: task.dueDate ? `Due: ${formatDate(task.dueDate)}` : "No due date set",
+      })),
+    ...vendors
+      .filter((vendor) => vendor.status && vendor.status !== "confirmed")
+      .map((vendor) => ({
+        id: `vendor-${vendor.id}`,
+        title: `${vendor.name || "Vendor"} status pending`,
+        description: vendor.category || "Vendor record needs review",
+        priority: "medium",
+        time: `Status: ${vendor.status}`,
+      })),
+    ...(guestResponsesPending > 0
+      ? [{
+          id: "guest-rsvp-pending",
+          title: "Guest RSVPs pending",
+          description: `${guestResponsesPending} guest records are not confirmed`,
+          priority: "medium",
+          time: "Review guest list",
+        }]
+      : []),
+  ].slice(0, 5);
 
   const tabs = [
     { id: "overview", label: "Overview", icon: BarChart3 },
@@ -77,8 +138,8 @@ export default function AdminPanel() {
       icon: Users,
       bgColor: "bg-blue-50",
       iconColor: "text-blue-600",
-      change: "+12 this week",
-      changeColor: "text-green-600"
+      change: guests.length > 0 ? `${guestResponsesPending} pending RSVP` : "No guest records yet",
+      changeColor: guestResponsesPending > 0 ? "text-amber-600" : "text-gray-500"
     },
     {
       title: "Pending Tasks",
@@ -86,8 +147,8 @@ export default function AdminPanel() {
       icon: CheckSquare,
       bgColor: "bg-orange-50",
       iconColor: "text-orange-600",
-      change: "-3 completed",
-      changeColor: "text-green-600"
+      change: `${completedTasks}/${tasks.length} completed`,
+      changeColor: pendingTasks > 0 ? "text-amber-600" : "text-gray-500"
     },
     {
       title: "Confirmed Vendors",
@@ -95,8 +156,8 @@ export default function AdminPanel() {
       icon: MessageCircle,
       bgColor: "bg-green-50",
       iconColor: "text-green-600",
-      change: "2 pending",
-      changeColor: "text-amber-600"
+      change: vendors.length > 0 ? `${pendingVendors} pending` : "No vendor records yet",
+      changeColor: pendingVendors > 0 ? "text-amber-600" : "text-gray-500"
     },
     {
       title: "Events Planned",
@@ -104,35 +165,8 @@ export default function AdminPanel() {
       icon: Calendar,
       bgColor: "bg-purple-50",
       iconColor: "text-purple-600",
-      change: "All ready",
-      changeColor: "text-green-600"
-    }
-  ];
-
-  const urgentAlerts = [
-    {
-      id: 1,
-      type: "task",
-      title: "Confirm floral arrangements",
-      description: "Due in 2 days - High priority",
-      priority: "high",
-      time: "2 days left"
-    },
-    {
-      id: 2,
-      type: "vendor",
-      title: "Catering contract pending",
-      description: "Waiting for signed contract",
-      priority: "medium",
-      time: "3 days overdue"
-    },
-    {
-      id: 3,
-      type: "guest",
-      title: "RSVP reminders needed",
-      description: "45 guests haven't responded",
-      priority: "medium",
-      time: "Send today"
+      change: events.length > 0 ? `${events.length} event records` : "No event records yet",
+      changeColor: "text-gray-500"
     }
   ];
 
@@ -219,6 +253,9 @@ export default function AdminPanel() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
+                      {urgentAlerts.length === 0 && (
+                        <p className="text-sm text-gray-500">No real urgent records found for this wedding.</p>
+                      )}
                       {urgentAlerts.map((alert) => (
                         <div key={alert.id} className="flex items-start space-x-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
                           <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
@@ -253,10 +290,10 @@ export default function AdminPanel() {
                       <div>
                         <div className="flex items-center justify-between mb-2">
                           <span className="text-sm font-medium text-gray-700">Overall Progress</span>
-                          <span className="text-sm text-gray-600">75%</span>
+                          <span className="text-sm text-gray-600">{progress}%</span>
                         </div>
                         <div className="w-full bg-gray-200 rounded-full h-3">
-                          <div className="bg-green-500 h-3 rounded-full transition-all duration-300" style={{ width: '75%' }}></div>
+                          <div className="bg-green-500 h-3 rounded-full transition-all duration-300" style={{ width: `${progress}%` }}></div>
                         </div>
                       </div>
 
@@ -267,7 +304,7 @@ export default function AdminPanel() {
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-gray-600">Days until wedding:</span>
                             <span className="font-medium text-gray-800">
-                              {Math.ceil((new Date(wedding.startDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))} days
+                              {weddingCountdown === null ? "No date set" : `${weddingCountdown} days`}
                             </span>
                           </div>
                           <div className="flex items-center justify-between text-sm">
@@ -275,8 +312,8 @@ export default function AdminPanel() {
                             <span className="font-medium text-gray-800">{wedding.venue}</span>
                           </div>
                           <div className="flex items-center justify-between text-sm">
-                            <span className="text-gray-600">Total Budget:</span>
-                            <span className="font-medium text-gray-800">₹15,30,000</span>
+                            <span className="text-gray-600">Expected Guests:</span>
+                            <span className="font-medium text-gray-800">{wedding.totalGuests || guests.length || "Not set"}</span>
                           </div>
                         </div>
                       </div>

@@ -1,60 +1,126 @@
 import { useState, useEffect } from "react";
 import { supabase } from "./supabase";
-import type { User, Session } from '@supabase/supabase-js';
+import type { Session } from '@supabase/supabase-js';
+import { normalizeRole } from './permissions';
+
+export type AppUser = {
+  id: number | string;
+  email: string;
+  name: string;
+  role: string;
+  username?: string;
+  assignedEvents: string[] | null;
+  permissions: unknown;
+};
+
+export const LOCAL_PREVIEW_USER_KEY = 'pspl-preview-user';
+
+export const previewUser: AppUser = {
+  id: 'preview-admin',
+  email: 'pankhurisharma18@gmail.com',
+  name: 'PSPL Preview Admin',
+  role: 'admin',
+  username: 'preview-admin',
+  assignedEvents: null,
+  permissions: null,
+};
+
+const accessProfileCache = new Map<string, Promise<AppUser | null>>();
+
+function getLocalPreviewUser(): AppUser | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_PREVIEW_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function startPreviewSession() {
+  localStorage.setItem(LOCAL_PREVIEW_USER_KEY, JSON.stringify(previewUser));
+}
+
+export function normalizeSupabaseUser(user: any): AppUser | null {
+  if (!user?.email) return null;
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.user_metadata?.name || user.user_metadata?.full_name || user.email.split('@')[0],
+    role: user.email === 'pankhurisharma18@gmail.com' ? 'admin' : normalizeRole(user.app_metadata?.role || user.user_metadata?.role || 'wedding_planner_executive'),
+    username: user.email,
+    assignedEvents: null,
+    permissions: null,
+  };
+}
+
+export async function getAccessProfile(session: Session | null): Promise<AppUser | null> {
+  if (!session?.access_token) return normalizeSupabaseUser(session?.user);
+  const cached = accessProfileCache.get(session.access_token);
+  if (cached) return cached;
+
+  const request = fetch('/api/access/handshake', {
+    headers: { Authorization: `Bearer ${session.access_token}` },
+    credentials: 'include',
+  })
+    .then(async (response) => {
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      const profile = data.user;
+      if (!profile?.email) return normalizeSupabaseUser(session.user);
+
+      return {
+        id: profile.id,
+        email: profile.email,
+        name: profile.name || session.user.user_metadata?.name || session.user.user_metadata?.full_name || profile.email.split('@')[0],
+        role: normalizeRole(profile.role),
+        username: profile.email,
+        assignedEvents: profile.assignedEvents || null,
+        permissions: profile.permissions || null,
+      };
+    })
+    .catch(() => null);
+
+  accessProfileCache.set(session.access_token, request);
+  return request;
+}
 
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    const localUser = getLocalPreviewUser();
+    if (localUser) {
+      setUser(localUser);
+      setSession(null);
+      setIsLoading(false);
+      return;
+    }
+
     // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       setSession(session);
-      setUser(session?.user ?? null);
+      setUser(await getAccessProfile(session));
       setIsLoading(false);
     });
 
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
       setSession(session);
-      setUser(session?.user ?? null);
+      setUser(await getAccessProfile(session));
       setIsLoading(false);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  const signInWithGoogle = async () => {
-    // Use dynamic redirect URL to fix PKCE flow and OAuth loop
-    const redirectTo = `${window.location.origin}/auth/callback`;
-    
-    console.log("Starting Google OAuth with redirect:", redirectTo);
-    console.log("Current origin:", window.location.origin);
-    console.log("Current hostname:", window.location.hostname);
-
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: redirectTo,
-        queryParams: {
-          access_type: 'offline',
-          prompt: 'select_account',
-        }
-      }
-    });
-
-    if (error) {
-      console.error('Error signing in:', error);
-      throw error;
-    }
-    
-    console.log("OAuth initiated successfully:", data);
-  };
-
   const signOut = async () => {
+    localStorage.removeItem(LOCAL_PREVIEW_USER_KEY);
     const { error } = await supabase.auth.signOut();
     if (error) {
       console.error('Error signing out:', error);
@@ -64,7 +130,8 @@ export function useAuth() {
 
   // Legacy compatibility for existing code
   const login = (userData: any) => {
-    console.warn('login() is deprecated. Use signInWithGoogle() instead.');
+    localStorage.setItem(LOCAL_PREVIEW_USER_KEY, JSON.stringify(userData));
+    setUser(userData);
   };
 
   const logout = async () => {
@@ -77,7 +144,6 @@ export function useAuth() {
     isLoading, 
     login,
     logout,
-    signInWithGoogle,
     signOut
   };
 }

@@ -6,20 +6,17 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
-import Signup from "@/pages/signup";
 import AdminPanel from "@/pages/admin";
 import Analytics from "@/pages/analytics";
 import Leads from "@/pages/leads";
 import AdminPL from "@/pages/admin-pl";
-import RoleTestPage from "@/pages/role-test";
 import DailySummaryPage from "@/pages/daily-summary";
-import ClientPortalPage from "@/pages/client-portal";
 import AdminSecurityPage from "@/pages/admin-security";
-import SolDashboard from "@/pages/sol-dashboard";
 import GuestManagement from "@/pages/guest-management";
 import VendorDirectory from "@/pages/vendor-directory";
 import TaskManagement from "@/pages/task-management";
-import TelegramSetup from "@/pages/telegram-setup";
+import WeddingWorkspace from "@/pages/wedding-workspace";
+import Onboarding from "@/pages/onboarding";
 import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
@@ -32,7 +29,9 @@ function Router() {
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/terms" component={TermsOfService} />
       <Route path="/login" component={Login} />
-      <Route path="/signup" component={Signup} />
+      <Route path="/signup">
+        <NotFound />
+      </Route>
       
       <Route path="/admin">
         <ProtectedRoute requiredRole="admin">
@@ -63,17 +62,33 @@ function Router() {
           <Analytics />
         </ProtectedRoute>
       </Route>
+
+      <Route path="/workspace">
+        <ProtectedRoute>
+          <WeddingWorkspace />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/weddings/:id/workspace">
+        <ProtectedRoute>
+          <WeddingWorkspace />
+        </ProtectedRoute>
+      </Route>
       
       <Route path="/daily-summary">
         <ProtectedRoute>
           <DailySummaryPage />
         </ProtectedRoute>
       </Route>
+
+      <Route path="/onboarding">
+        <ProtectedRoute requiredRole="admin">
+          <Onboarding />
+        </ProtectedRoute>
+      </Route>
       
       <Route path="/sol">
-        <ProtectedRoute>
-          <SolDashboard />
-        </ProtectedRoute>
+        <NotFound />
       </Route>
       
       <Route path="/guests">
@@ -95,9 +110,7 @@ function Router() {
       </Route>
       
       <Route path="/telegram-setup">
-        <ProtectedRoute>
-          <TelegramSetup />
-        </ProtectedRoute>
+        <NotFound />
       </Route>
       
       <Route path="/dashboard">
@@ -113,11 +126,11 @@ function Router() {
       </Route>
       
       <Route path="/role-test">
-        <RoleTestPage />
+        <NotFound />
       </Route>
       
       <Route path="/client-portal">
-        <ClientPortalPage />
+        <NotFound />
       </Route>
       
       <Route component={NotFound} />

@@ -1,71 +1,48 @@
-import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
   CheckSquare, 
-  MessageCircle, 
-  DollarSign, 
+  IndianRupee, 
   AlertTriangle, 
   Clock,
-  Users,
   ArrowRight,
   TrendingUp
 } from "lucide-react";
 interface DailyDigestCardProps {
   leads: any[];
   pnlEntries: any[];
+  tasks?: any[];
   userRole: string;
 }
 
-export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDigestCardProps) {
-  const { data: analytics } = useQuery({
-    queryKey: ["/api/analytics/revenue-forecast"],
-  });
-
-  // Today's date for calculations
+export default function DailyDigestCard({ leads, pnlEntries, tasks = [], userRole }: DailyDigestCardProps) {
   const today = new Date().toISOString().split('T')[0];
-  
-  // Leads requiring action today
-  const leadsActionToday = leads.filter((lead: any) => 
-    lead.followUpDate === today || 
-    (lead.contactDate === today && lead.currentStage === 'New')
+
+  const activeLeads = leads.filter((lead: any) => lead.status !== 'lost' && lead.currentStage !== 'Lost' && lead.currentStage !== 'Won');
+  const leadsActionToday = activeLeads.filter((lead: any) => lead.nextFollowUpDate?.split('T')[0] === today);
+  const overdueLeadFollowups = activeLeads.filter((lead: any) => lead.nextFollowUpDate && lead.nextFollowUpDate.split('T')[0] < today);
+  const pendingLeadFollowups = activeLeads.filter((lead: any) =>
+    lead.currentStage === 'Follow-Up' ||
+    lead.nextFollowUpDate ||
+    String(lead.notes || '').toLowerCase().includes('next action:')
   );
 
-  // Pipeline health metrics
-  const pipelineValue = leads.reduce((sum, lead) => sum + (lead.budgetEstimate || 0), 0);
-  const averageDealSize = pipelineValue / (leads.length || 1);
-  const conversionRate = ((analytics as any)?.conversionRate || 0);
+  const pendingTasks = tasks.filter((task: any) => !['completed', 'cancelled', 'archived', 'deleted'].includes(task.status));
+  const overdueTasks = pendingTasks.filter((task: any) => task.dueDate && task.dueDate.split('T')[0] < today);
+  const todayTasks = pendingTasks.filter((task: any) => task.dueDate?.split('T')[0] === today);
+  const highPriorityTasks = pendingTasks.filter((task: any) => task.priority === 'high' || task.priority === 'urgent');
+  const highValueMissingNextAction = activeLeads.filter((lead: any) => Number(lead.budgetEstimate || 0) >= 1000000 && !lead.nextFollowUpDate);
 
-  // Follow-up triggers based on leads
-  const followUpTriggers = [
-    ...leads.filter((lead: any) => 
-      lead.followUpDate && lead.followUpDate < today && 
-      lead.currentStage !== 'Won' && lead.currentStage !== 'Lost'
-    ).map((lead: any) => ({
-      type: 'overdue_followup',
-      title: `Overdue: ${lead.clientName}`,
-      priority: 'high',
-      value: lead.budgetEstimate
-    })),
-    ...leads.filter((lead: any) => 
-      lead.probability > 80 && lead.currentStage === 'Proposal Sent'
-    ).map((lead: any) => ({
-      type: 'close_ready',
-      title: `Ready to close: ${lead.clientName}`,
-      priority: 'high',
-      value: lead.budgetEstimate
-    }))
-  ];
+  const pipelineValue = activeLeads.reduce((sum: number, lead: any) => sum + Number(lead.budgetEstimate || 0), 0);
 
   // Finance alerts from P&L
   const totalRevenue = pnlEntries.reduce((sum: number, entry: any) => sum + (entry.revenue || 0), 0);
-  const totalProfit = pnlEntries.reduce((sum: number, entry: any) => sum + (entry.netProfit || 0), 0);
   const avgProfitMargin = pnlEntries.length > 0 ? 
     pnlEntries.reduce((sum: number, entry: any) => sum + (entry.profitMargin || 0), 0) / pnlEntries.length : 0;
 
   const financeAlerts = [
-    ...(avgProfitMargin < 0.2 ? [{
+    ...(pnlEntries.length > 0 && avgProfitMargin < 0.2 ? [{
       type: 'low_margin',
       title: `Profit margin below target: ${(avgProfitMargin * 100).toFixed(1)}%`,
       priority: 'medium'
@@ -77,58 +54,62 @@ export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDi
     }] : [])
   ];
 
-  const getRoleSpecificContent = () => {
-    switch (userRole?.toLowerCase()) {
-      case 'planner':
-        return {
-          title: 'PS Daily Digest',
-          subtitle: 'Project Supervisor Overview',
-          focusAreas: ['Tasks Due Today', 'Team Coordination', 'Client Communication']
-        };
-      case 'admin':
-        return {
-          title: 'AS Daily Digest',
-          subtitle: 'Admin Supervisor Overview', 
-          focusAreas: ['Budget Monitoring', 'Vendor Management', 'Timeline Control']
-        };
-      default:
-        return {
-          title: 'HS Daily Digest',
-          subtitle: 'Head Supervisor Overview',
-          focusAreas: ['Strategic Overview', 'Finance Alerts', 'Quality Control']
-        };
-    }
-  };
-
-  const roleContent = getRoleSpecificContent();
+  const roleTitle = userRole === 'admin' ? 'Admin Daily Digest' : 'Operations Daily Digest';
+  const focusAreas = [
+    ...pendingLeadFollowups.slice(0, 3).map((lead: any) => `Follow up with ${lead.clientName}`),
+    ...(todayTasks.length + overdueTasks.length > 0 ? ['Close dated task backlog'] : []),
+    ...(highValueMissingNextAction.length > 0 ? ['Close next action gaps'] : []),
+    ...(activeLeads.some((lead: any) => ['New', 'Call Booked'].includes(lead.currentStage)) ? ['Schedule pending client meetings'] : []),
+    ...(activeLeads.length > 0 ? ['Build sales/client momentum'] : []),
+  ].slice(0, 5);
 
   const digestSections = [
     {
       title: 'Action Items Today',
-      count: leadsActionToday.length,
+      count: leadsActionToday.length + todayTasks.length + overdueTasks.length,
       icon: CheckSquare,
       color: 'text-blue-600',
       bgColor: 'bg-blue-50',
-      items: leadsActionToday.slice(0, 3),
-      actionText: 'Review Tasks'
+      items: [
+        ...overdueTasks.map((task: any) => ({ title: `Overdue task: ${task.title}` })),
+        ...todayTasks.map((task: any) => ({ title: `Task: ${task.title}` })),
+        ...leadsActionToday.map((lead: any) => ({ title: `Follow-up: ${lead.clientName}` })),
+      ].slice(0, 3),
+      actionText: 'Review Tasks',
+      path: '/tasks',
     },
     {
       title: 'Pipeline Value',
       count: Math.round(pipelineValue / 1000),
-      icon: DollarSign,
+      icon: IndianRupee,
       color: 'text-green-600',
       bgColor: 'bg-green-50',
       items: [`₹${pipelineValue.toLocaleString()} total pipeline value`],
-      actionText: 'View Details'
+      actionText: 'View Details',
+      path: '/leads',
     },
     {
       title: 'Follow-Up Required',
-      count: followUpTriggers.length,
+      count: overdueLeadFollowups.length + pendingLeadFollowups.length,
       icon: AlertTriangle,
       color: 'text-red-600',
       bgColor: 'bg-red-50',
-      items: followUpTriggers.slice(0, 3),
-      actionText: 'Take Action'
+      items: [
+        ...overdueLeadFollowups.map((lead: any) => ({ title: `Overdue follow-up: ${lead.clientName}` })),
+        ...pendingLeadFollowups.map((lead: any) => ({ title: `Pending follow-up: ${lead.clientName}` })),
+      ].slice(0, 3),
+      actionText: 'Take Action',
+      path: '/tasks',
+    },
+    {
+      title: 'High Priority Tasks',
+      count: highPriorityTasks.length,
+      icon: AlertTriangle,
+      color: 'text-orange-600',
+      bgColor: 'bg-orange-50',
+      items: highPriorityTasks.slice(0, 3).map((task: any) => ({ title: task.title })),
+      actionText: 'Open Tasks',
+      path: '/tasks',
     },
     {
       title: 'Revenue Metrics',
@@ -137,7 +118,8 @@ export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDi
       color: 'text-purple-600',
       bgColor: 'bg-purple-50',
       items: financeAlerts.slice(0, 3),
-      actionText: 'Review Finances'
+      actionText: 'Review Finances',
+      path: '/admin-pl',
     }
   ];
 
@@ -147,9 +129,9 @@ export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDi
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-xl font-serif font-semibold text-gray-800">
-              {roleContent.title}
+              {roleTitle}
             </CardTitle>
-            <p className="text-sm text-gray-600 mt-1">{roleContent.subtitle}</p>
+            <p className="text-sm text-gray-600 mt-1">Real pending leads, follow-ups, tasks, and pipeline movement</p>
           </div>
           <div className="flex items-center space-x-2">
             <Badge className="bg-purple-100 text-purple-700">
@@ -163,7 +145,7 @@ export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDi
       <CardContent>
         {/* Quick Stats */}
         <div className="grid grid-cols-4 gap-4 mb-6">
-          {digestSections.map((section) => (
+          {digestSections.slice(0, 4).map((section) => (
             <div key={section.title} className={`${section.bgColor} rounded-lg p-3 text-center`}>
               <section.icon className={`w-5 h-5 ${section.color} mx-auto mb-1`} />
               <div className={`text-lg font-bold ${section.color}`}>{section.count}</div>
@@ -187,7 +169,7 @@ export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDi
                   )}
                 </h4>
                 {section.count > 0 && (
-                  <Button size="sm" variant="outline" className="text-xs">
+                  <Button size="sm" variant="outline" className="text-xs" onClick={() => window.location.href = section.path}>
                     {section.actionText}
                     <ArrowRight className="w-3 h-3 ml-1" />
                   </Button>
@@ -209,7 +191,7 @@ export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDi
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-gray-500">All clear</p>
+                <p className="text-sm text-gray-500">No records in this category.</p>
               )}
             </div>
           ))}
@@ -219,7 +201,12 @@ export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDi
         <div className="mt-6 bg-white rounded-lg p-4 border border-purple-200">
           <h4 className="font-medium text-gray-800 mb-3">Today's Focus Areas</h4>
           <div className="flex flex-wrap gap-2">
-            {roleContent.focusAreas.map((area) => (
+            {focusAreas.length === 0 && (
+              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                No pending operational focus found
+              </Badge>
+            )}
+            {focusAreas.map((area) => (
               <Badge key={area} variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
                 {area}
               </Badge>
@@ -233,11 +220,11 @@ export default function DailyDigestCard({ leads, pnlEntries, userRole }: DailyDi
             Last updated: {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
           </div>
           <div className="flex space-x-2">
-            <Button size="sm" variant="outline">
-              Export Report
+            <Button size="sm" variant="outline" disabled>
+              Export Later
             </Button>
-            <Button size="sm" className="bg-purple-600 text-white hover:bg-purple-700">
-              Send Update
+            <Button size="sm" className="bg-purple-600 text-white hover:bg-purple-700" disabled>
+              Send Later
             </Button>
           </div>
         </div>

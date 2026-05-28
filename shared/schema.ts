@@ -3,20 +3,20 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Users table with roles
-export const users = pgTable("users", {
+export const users = pgTable("pspl_users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  role: text("role").notNull().default("client"), // admin, planner, finance, viewer, client, vendor
+  role: text("role").notNull().default("client"), // admin, partner, wedding_planner_executive, client, vendor
   assignedEvents: text("assigned_events").array(), // Event IDs user has access to
   permissions: jsonb("permissions"), // Custom permissions object
   createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Weddings table
-export const weddings = pgTable("weddings", {
+export const weddings = pgTable("pspl_weddings", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   groomName: text("groom_name").notNull(),
@@ -32,7 +32,7 @@ export const weddings = pgTable("weddings", {
 });
 
 // Events table for 2-day modular events
-export const events = pgTable("events", {
+export const events = pgTable("pspl_events", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   name: text("name").notNull(),
@@ -47,7 +47,7 @@ export const events = pgTable("events", {
 });
 
 // Guests table
-export const guests = pgTable("guests", {
+export const guests = pgTable("pspl_guests", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   name: text("name").notNull(),
@@ -61,7 +61,7 @@ export const guests = pgTable("guests", {
 });
 
 // Guest Event mapping for event-specific attendance
-export const guestEvents = pgTable("guest_events", {
+export const guestEvents = pgTable("pspl_guest_events", {
   id: serial("id").primaryKey(),
   guestId: integer("guest_id").references(() => guests.id).notNull(),
   eventId: integer("event_id").references(() => events.id).notNull(),
@@ -69,7 +69,7 @@ export const guestEvents = pgTable("guest_events", {
 });
 
 // Vendors table
-export const vendors = pgTable("vendors", {
+export const vendors = pgTable("pspl_vendors", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   category: text("category").notNull(), // catering, decoration, photography, etc.
@@ -83,7 +83,7 @@ export const vendors = pgTable("vendors", {
 });
 
 // Wedding Vendor assignments
-export const weddingVendors = pgTable("wedding_vendors", {
+export const weddingVendors = pgTable("pspl_wedding_vendors", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   vendorId: integer("vendor_id").references(() => vendors.id).notNull(),
@@ -95,7 +95,7 @@ export const weddingVendors = pgTable("wedding_vendors", {
 });
 
 // Tasks table
-export const tasks = pgTable("tasks", {
+export const tasks = pgTable("pspl_tasks", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   eventId: integer("event_id").references(() => events.id),
@@ -109,7 +109,7 @@ export const tasks = pgTable("tasks", {
 });
 
 // Files table for document management
-export const files = pgTable("files", {
+export const files = pgTable("pspl_files", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   eventId: integer("event_id").references(() => events.id),
@@ -124,7 +124,7 @@ export const files = pgTable("files", {
 });
 
 // Budget tracker table
-export const budgetItems = pgTable("budget_items", {
+export const budgetItems = pgTable("pspl_budget_items", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   vendorId: integer("vendor_id").references(() => vendors.id),
@@ -140,7 +140,7 @@ export const budgetItems = pgTable("budget_items", {
 });
 
 // Payment tracking table
-export const payments = pgTable("payments", {
+export const payments = pgTable("pspl_payments", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   vendorId: integer("vendor_id").references(() => vendors.id),
@@ -154,7 +154,7 @@ export const payments = pgTable("payments", {
 });
 
 // Telegram automation templates
-export const telegramTemplates = pgTable("telegram_templates", {
+export const telegramTemplates = pgTable("pspl_telegram_templates", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   messageType: text("message_type").notNull(), // save_date, reminder, confirmation, update
@@ -165,7 +165,7 @@ export const telegramTemplates = pgTable("telegram_templates", {
 });
 
 // Telegram messages log (replacing WhatsApp for free integration)
-export const telegramMessages = pgTable("telegram_messages", {
+export const telegramMessages = pgTable("pspl_telegram_messages", {
   id: serial("id").primaryKey(),
   weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
   guestId: integer("guest_id").references(() => guests.id),
@@ -178,7 +178,7 @@ export const telegramMessages = pgTable("telegram_messages", {
 });
 
 // Leads Pipeline for sales forecasting and revenue tracking
-export const leadsPipeline = pgTable("leads_pipeline", {
+export const leadsPipeline = pgTable("pspl_leads_pipeline", {
   id: uuid("id").primaryKey().defaultRandom(),
   clientName: text("client_name").notNull(),
   contactEmail: text("contact_email"),
@@ -186,6 +186,13 @@ export const leadsPipeline = pgTable("leads_pipeline", {
   eventType: text("event_type"),
   eventDate: date("event_date"),
   budgetEstimate: numeric("budget_estimate"),
+  expectedRevenue: numeric("expected_revenue"),
+  estimatedCost: numeric("estimated_cost"),
+  expectedProfitAmount: numeric("expected_profit_amount"),
+  expectedProfitPercentage: numeric("expected_profit_percentage"),
+  expectedWeightedProfit: numeric("expected_weighted_profit"),
+  profitMode: text("profit_mode").default("manual"),
+  profitNotes: text("profit_notes"),
   currentStage: text("current_stage"), // New, Call Booked, Proposal Sent, Follow-Up, Won, Lost
   probability: numeric("probability"), // 0 to 1
   status: text("status"), // active, won, lost
@@ -193,13 +200,13 @@ export const leadsPipeline = pgTable("leads_pipeline", {
   notes: text("notes"),
   lastContactDate: timestamp("last_contact_date"),
   nextFollowUpDate: timestamp("next_follow_up_date"),
-  assignedPlanner: uuid("assigned_planner").references(() => users.id),
+  assignedPlanner: integer("assigned_planner").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // P&L Entries for profit and loss tracking
-export const pnlEntries = pgTable("pnl_entries", {
+export const pnlEntries = pgTable("pspl_pnl_entries", {
   id: uuid("id").primaryKey().defaultRandom(),
   eventName: text("event_name"),
   leadId: uuid("lead_id").references(() => leadsPipeline.id),
@@ -213,7 +220,7 @@ export const pnlEntries = pgTable("pnl_entries", {
 });
 
 // Client access table for future beta features
-export const clientAccess = pgTable("client_access", {
+export const clientAccess = pgTable("pspl_client_access", {
   id: uuid("id").primaryKey().defaultRandom(),
   clientEmail: text("client_email").notNull(),
   leadId: uuid("lead_id").references(() => leadsPipeline.id),
@@ -224,7 +231,7 @@ export const clientAccess = pgTable("client_access", {
 });
 
 // Document uploads for client portal
-export const clientDocuments = pgTable("client_documents", {
+export const clientDocuments = pgTable("pspl_client_documents", {
   id: uuid("id").primaryKey().defaultRandom(),
   leadId: uuid("lead_id").references(() => leadsPipeline.id),
   documentType: text("document_type").notNull(), // outfit, invitation, contract, etc.
@@ -236,9 +243,9 @@ export const clientDocuments = pgTable("client_documents", {
 });
 
 // Screenshot surveillance for security monitoring
-export const screenshotLogs = pgTable("screenshot_logs", {
+export const screenshotLogs = pgTable("pspl_screenshot_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => users.id),
+  userId: integer("user_id").references(() => users.id),
   screenName: text("screen_name"),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
   triggerType: text("trigger_type"), // blur, printscr, devtools, etc.
@@ -251,7 +258,7 @@ export const screenshotLogs = pgTable("screenshot_logs", {
 });
 
 // Client access tracking for heatmap analytics
-export const clientAccessLogs = pgTable("client_access_logs", {
+export const clientAccessLogs = pgTable("pspl_client_access_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
   leadId: uuid("lead_id").references(() => leadsPipeline.id),
   sessionId: text("session_id").notNull(),
@@ -264,16 +271,29 @@ export const clientAccessLogs = pgTable("client_access_logs", {
 });
 
 // Admin security alerts
-export const securityAlerts = pgTable("security_alerts", {
+export const securityAlerts = pgTable("pspl_security_alerts", {
   id: uuid("id").primaryKey().defaultRandom(),
   alertType: text("alert_type").notNull(), // red_flag_screenshot, suspicious_access, etc.
   severity: text("severity").notNull(), // low, medium, high, critical
-  userId: uuid("user_id").references(() => users.id),
+  userId: integer("user_id").references(() => users.id),
   message: text("message").notNull(),
   metadata: jsonb("metadata"), // Additional context data
   resolved: boolean("resolved").default(false),
-  resolvedBy: uuid("resolved_by").references(() => users.id),
+  resolvedBy: integer("resolved_by").references(() => users.id),
   resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const activityLogs = pgTable("pspl_activity_logs", {
+  id: serial("id").primaryKey(),
+  actorUserId: integer("actor_user_id").references(() => users.id),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  weddingId: integer("wedding_id").references(() => weddings.id),
+  before: jsonb("before"),
+  after: jsonb("after"),
+  metadata: jsonb("metadata"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -340,6 +360,11 @@ export const insertPnlEntrySchema = createInsertSchema(pnlEntries).omit({
   createdAt: true,
 });
 
+export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -366,3 +391,5 @@ export type Lead = typeof leadsPipeline.$inferSelect;
 export type InsertLead = z.infer<typeof insertLeadsPipelineSchema>;
 export type PnlEntry = typeof pnlEntries.$inferSelect;
 export type InsertPnlEntry = z.infer<typeof insertPnlEntrySchema>;
+export type ActivityLog = typeof activityLogs.$inferSelect;
+export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;

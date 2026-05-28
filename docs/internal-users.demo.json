@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Pankhury",
+    "role": "admin",
+    "metadata": { "role": "admin" }
+  },
+  {
+    "name": "Harsh",
+    "role": "partner",
+    "metadata": { "role": "partner" }
+  },
+  {
+    "name": "Prabhakar",
+    "role": "wedding_planner_executive",
+    "metadata": { "role": "wedding_planner_executive" }
+  },
+  {
+    "name": "Shah",
+    "role": "wedding_planner_executive",
+    "metadata": { "role": "wedding_planner_executive" }
+  },
+  {
+    "name": "Mihika/Pancham",
+    "role": "client",
+    "metadata": { "role": "client", "assignedWeddingIds": ["1"] }
+  },
+  {
+    "name": "Dummy Decorator",
+    "role": "vendor",
+    "metadata": { "role": "vendor", "assignedWeddingIds": ["1"] }
+  }
+]

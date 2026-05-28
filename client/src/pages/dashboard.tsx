@@ -1,16 +1,8 @@
-import { useState } from "react";
+import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Sidebar from "@/components/layout/sidebar";
 import PinkPriorityView from "@/components/dashboard/pink-priority-view";
 import DailyDigestCard from "@/components/dashboard/daily-digest-card";
-import { AdminCommandCenter } from "@/components/security/AdminCommandCenter";
-import { AdminSubTabs } from "@/components/admin/AdminSubTabs";
-import { ClientHeatmap } from "@/components/analytics/ClientHeatmap";
-import { ClientPortal } from "@/components/client/ClientPortal";
-import { SolAIDashboard } from "@/components/sol/SolAIDashboard";
-import { Phase5Dashboard } from "@/components/phase5/Phase5Dashboard";
-import { GoogleSheetsSync } from "@/components/integrations/GoogleSheetsSync";
-import { PSPLSheetsSync } from "@/components/integrations/PSPLSheetsSync";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,43 +11,69 @@ import {
   Download, 
   MessageCircle, 
   Wand2, 
-  Shield, 
-  Eye, 
   TrendingUp, 
   Users, 
-  DollarSign,
+  IndianRupee,
   AlertTriangle,
-  Camera,
   Activity,
   Target,
   Brain,
   FileSpreadsheet,
   LogOut,
-  Star
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLocation } from "wouter";
-import { hasPermission } from "@/lib/permissions";
+import { featureFlags } from "@/lib/featureFlags";
+import type { Lead, PnlEntry } from "@shared/schema";
+
+const PSPLSheetsSync = lazy(() =>
+  import("@/components/integrations/PSPLSheetsSync").then((mod) => ({ default: mod.PSPLSheetsSync }))
+);
+
+type RevenueAnalytics = {
+  pipelineValue: number;
+  confirmedRevenue: number;
+  lostRevenue: number;
+  totalLeads: number;
+  activeLeads: number;
+  conversionRate: number;
+  stageDistribution: Record<string, number>;
+  totalExpectedProfit?: number;
+  weightedExpectedProfit?: number;
+  highProfitLeadCount?: number;
+  lowMarginLeadCount?: number;
+  missingProfitLeadCount?: number;
+};
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, session, isLoading: authLoading, logout } = useAuth();
   const [, setLocation] = useLocation();
+  const protectedQueriesEnabled = Boolean(session?.access_token);
+  const isAdmin = user?.role === 'admin';
 
 
   // Get leads data for the CRM dashboard
-  const { data: leads, isLoading: leadsLoading } = useQuery({
+  const { data: leads = [], isLoading: leadsLoading, error: leadsError } = useQuery<Lead[]>({
     queryKey: ["/api/leads"],
+    enabled: protectedQueriesEnabled,
   });
 
-  const { data: pnlEntries, isLoading: pnlLoading } = useQuery({
+  const { data: pnlEntries = [], isLoading: pnlLoading, error: pnlError } = useQuery<PnlEntry[]>({
     queryKey: ["/api/pnl-entries"],
+    enabled: protectedQueriesEnabled,
   });
 
-  const { data: analytics, isLoading: analyticsLoading } = useQuery({
+  const { data: analytics, isLoading: analyticsLoading, error: analyticsError } = useQuery<RevenueAnalytics>({
     queryKey: ["/api/analytics/revenue-forecast"],
+    enabled: protectedQueriesEnabled,
   });
 
-  if (leadsLoading || pnlLoading || analyticsLoading) {
+  const { data: tasks = [], isLoading: tasksLoading, error: tasksError } = useQuery<any[]>({
+    queryKey: ["/api/tasks"],
+    enabled: protectedQueriesEnabled,
+  });
+
+  if (authLoading || !protectedQueriesEnabled || leadsLoading || pnlLoading || analyticsLoading || tasksLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-blush-50">
         <div className="text-center">
@@ -65,6 +83,8 @@ export default function Dashboard() {
       </div>
     );
   }
+
+  const dashboardErrors = [leadsError, pnlError, analyticsError, tasksError].filter(Boolean);
 
   return (
     <div className="flex h-screen bg-blush-50">
@@ -78,28 +98,31 @@ export default function Dashboard() {
                 Nuptial AI Orchestrator
               </h2>
               <p className="text-gray-600 mt-1">
-                Welcome back, {user?.name || 'Admin'} - {(leads as any)?.length || 0} active leads, ₹{((analytics as any)?.pipelineValue || 0).toLocaleString()} pipeline
+                Welcome back, {user?.name || 'Admin'} - {leads.length} active leads, ₹{(analytics?.pipelineValue || 0).toLocaleString()} pipeline
               </p>
             </div>
             <div className="flex items-center space-x-4">
               <Button
                 variant="outline"
                 className="bg-gold-100 border-gold-200 text-gray-700 hover:bg-gold-200"
+                disabled
               >
                 <Download className="w-4 h-4 mr-2" />
-                Export Report
+                Export Later
               </Button>
               <Button 
                 className="bg-purple-600 text-white hover:bg-purple-700"
+                onClick={() => setLocation('/tasks')}
               >
                 <Wand2 className="w-4 h-4 mr-2" />
                 Smart Tasks
               </Button>
               <Button 
                 className="bg-blue-600 text-white hover:bg-blue-700"
+                disabled
               >
                 <MessageCircle className="w-4 h-4 mr-2" />
-                Send Messages
+                Messages Later
               </Button>
               <Button
                 onClick={() => {
@@ -118,46 +141,55 @@ export default function Dashboard() {
         </header>
 
         <main className="p-8">
+          {dashboardErrors.length > 0 && (
+            <div className="mb-6 rounded border border-red-200 bg-red-50 p-4 text-red-800">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="mt-0.5 h-5 w-5" />
+                <div>
+                  <p className="font-medium">Some operational data could not be loaded.</p>
+                  <p className="mt-1 text-sm">
+                    Check database/API configuration before using this dashboard for live operations.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {leads.length === 0 && (
+            <div className="mb-6 rounded border border-amber-200 bg-amber-50 p-4 text-amber-900">
+              <p className="font-medium">No live leads found.</p>
+              <p className="mt-1 text-sm">Add real leads or connect the production database before daily PSPL use.</p>
+            </div>
+          )}
+
           <Tabs defaultValue="overview" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-8">
+            <TabsList className={`grid w-full ${featureFlags.labs ? "grid-cols-4" : "grid-cols-3"}`}>
               <TabsTrigger value="overview" className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
                 Overview
-              </TabsTrigger>
-              <TabsTrigger value="security" className="flex items-center gap-2">
-                <Shield className="w-4 h-4" />
-                Security
-              </TabsTrigger>
-              <TabsTrigger value="analytics" className="flex items-center gap-2">
-                <Eye className="w-4 h-4" />
-                Analytics
-              </TabsTrigger>
-              <TabsTrigger value="client-portal" className="flex items-center gap-2">
-                <Users className="w-4 h-4" />
-                Client Portal
-              </TabsTrigger>
-              <TabsTrigger value="sol-ai" className="flex items-center gap-2">
-                <Brain className="w-4 h-4" />
-                Sol AI
-              </TabsTrigger>
-              <TabsTrigger value="phase5" className="flex items-center gap-2">
-                <Star className="w-4 h-4" />
-                Phase 5
-              </TabsTrigger>
-              <TabsTrigger value="integrations" className="flex items-center gap-2">
-                <FileSpreadsheet className="w-4 h-4" />
-                Google Sheets
               </TabsTrigger>
               <TabsTrigger value="priority" className="flex items-center gap-2">
                 <Target className="w-4 h-4" />
                 Priority
               </TabsTrigger>
+              {featureFlags.labs && (
+                <TabsTrigger value="integrations" className="flex items-center gap-2">
+                  <FileSpreadsheet className="w-4 h-4" />
+                  Integrations
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="overview" className="space-y-6">
               {/* CRM Overview Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <Card>
+                <Card
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setLocation('/leads')}
+                  onKeyDown={(event) => event.key === 'Enter' && setLocation('/leads')}
+                  className="cursor-pointer transition-shadow hover:shadow-md"
+                >
                   <CardHeader className="pb-3">
                     <CardTitle className="text-sm font-medium text-gray-500 flex items-center gap-2">
                       <Users className="w-4 h-4" />
@@ -165,21 +197,27 @@ export default function Dashboard() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-3xl font-bold text-gray-900">{(leads as any)?.length || 0}</div>
+                    <div className="text-3xl font-bold text-gray-900">{leads.length}</div>
                     <p className="text-sm text-green-600 mt-1">Active pipeline</p>
                   </CardContent>
                 </Card>
                 
-                <Card>
+                <Card
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setLocation('/leads')}
+                  onKeyDown={(event) => event.key === 'Enter' && setLocation('/leads')}
+                  className="cursor-pointer transition-shadow hover:shadow-md"
+                >
                   <CardHeader className="pb-3">
                     <CardTitle className="text-sm font-medium text-gray-500 flex items-center gap-2">
-                      <DollarSign className="w-4 h-4" />
+                      <IndianRupee className="w-4 h-4" />
                       Pipeline Value
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-3xl font-bold text-gray-900">₹{((analytics as any)?.pipelineValue || 0).toLocaleString()}</div>
-                    <p className="text-sm text-blue-600 mt-1">Weighted forecast</p>
+                    <div className="text-3xl font-bold text-gray-900">₹{(analytics?.pipelineValue || 0).toLocaleString()}</div>
+                    <p className="text-sm text-blue-600 mt-1">Total quoted pipeline</p>
                   </CardContent>
                 </Card>
                 
@@ -191,7 +229,7 @@ export default function Dashboard() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-3xl font-bold text-gray-900">₹{((analytics as any)?.confirmedRevenue || 0).toLocaleString()}</div>
+                    <div className="text-3xl font-bold text-gray-900">₹{(analytics?.confirmedRevenue || 0).toLocaleString()}</div>
                     <p className="text-sm text-green-600 mt-1">Won deals</p>
                   </CardContent>
                 </Card>
@@ -204,18 +242,64 @@ export default function Dashboard() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-3xl font-bold text-gray-900">{((analytics as any)?.conversionRate || 0).toFixed(1)}%</div>
+                    <div className="text-3xl font-bold text-gray-900">{(analytics?.conversionRate || 0).toFixed(1)}%</div>
                     <p className="text-sm text-orange-600 mt-1">Lead to client</p>
                   </CardContent>
                 </Card>
               </div>
 
+              {isAdmin && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium text-gray-500">Total Expected Profit</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-emerald-700">₹{Number(analytics?.totalExpectedProfit || 0).toLocaleString()}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium text-gray-500">Weighted Expected Profit</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-emerald-700">₹{Number(analytics?.weightedExpectedProfit || 0).toLocaleString()}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium text-gray-500">High-Profit Leads</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-gray-900">{analytics?.highProfitLeadCount || 0}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium text-gray-500">Low-Margin Warnings</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-orange-700">{analytics?.lowMarginLeadCount || 0}</div>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium text-gray-500">Missing Profit Data</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold text-red-700">{analytics?.missingProfitLeadCount || 0}</div>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
               {/* Advanced Priority Views & Daily Digest */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <PinkPriorityView leads={leads || []} />
+                <PinkPriorityView leads={leads} tasks={tasks} />
                 <DailyDigestCard 
-                  leads={leads || []} 
-                  pnlEntries={pnlEntries || []}
+                  leads={leads} 
+                  pnlEntries={pnlEntries}
+                  tasks={tasks}
                   userRole={user?.role || 'admin'} 
                 />
               </div>
@@ -236,7 +320,7 @@ export default function Dashboard() {
                       variant="outline"
                     >
                       <Target className="w-4 h-4 mr-2" />
-                      Manage Leads Pipeline ({(leads as any)?.length || 0})
+                      Manage Leads Pipeline ({leads.length})
                     </Button>
                     <Button 
                       onClick={() => window.location.href = '/analytics'}
@@ -244,16 +328,18 @@ export default function Dashboard() {
                       variant="outline"
                     >
                       <TrendingUp className="w-4 h-4 mr-2" />
-                      View P&L Analytics
+                      View Operational Analytics
                     </Button>
-                    <Button 
-                      onClick={() => window.location.href = '/sol'}
-                      className="w-full justify-start bg-purple-50 text-purple-900 hover:bg-purple-100 border border-purple-200"
-                      variant="outline"
-                    >
-                      <Brain className="w-4 h-4 mr-2" />
-                      Sol AI Assistant
-                    </Button>
+                    {featureFlags.labs && (
+                      <Button 
+                        onClick={() => window.location.href = '/sol'}
+                        className="w-full justify-start bg-purple-50 text-purple-900 hover:bg-purple-100 border border-purple-200"
+                        variant="outline"
+                      >
+                        <Brain className="w-4 h-4 mr-2" />
+                        Sol AI Assistant
+                      </Button>
+                    )}
                   </CardContent>
                 </Card>
                 
@@ -265,180 +351,63 @@ export default function Dashboard() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    {(leads as any)?.slice(0, 3).map((lead: any) => (
+                    {leads.slice(0, 3).map((lead) => (
                       <div key={lead.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
                         <div>
                           <div className="font-medium text-gray-900">{lead.clientName}</div>
                           <div className="text-sm text-gray-600">{lead.currentStage}</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-sm font-medium text-gray-900">₹{(lead.budgetEstimate || 0).toLocaleString()}</div>
+                          <div className="text-sm font-medium text-gray-900">₹{Number(lead.budgetEstimate || 0).toLocaleString()}</div>
                           <Badge variant="outline">{lead.probability}%</Badge>
                         </div>
                       </div>
-                    )) || []}
+                    ))}
+                    {leads.length === 0 && <p className="text-sm text-gray-500">No leads yet.</p>}
                   </CardContent>
                 </Card>
                 
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <DollarSign className="w-5 h-5" />
+                      <IndianRupee className="w-5 h-5" />
                       Recent P&L
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    {(pnlEntries as any)?.slice(0, 3).map((entry: any) => (
+                    {pnlEntries.slice(0, 3).map((entry) => (
                       <div key={entry.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
                         <div>
                           <div className="font-medium text-gray-900 text-sm">{entry.eventName}</div>
-                          <div className="text-xs text-gray-600">Margin: {(entry.profitMargin * 100).toFixed(1)}%</div>
+                          <div className="text-xs text-gray-600">Margin: {Number(entry.profitMargin || 0).toFixed(1)}%</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-sm font-medium text-green-600">₹{(entry.netProfit || 0).toLocaleString()}</div>
+                          <div className="text-sm font-medium text-green-600">₹{Number(entry.netProfit || 0).toLocaleString()}</div>
                         </div>
                       </div>
-                    )) || []}
+                    ))}
+                    {pnlEntries.length === 0 && <p className="text-sm text-gray-500">No P&L entries yet.</p>}
                   </CardContent>
                 </Card>
               </div>
             </TabsContent>
 
-            <TabsContent value="security">
-              {user && hasPermission(user, 'canViewAnalytics') ? (
-                <div className="space-y-6">
-                  <AdminCommandCenter />
-                  <AdminSubTabs />
-                </div>
-              ) : (
-                <Card>
-                  <CardContent className="p-8 text-center">
-                    <Shield className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-gray-700 mb-2">Access Restricted</h3>
-                    <p className="text-gray-500">You need admin permissions to access the security command center.</p>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
-
-            <TabsContent value="analytics">
-              <div className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Eye className="w-5 h-5" />
-                      Client Activity Heatmap
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <ClientHeatmap timeRange="24h" />
-                  </CardContent>
-                </Card>
-                
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-sm">Performance Metrics</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
-                        <span className="text-green-800">Conversion Rate</span>
-                        <Badge className="bg-green-100 text-green-800">{((analytics as any)?.conversionRate || 0).toFixed(1)}%</Badge>
-                      </div>
-                      <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
-                        <span className="text-blue-800">Pipeline Velocity</span>
-                        <Badge className="bg-blue-100 text-blue-800">12.3 days</Badge>
-                      </div>
-                      <div className="flex justify-between items-center p-3 bg-purple-50 rounded-lg">
-                        <span className="text-purple-800">Client Satisfaction</span>
-                        <Badge className="bg-purple-100 text-purple-800">94.2%</Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-sm">Revenue Analytics</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="text-center p-3 bg-green-50 rounded-lg">
-                        <div className="text-2xl font-bold text-green-600">₹{((analytics as any)?.confirmedRevenue || 0).toLocaleString()}</div>
-                        <div className="text-sm text-gray-600">Confirmed Revenue</div>
-                      </div>
-                      <div className="text-center p-3 bg-blue-50 rounded-lg">
-                        <div className="text-2xl font-bold text-blue-600">₹{((analytics as any)?.pipelineValue || 0).toLocaleString()}</div>
-                        <div className="text-sm text-gray-600">Pipeline Value</div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                  
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-sm">Lead Distribution</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      {['New', 'Call Booked', 'Proposal Sent', 'Follow-Up'].map(stage => {
-                        const count = (leads as any)?.filter((l: any) => l.currentStage === stage).length || 0;
-                        return (
-                          <div key={stage} className="flex justify-between items-center p-2 bg-gray-50 rounded">
-                            <span className="text-sm text-gray-700">{stage}</span>
-                            <Badge variant="outline">{count}</Badge>
-                          </div>
-                        );
-                      })}
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="client-portal">
-              <div className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Users className="w-5 h-5" />
-                      Client Portal Preview
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-gray-600 mb-4">Preview how clients see their wedding planning portal:</p>
-                    {leads && (leads as any).length > 0 ? (
-                      <ClientPortal 
-                        leadId={(leads as any)[0].id} 
-                        accessToken="demo-preview-token" 
-                      />
-                    ) : (
-                      <div className="p-8 text-center bg-gray-50 rounded-lg">
-                        <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold text-gray-700 mb-2">No leads available</h3>
-                        <p className="text-gray-500">Add some leads to preview the client portal</p>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="sol-ai">
-              <SolAIDashboard />
-            </TabsContent>
-
-            <TabsContent value="phase5">
-              <Phase5Dashboard />
-            </TabsContent>
-
-            <TabsContent value="integrations">
-              <PSPLSheetsSync />
-            </TabsContent>
+            {featureFlags.labs && (
+              <TabsContent value="integrations">
+                <Suspense fallback={<Card><CardContent className="p-6">Loading labs integration...</CardContent></Card>}>
+                  <PSPLSheetsSync />
+                </Suspense>
+              </TabsContent>
+            )}
 
             <TabsContent value="priority">
               <div className="space-y-6">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                  <PinkPriorityView leads={leads || []} />
+                  <PinkPriorityView leads={leads || []} tasks={tasks || []} />
                   <DailyDigestCard 
                     leads={leads || []} 
                     pnlEntries={pnlEntries || []}
+                    tasks={tasks || []}
                     userRole={user?.role || 'admin'} 
                   />
                 </div>

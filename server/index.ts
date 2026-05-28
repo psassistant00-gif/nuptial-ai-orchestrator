@@ -1,3 +1,4 @@
+import "./loadEnv";
 import express, { type Request, Response, NextFunction } from "express";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
@@ -6,6 +7,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+const isDevelopment = process.env.NODE_ENV === "development";
 
 // Trust proxy for rate limiting
 app.set('trust proxy', 1);
@@ -23,13 +25,19 @@ app.use(helmet({
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
       frameSrc: ["'none'"],
+      frameAncestors: isDevelopment ? ["*"] : ["'self'"],
+      upgradeInsecureRequests: isDevelopment ? null : [],
     },
   },
-  hsts: {
+  hsts: isDevelopment ? false : {
     maxAge: 31536000,
     includeSubDomains: true,
     preload: true
-  }
+  },
+  frameguard: isDevelopment ? false : { action: "sameorigin" },
+  crossOriginOpenerPolicy: isDevelopment ? false : undefined,
+  crossOriginResourcePolicy: isDevelopment ? false : undefined,
+  originAgentCluster: isDevelopment ? false : undefined,
 }));
 
 // Rate limiting (more permissive for development)
@@ -106,9 +114,10 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Import reminder service and start it
-  const { reminderService } = await import("./services/reminders");
-  reminderService.start();
+  if (process.env.VITE_ENABLE_LABS === "true" || process.env.ENABLE_LABS === "true") {
+    const { reminderService } = await import("./services/reminders");
+    reminderService.start();
+  }
   
   const server = await registerRoutes(app);
 
@@ -203,15 +212,12 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // ALWAYS serve the app on port 5000
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = 5000;
-  server.listen({
-    port,
-    host: "0.0.0.0",
-    reusePort: true,
-  }, () => {
-    log(`serving on port ${port}`);
+  // Serve both the API and the client from one port.
+  const port = Number(process.env.PORT) || (isDevelopment ? 5051 : 5000);
+  const host = process.env.HOST || (isDevelopment ? "127.0.0.1" : "0.0.0.0");
+  const listenOptions = { port, host };
+
+  server.listen(listenOptions, () => {
+    log(`serving on http://${host}:${port}`);
   });
 })();

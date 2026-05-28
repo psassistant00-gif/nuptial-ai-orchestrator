@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/auth';
 import { initializeScreenshotDetection, addWatermark } from '@/utils/screenshotDetection';
+import { featureFlags } from '@/lib/featureFlags';
 
 interface SecurityMonitoringOptions {
   enableScreenshotDetection?: boolean;
@@ -25,13 +26,13 @@ export function useSecurityMonitoring(options: SecurityMonitoringOptions = {}) {
     if (!user || initialized.current) return;
 
     // Initialize screenshot detection
-    if (enableScreenshotDetection) {
-      initializeScreenshotDetection(user.id);
+    if (enableScreenshotDetection && featureFlags.securityWatermark) {
+      initializeScreenshotDetection(String(user.id));
     }
 
     // Add watermark for sensitive screens
-    if (enableWatermark && sensitiveScreen) {
-      addWatermark(user.email || user.username);
+    if (enableWatermark && sensitiveScreen && featureFlags.securityWatermark) {
+      addWatermark(user.email || user.username || 'unknown-user');
     }
 
     // Track page access
@@ -55,7 +56,7 @@ export function useSecurityMonitoring(options: SecurityMonitoringOptions = {}) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          leadId: user.leadId || null,
+          leadId: null,
           sessionId: sessionId.current,
           pageUrl: window.location.pathname,
           action,
@@ -109,7 +110,7 @@ export function useSecurityMonitoring(options: SecurityMonitoringOptions = {}) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        leadId: user.leadId || null,
+        leadId: null,
         sessionId: sessionId.current,
         pageUrl: window.location.pathname,
         action: 'page_access',
