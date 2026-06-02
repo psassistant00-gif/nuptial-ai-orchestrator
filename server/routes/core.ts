@@ -1,5 +1,6 @@
 import type { Express, Request } from "express";
 import bcrypt from "bcryptjs";
+import { PSPLSheetsIntegration } from "../pspl-sheets-integration";
 import {
   insertBudgetItemSchema,
   insertEventSchema,
@@ -96,6 +97,7 @@ function normalizeVendorPayload(body: any) {
   return compactPayload({
     ...body,
     contactPerson: body.contactPerson ?? body.contact_person,
+    reliabilityNotes: body.reliabilityNotes ?? body.reliability_notes,
     notes: [
       body.website ? `Website: ${body.website}` : "",
       body.rating ? `Rating: ${body.rating}/5` : "",
@@ -137,10 +139,19 @@ function stripLeadUiPayload(body: any, includeProfit = false) {
     expectedWeightedProfit,
     profitMode,
     profitNotes,
+    owner,
+    proposalSentAt,
+    wonLostReason,
+    clientPreference,
+    communicationPreference,
+    decisionMaker,
+    importantNotes,
+    riskNotes,
     ...leadPayload
   } = body;
 
-  const normalizedEventDates = Array.isArray(eventDates)
+  const eventDatesProvided = Array.isArray(eventDates);
+  const normalizedEventDates = eventDatesProvided
     ? eventDates
       .filter((item) => item && (item.functionName || item.function_name || item.date || item.time || item.venue || item.notes))
       .map((item) => ({
@@ -158,7 +169,6 @@ function stripLeadUiPayload(body: any, includeProfit = false) {
     optionalCurrency(quoteValue) ? `Quote value: ₹${optionalCurrency(quoteValue)}` : "",
     nextAction ? `Next action: ${nextAction}` : "",
     nextActionDate ? `Next action date: ${nextActionDate}` : "",
-    normalizedEventDates.length > 0 ? `Event dates JSON: ${JSON.stringify(normalizedEventDates)}` : "",
   ].filter(Boolean);
   const budgetEstimate = optionalCurrency(leadPayload.budgetEstimate) ?? optionalCurrency(quoteValue) ?? optionalCurrency(clientBudget);
   const probabilityValue = normalizeProbability(leadPayload.probability);
@@ -191,6 +201,15 @@ function stripLeadUiPayload(body: any, includeProfit = false) {
       currentStage: leadPayload.currentStage,
       status: leadPayload.status,
       assignedPlanner: optionalNumber(leadPayload.assignedPlanner),
+      owner: typeof owner === "string" ? owner.trim() || null : undefined,
+      proposalSentAt: optionalDate(proposalSentAt),
+      wonLostReason: typeof wonLostReason === "string" ? wonLostReason.trim() || null : undefined,
+      clientPreference: typeof clientPreference === "string" ? clientPreference.trim() || null : undefined,
+      communicationPreference: typeof communicationPreference === "string" ? communicationPreference.trim() || null : undefined,
+      decisionMaker: typeof decisionMaker === "string" ? decisionMaker.trim() || null : undefined,
+      importantNotes: typeof importantNotes === "string" ? importantNotes.trim() || null : undefined,
+      riskNotes: typeof riskNotes === "string" ? riskNotes.trim() || null : undefined,
+      eventDates: eventDatesProvided ? normalizedEventDates.length > 0 ? normalizedEventDates : null : undefined,
       budgetEstimate,
       probability,
       ...(includeProfit ? {
@@ -268,11 +287,31 @@ async function ensureLeadNextActionTask(req: Request, lead: any, nextAction: str
   if (!nextAction) return null;
   const wedding = await ensureWeddingForLead(req, lead.clientName, lead.eventType, venue, lead.eventDate);
   const existingTasks = await storage.getTasksByWedding(wedding.id);
-  const existing = existingTasks.find((task) => task.title.trim().toLowerCase() === nextAction.trim().toLowerCase());
+  const leadTaskMarker = `[lead:${lead.id}]`;
+  const legacyDescription = `Lead next action for ${lead.clientName}`;
+  const existing = existingTasks.find((task) =>
+    task.description?.includes(leadTaskMarker) ||
+    (
+      task.title.trim().toLowerCase() === nextAction.trim().toLowerCase() &&
+      task.description?.toLowerCase().includes(legacyDescription.toLowerCase())
+    )
+  );
   if (existing) {
     const updated = await storage.updateTask(existing.id, {
+      title: nextAction,
       dueDate: nextActionDate || existing.dueDate,
-      description: existing.description || `Lead next action for ${lead.clientName}`,
+      description: existing.description?.includes(leadTaskMarker)
+        ? existing.description
+        : `${legacyDescription}\n${leadTaskMarker}`,
+    });
+    await writeActivity(req, {
+      action: "updated",
+      entityType: "task",
+      entityId: String(existing.id),
+      weddingId: wedding.id,
+      before: existing,
+      after: updated || existing,
+      metadata: { source: "lead-next-action", leadId: lead.id },
     });
     return updated || existing;
   }
@@ -280,7 +319,7 @@ async function ensureLeadNextActionTask(req: Request, lead: any, nextAction: str
   const task = await storage.createTask({
     weddingId: wedding.id,
     title: nextAction,
-    description: `Lead next action for ${lead.clientName}`,
+    description: `${legacyDescription}\n${leadTaskMarker}`,
     priority: "medium",
     status: "pending",
     dueDate: nextActionDate || null,
@@ -299,6 +338,23 @@ async function ensureLeadNextActionTask(req: Request, lead: any, nextAction: str
   });
 
   return task;
+}
+
+function summarizeLeadActivity(before: any | null, after: any | null, nextAction?: string, nextActionDate?: string) {
+  return compactPayload({
+    stageChanged: before && after && before.currentStage !== after.currentStage
+      ? { from: before.currentStage ?? null, to: after.currentStage ?? null }
+      : undefined,
+    statusChanged: before && after && before.status !== after.status
+      ? { from: before.status ?? null, to: after.status ?? null }
+      : undefined,
+    followUpDateChanged: before && after && String(before.nextFollowUpDate ?? "") !== String(after.nextFollowUpDate ?? "")
+      ? { from: before.nextFollowUpDate ?? null, to: after.nextFollowUpDate ?? null }
+      : undefined,
+    nextActionUpdated: nextAction
+      ? { nextAction, nextActionDate: nextActionDate || null }
+      : undefined,
+  });
 }
 
 function makeProfilePasswordSeed(email: string) {
@@ -763,7 +819,12 @@ export function registerCoreRoutes(app: Express) {
 
   app.post("/api/weddings/:weddingId/budget", requireAuth, requirePermission("budgets:write"), requireWeddingAccess(), async (req, res) => {
     try {
-      const item = await storage.createBudgetItem(insertBudgetItemSchema.parse({ ...req.body, weddingId: Number(req.params.weddingId) }));
+      const item = await storage.createBudgetItem(insertBudgetItemSchema.parse({
+        ...req.body,
+        weddingId: Number(req.params.weddingId),
+        paymentDueDate: req.body.paymentDueDate ?? req.body.payment_due_date,
+        paymentStatus: req.body.paymentStatus ?? req.body.payment_status,
+      }));
       await writeActivity(req, {
         action: "created",
         entityType: "budget_item",
@@ -781,7 +842,11 @@ export function registerCoreRoutes(app: Express) {
 
   app.patch("/api/budget/:id", requireAuth, requirePermission("budgets:write"), async (req, res) => {
     const id = Number(req.params.id);
-    const updated = await storage.updateBudgetItem(id, req.body);
+    const updated = await storage.updateBudgetItem(id, {
+      ...req.body,
+      paymentDueDate: req.body.paymentDueDate ?? req.body.payment_due_date,
+      paymentStatus: req.body.paymentStatus ?? req.body.payment_status,
+    });
     if (!updated) return res.status(404).json({ message: "Budget item not found" });
     await writeActivity(req, {
       action: "updated",
@@ -810,6 +875,15 @@ export function registerCoreRoutes(app: Express) {
     try {
       const { leadPayload, nextAction, nextActionDate } = stripLeadUiPayload(req.body, req.user?.role === "admin");
       const lead = await storage.createLead(insertLeadsPipelineSchema.parse(leadPayload));
+      await writeActivity(req, {
+        action: "created",
+        entityType: "lead",
+        entityId: lead.id,
+        weddingId: null,
+        before: null,
+        after: lead,
+        metadata: summarizeLeadActivity(null, lead, nextAction, nextActionDate),
+      });
       try {
         await ensureLeadNextActionTask(req, lead, nextAction, nextActionDate, req.body.venue);
       } catch (taskError) {
@@ -824,8 +898,18 @@ export function registerCoreRoutes(app: Express) {
   app.patch("/api/leads/:id", requireAuth, requirePermission("leads:write"), async (req, res) => {
     try {
       const { leadPayload, nextAction, nextActionDate } = stripLeadUiPayload(req.body, req.user?.role === "admin");
+      const beforeLead = await storage.getLead(req.params.id);
       const lead = await storage.updateLead(req.params.id, leadPayload);
       if (!lead) return res.status(404).json({ message: "Lead not found" });
+      await writeActivity(req, {
+        action: "updated",
+        entityType: "lead",
+        entityId: lead.id,
+        weddingId: null,
+        before: beforeLead || null,
+        after: lead,
+        metadata: summarizeLeadActivity(beforeLead || null, lead, nextAction, nextActionDate),
+      });
       try {
         await ensureLeadNextActionTask(req, lead, nextAction, nextActionDate, req.body.venue);
       } catch (taskError) {
@@ -839,8 +923,18 @@ export function registerCoreRoutes(app: Express) {
   });
 
   app.delete("/api/leads/:id", requireAuth, requirePermission("leads:write"), async (req, res) => {
+    const beforeLead = await storage.getLead(req.params.id);
     const deleted = await storage.deleteLead(req.params.id);
     if (!deleted) return res.status(404).json({ message: "Lead not found" });
+    await writeActivity(req, {
+      action: "deleted",
+      entityType: "lead",
+      entityId: req.params.id,
+      weddingId: null,
+      before: beforeLead || null,
+      after: null,
+      metadata: { source: "lead-crud" },
+    });
     res.status(204).send();
   });
 
@@ -867,5 +961,46 @@ export function registerCoreRoutes(app: Express) {
     const deleted = await storage.deletePnlEntry(req.params.id);
     if (!deleted) return res.status(404).json({ message: "P&L entry not found" });
     res.status(204).send();
+  });
+
+  // PSPL Sheets Integration
+  app.post("/api/pspl-sheets/sync", requireAuth, async (req, res) => {
+    try {
+      const psplSync = new PSPLSheetsIntegration(storage as any);
+      const isConfigured = await psplSync.isConfigured();
+      if (!isConfigured) {
+        return res.status(400).json({ error: "PSPL Sheets integration requires Google Service Account credentials" });
+      }
+      const { operation } = req.body;
+      let result;
+      switch (operation) {
+        case "sync-clients":
+          result = await psplSync.syncClientsFromSheet();
+          break;
+        case "sync-projects":
+          result = await psplSync.syncProjectsFromSheet();
+          break;
+        case "full-sync":
+          result = await psplSync.performFullSync();
+          break;
+        default:
+          return res.status(400).json({ error: "Invalid operation. Use: sync-clients, sync-projects, or full-sync" });
+      }
+      res.json({ success: true, data: result });
+    } catch (error: any) {
+      console.error("PSPL Sheets sync error:", error);
+      res.status(500).json({ error: "PSPL sync operation failed: " + (error?.message ?? "Unknown error") });
+    }
+  });
+
+  app.get("/api/pspl-sheets/daily-update", requireAuth, async (_req, res) => {
+    try {
+      const psplSync = new PSPLSheetsIntegration(storage as any);
+      const dailyUpdate = await psplSync.generateSolDailyUpdate();
+      res.json({ success: true, update: dailyUpdate });
+    } catch (error: any) {
+      console.error("PSPL daily update error:", error);
+      res.status(500).json({ error: "Failed to generate daily update: " + (error?.message ?? "Unknown error") });
+    }
   });
 }
