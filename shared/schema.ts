@@ -28,6 +28,11 @@ export const weddings = pgTable("pspl_weddings", {
   status: text("status").notNull().default("planning"), // planning, confirmed, completed
   plannerId: integer("planner_id").references(() => users.id),
   clientId: integer("client_id").references(() => users.id),
+  clientPreference: text("client_preference"),
+  communicationPreference: text("communication_preference"),
+  decisionMaker: text("decision_maker"),
+  importantNotes: text("important_notes"),
+  riskNotes: text("risk_notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -79,6 +84,7 @@ export const vendors = pgTable("pspl_vendors", {
   address: text("address"),
   status: text("status").default("pending"), // pending, confirmed, contracted
   notes: text("notes"),
+  reliabilityNotes: text("reliability_notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -135,6 +141,8 @@ export const budgetItems = pgTable("pspl_budget_items", {
   actualCost: integer("actual_cost"),
   paidAmount: integer("paid_amount").default(0),
   status: text("status").default("pending"), // pending, approved, paid
+  paymentDueDate: date("payment_due_date"),
+  paymentStatus: text("payment_status").default("pending"), // pending, partial, paid, overdue
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -193,10 +201,19 @@ export const leadsPipeline = pgTable("pspl_leads_pipeline", {
   expectedWeightedProfit: numeric("expected_weighted_profit"),
   profitMode: text("profit_mode").default("manual"),
   profitNotes: text("profit_notes"),
+  eventDates: jsonb("event_dates"),
   currentStage: text("current_stage"), // New, Call Booked, Proposal Sent, Follow-Up, Won, Lost
   probability: numeric("probability"), // 0 to 1
   status: text("status"), // active, won, lost
   source: text("source"), // referral, website, social media, etc.
+  owner: text("owner"),
+  proposalSentAt: timestamp("proposal_sent_at"),
+  wonLostReason: text("won_lost_reason"),
+  clientPreference: text("client_preference"),
+  communicationPreference: text("communication_preference"),
+  decisionMaker: text("decision_maker"),
+  importantNotes: text("important_notes"),
+  riskNotes: text("risk_notes"),
   notes: text("notes"),
   lastContactDate: timestamp("last_contact_date"),
   nextFollowUpDate: timestamp("next_follow_up_date"),

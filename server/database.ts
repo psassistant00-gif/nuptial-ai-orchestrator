@@ -146,6 +146,7 @@ export class DatabaseStorage implements IStorage {
         address: vendors.address,
         status: vendors.status,
         notes: vendors.notes,
+        reliabilityNotes: vendors.reliabilityNotes,
         createdAt: vendors.createdAt,
       })
       .from(vendors)

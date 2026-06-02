@@ -18,6 +18,15 @@ export function toLeadDto(lead: Lead, options: { includeProfit?: boolean } = {})
     probability: lead.probability,
     status: lead.status,
     source: lead.source,
+    owner: lead.owner,
+    proposalSentAt: isoDate(lead.proposalSentAt),
+    wonLostReason: lead.wonLostReason,
+    clientPreference: lead.clientPreference,
+    communicationPreference: lead.communicationPreference,
+    decisionMaker: lead.decisionMaker,
+    importantNotes: lead.importantNotes,
+    riskNotes: lead.riskNotes,
+    eventDates: lead.eventDates,
     notes: lead.notes,
     lastContactDate: isoDate(lead.lastContactDate),
     nextFollowUpDate: isoDate(lead.nextFollowUpDate),
@@ -65,6 +74,7 @@ export function toVendorDto(vendor: Vendor) {
     address: vendor.address,
     status: vendor.status,
     notes: vendor.notes,
+    reliabilityNotes: vendor.reliabilityNotes,
     createdAt: isoDate(vendor.createdAt),
   };
 }
@@ -97,6 +107,11 @@ export function toWeddingDto(wedding: Wedding) {
     status: wedding.status,
     plannerId: wedding.plannerId,
     clientId: wedding.clientId,
+    clientPreference: wedding.clientPreference,
+    communicationPreference: wedding.communicationPreference,
+    decisionMaker: wedding.decisionMaker,
+    importantNotes: wedding.importantNotes,
+    riskNotes: wedding.riskNotes,
     createdAt: isoDate(wedding.createdAt),
   };
 }

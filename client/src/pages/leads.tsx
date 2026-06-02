@@ -27,6 +27,15 @@ type LeadWithDates = Lead & {
   expectedWeightedProfit?: string | null;
   profitMode?: string | null;
   profitNotes?: string | null;
+  eventDates?: unknown;
+  owner?: string | null;
+  proposalSentAt?: string | null;
+  wonLostReason?: string | null;
+  clientPreference?: string | null;
+  communicationPreference?: string | null;
+  decisionMaker?: string | null;
+  importantNotes?: string | null;
+  riskNotes?: string | null;
 };
 
 type LeadFormState = {
@@ -39,9 +48,17 @@ type LeadFormState = {
   currentStage: string;
   status: string;
   probability: string;
+  owner: string;
+  proposalSentAt: string;
+  wonLostReason: string;
   lastContactDate: string;
   nextAction: string;
   nextActionDate: string;
+  clientPreference: string;
+  communicationPreference: string;
+  decisionMaker: string;
+  importantNotes: string;
+  riskNotes: string;
   notes: string;
   eventDates: EventDateItem[];
   expectedRevenue: string;
@@ -69,9 +86,17 @@ const emptyForm: LeadFormState = {
   currentStage: "New",
   status: "active",
   probability: "25",
+  owner: "",
+  proposalSentAt: "",
+  wonLostReason: "",
   lastContactDate: "",
   nextAction: "",
   nextActionDate: "",
+  clientPreference: "",
+  communicationPreference: "",
+  decisionMaker: "",
+  importantNotes: "",
+  riskNotes: "",
   notes: "",
   eventDates: [],
   expectedRevenue: "",
@@ -115,11 +140,9 @@ function extractNoteField(notes: string | null | undefined, label: string) {
   return (match?.[1]?.trim() || "").replace(/^₹/, "");
 }
 
-function extractEventDates(notes: string | null | undefined): EventDateItem[] {
-  const match = (notes || "").match(/Event dates JSON:\s*(\[.*\])\s*$/im);
-  if (!match) return [];
+function normalizeEventDates(value: unknown): EventDateItem[] {
   try {
-    const parsed = JSON.parse(match[1]);
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
     if (!Array.isArray(parsed)) return [];
     return parsed.map((item) => ({
       functionName: item.function_name || item.functionName || "",
@@ -131,6 +154,11 @@ function extractEventDates(notes: string | null | undefined): EventDateItem[] {
   } catch {
     return [];
   }
+}
+
+function extractEventDates(notes: string | null | undefined): EventDateItem[] {
+  const match = (notes || "").match(/Event dates JSON:\s*(\[.*\])\s*$/im);
+  return match ? normalizeEventDates(match[1]) : [];
 }
 
 function cleanOperationalNotes(notes: string | null | undefined) {
@@ -152,11 +180,19 @@ function formFromLead(lead: LeadWithDates): LeadFormState {
     currentStage: lead.currentStage || "New",
     status: lead.status || "active",
     probability: toProbabilityPercent(lead.probability),
+    owner: lead.owner || "",
+    proposalSentAt: toDateInput(lead.proposalSentAt),
+    wonLostReason: lead.wonLostReason || "",
     lastContactDate: toDateInput(lead.lastContactDate),
     nextAction: extractNoteField(lead.notes, "Next action"),
     nextActionDate: toDateInput(lead.nextFollowUpDate) || extractNoteField(lead.notes, "Next action date"),
+    clientPreference: lead.clientPreference || "",
+    communicationPreference: lead.communicationPreference || "",
+    decisionMaker: lead.decisionMaker || "",
+    importantNotes: lead.importantNotes || "",
+    riskNotes: lead.riskNotes || "",
     notes: cleanOperationalNotes(lead.notes),
-    eventDates: extractEventDates(lead.notes),
+    eventDates: normalizeEventDates(lead.eventDates).length > 0 ? normalizeEventDates(lead.eventDates) : extractEventDates(lead.notes),
     expectedRevenue: String(Number(lead.expectedRevenue || lead.budgetEstimate || 0) || ""),
     estimatedCost: String(Number(lead.estimatedCost || 0) || ""),
     expectedProfitAmount: String(Number(lead.expectedProfitAmount || 0) || ""),
@@ -181,10 +217,18 @@ function normalizeLeadPayload(form: LeadFormState) {
     currentStage: form.currentStage,
     status: form.status,
     probability: Math.max(0, Math.min(1, probability)),
+    owner: form.owner.trim(),
+    proposalSentAt: form.proposalSentAt ? `${form.proposalSentAt}T00:00:00.000Z` : null,
+    wonLostReason: form.wonLostReason.trim(),
     lastContactDate: form.lastContactDate ? `${form.lastContactDate}T00:00:00.000Z` : null,
     nextFollowUpDate: form.nextActionDate ? `${form.nextActionDate}T00:00:00.000Z` : null,
     nextAction: form.nextAction.trim(),
     nextActionDate: form.nextActionDate || null,
+    clientPreference: form.clientPreference.trim(),
+    communicationPreference: form.communicationPreference.trim(),
+    decisionMaker: form.decisionMaker.trim(),
+    importantNotes: form.importantNotes.trim(),
+    riskNotes: form.riskNotes.trim(),
     notes: form.notes.trim(),
     eventDates: form.eventDates,
     expectedRevenue: form.expectedRevenue ? Number(form.expectedRevenue) : quoteValue || undefined,
@@ -388,6 +432,13 @@ function LeadsPageContent() {
                 </span>
                 {lead.nextFollowUpDate && <span>Next: {new Date(lead.nextFollowUpDate).toLocaleDateString()}</span>}
               </div>
+              {(lead.owner || lead.decisionMaker || lead.communicationPreference) && (
+                <div className="grid grid-cols-1 gap-1 rounded bg-gray-50 p-2 text-xs text-gray-700">
+                  {lead.owner && <span>Owner: {lead.owner}</span>}
+                  {lead.decisionMaker && <span>Decision maker: {lead.decisionMaker}</span>}
+                  {lead.communicationPreference && <span>Comms: {lead.communicationPreference}</span>}
+                </div>
+              )}
               {isAdmin && lead.expectedProfitAmount && (
                 <div className="grid grid-cols-1 gap-2 rounded bg-emerald-50 p-2 text-xs text-emerald-900">
                   <span>Expected Profit: ₹{Number(lead.expectedProfitAmount || 0).toLocaleString()}</span>
@@ -395,11 +446,11 @@ function LeadsPageContent() {
                   <span>Weighted Profit: ₹{Number(lead.expectedWeightedProfit || 0).toLocaleString()}</span>
                 </div>
               )}
-              {extractEventDates(lead.notes).length > 0 && (
+              {(normalizeEventDates(lead.eventDates).length > 0 || extractEventDates(lead.notes).length > 0) && (
                 <div className="rounded bg-blue-50 p-2 text-sm text-blue-900">
                   <div className="font-medium">Event dates</div>
                   <div className="mt-1 space-y-1">
-                    {extractEventDates(lead.notes).slice(0, 3).map((item, index) => (
+                    {(normalizeEventDates(lead.eventDates).length > 0 ? normalizeEventDates(lead.eventDates) : extractEventDates(lead.notes)).slice(0, 3).map((item, index) => (
                       <div key={`${item.functionName}-${item.date}-${index}`}>
                         {item.functionName || "Function"}: {item.date || "No date set"}{item.time ? `, ${item.time}` : ""}{item.venue ? ` at ${item.venue}` : ""}
                       </div>
@@ -467,6 +518,8 @@ function LeadsPageContent() {
               <Field label="Venue / Location" value={form.venue} onChange={(value) => updateField("venue", value)} />
               <Field label="Client Budget (₹)" type="number" value={form.clientBudget} onChange={(value) => updateField("clientBudget", value)} />
               <Field label="Quote Value (₹)" type="number" value={form.quoteValue} onChange={(value) => updateField("quoteValue", value)} />
+              <Field label="Owner" value={form.owner} onChange={(value) => updateField("owner", value)} />
+              <Field label="Decision Maker" value={form.decisionMaker} onChange={(value) => updateField("decisionMaker", value)} />
               <div className="space-y-2">
                 <Label>Stage</Label>
                 <Select value={form.currentStage} onValueChange={(value) => updateField("currentStage", value)}>
@@ -482,9 +535,12 @@ function LeadsPageContent() {
                 </Select>
               </div>
               <Field label="Probability (%)" type="number" value={form.probability} onChange={(value) => updateField("probability", value)} />
+              <Field label="Proposal Sent Date" type="date" value={form.proposalSentAt} onChange={(value) => updateField("proposalSentAt", value)} />
               <Field label="Last Contact" type="date" value={form.lastContactDate} onChange={(value) => updateField("lastContactDate", value)} />
               <Field label="Next Action" value={form.nextAction} onChange={(value) => updateField("nextAction", value)} />
               <Field label="Next Action Date" type="date" value={form.nextActionDate} onChange={(value) => updateField("nextActionDate", value)} />
+              <Field label="Communication Preference" value={form.communicationPreference} onChange={(value) => updateField("communicationPreference", value)} />
+              <Field label="Client Preference" value={form.clientPreference} onChange={(value) => updateField("clientPreference", value)} />
             </div>
             <div className="space-y-3 rounded border p-3">
               <div className="flex items-center justify-between">
@@ -553,6 +609,20 @@ function LeadsPageContent() {
             <div className="space-y-2">
               <Label>Notes</Label>
               <Textarea value={form.notes} onChange={(event) => updateField("notes", event.target.value)} rows={4} />
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Important Notes</Label>
+                <Textarea value={form.importantNotes} onChange={(event) => updateField("importantNotes", event.target.value)} rows={3} />
+              </div>
+              <div className="space-y-2">
+                <Label>Risk Notes</Label>
+                <Textarea value={form.riskNotes} onChange={(event) => updateField("riskNotes", event.target.value)} rows={3} />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label>Won/Lost Reason</Label>
+                <Textarea value={form.wonLostReason} onChange={(event) => updateField("wonLostReason", event.target.value)} rows={2} />
+              </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>

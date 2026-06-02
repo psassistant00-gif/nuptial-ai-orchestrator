@@ -174,6 +174,11 @@ export class MemStorage implements IStorage {
       status: insertWedding.status ?? "planning",
       plannerId: insertWedding.plannerId ?? null,
       clientId: insertWedding.clientId ?? null,
+      clientPreference: insertWedding.clientPreference ?? null,
+      communicationPreference: insertWedding.communicationPreference ?? null,
+      decisionMaker: insertWedding.decisionMaker ?? null,
+      importantNotes: insertWedding.importantNotes ?? null,
+      riskNotes: insertWedding.riskNotes ?? null,
       createdAt: new Date(),
     };
     this.weddings.set(id, wedding);
@@ -294,6 +299,7 @@ export class MemStorage implements IStorage {
       address: insertVendor.address ?? null,
       status: insertVendor.status ?? "pending",
       notes: insertVendor.notes ?? null,
+      reliabilityNotes: insertVendor.reliabilityNotes ?? null,
       createdAt: new Date(),
     };
     this.vendors.set(id, vendor);
@@ -439,10 +445,19 @@ export class MemStorage implements IStorage {
       expectedWeightedProfit: insertLead.expectedWeightedProfit ?? null,
       profitMode: insertLead.profitMode ?? "manual",
       profitNotes: insertLead.profitNotes ?? null,
+      eventDates: insertLead.eventDates ?? null,
       currentStage: insertLead.currentStage ?? "New",
       probability: insertLead.probability ?? "0",
       status: insertLead.status ?? "active",
       source: insertLead.source ?? null,
+      owner: insertLead.owner ?? null,
+      proposalSentAt: insertLead.proposalSentAt ?? null,
+      wonLostReason: insertLead.wonLostReason ?? null,
+      clientPreference: insertLead.clientPreference ?? null,
+      communicationPreference: insertLead.communicationPreference ?? null,
+      decisionMaker: insertLead.decisionMaker ?? null,
+      importantNotes: insertLead.importantNotes ?? null,
+      riskNotes: insertLead.riskNotes ?? null,
       notes: insertLead.notes ?? null,
       lastContactDate: insertLead.lastContactDate ?? null,
       nextFollowUpDate: insertLead.nextFollowUpDate ?? null,
@@ -483,6 +498,8 @@ export class MemStorage implements IStorage {
       actualCost: insertItem.actualCost ?? null,
       paidAmount: insertItem.paidAmount ?? 0,
       status: insertItem.status ?? "pending",
+      paymentDueDate: insertItem.paymentDueDate ?? null,
+      paymentStatus: insertItem.paymentStatus ?? "pending",
       notes: insertItem.notes ?? null,
       createdAt: new Date(),
     };

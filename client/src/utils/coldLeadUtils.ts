@@ -8,36 +8,48 @@ export interface ColdLead extends Lead {
 
 export function detectColdLeads(leads: Lead[]): ColdLead[] {
   const now = new Date();
+  const today = now.toISOString().split("T")[0];
   
   return leads
     .map(lead => {
-      const lastUpdate = new Date(lead.createdAt); // Use createdAt since updatedAt might not exist
+      if (lead.status === "lost" || lead.status === "won" || lead.currentStage === "Lost" || lead.currentStage === "Won") {
+        return null;
+      }
+
+      const lastTouchValue = lead.lastContactDate || lead.updatedAt || lead.createdAt;
+      const lastUpdate = new Date(lastTouchValue);
       const daysSinceUpdate = Math.floor((now.getTime() - lastUpdate.getTime()) / (1000 * 60 * 60 * 24));
+      const followUpDate = lead.nextFollowUpDate ? String(lead.nextFollowUpDate).split("T")[0] : null;
       
       let reason = '';
       let priority: 'high' | 'medium' | 'low' = 'low';
       let isCold = false;
 
+      if (followUpDate && followUpDate < today) {
+        reason = `Follow-up was due on ${followUpDate}`;
+        priority = 'high';
+        isCold = true;
+      }
       // High priority cold leads
       const probability = Number(lead.probability) || 0;
-      if (lead.currentStage === "Proposal Sent" && daysSinceUpdate > 5 && probability < 0.5) {
-        reason = `Proposal sent ${daysSinceUpdate} days ago with low win probability (${Math.round(probability * 100)}%)`;
+      if (!isCold && lead.currentStage === "Proposal Sent" && daysSinceUpdate > 5 && !lead.nextFollowUpDate) {
+        reason = `Proposal sent ${daysSinceUpdate} days ago with no next follow-up set (${Math.round(probability * 100)}% probability)`;
         priority = 'high';
         isCold = true;
       }
       // Medium priority cold leads
-      else if (lead.currentStage === "Call Booked" && daysSinceUpdate > 3) {
+      else if (!isCold && lead.currentStage === "Call Booked" && daysSinceUpdate > 3 && !lead.nextFollowUpDate) {
         reason = `Call scheduled ${daysSinceUpdate} days ago with no follow-up`;
         priority = 'medium';
         isCold = true;
       }
-      else if (lead.currentStage === "Follow-Up" && daysSinceUpdate > 7) {
+      else if (!isCold && lead.currentStage === "Follow-Up" && daysSinceUpdate > 7 && !lead.nextFollowUpDate) {
         reason = `In follow-up stage for ${daysSinceUpdate} days without progress`;
         priority = 'medium';
         isCold = true;
       }
       // Low priority cold leads
-      else if (lead.currentStage === "New" && daysSinceUpdate > 10) {
+      else if (!isCold && lead.currentStage === "New" && daysSinceUpdate > 10 && !lead.nextFollowUpDate) {
         reason = `New lead created ${daysSinceUpdate} days ago with no action`;
         priority = 'low';
         isCold = true;
