@@ -14,6 +14,7 @@ export type AppUser = {
 };
 
 export const LOCAL_PREVIEW_USER_KEY = 'pspl-preview-user';
+const localPreviewEnabled = import.meta.env.VITE_LOCAL_PREVIEW_AUTH === 'true';
 
 export const previewUser: AppUser = {
   id: 'preview-admin',
@@ -28,6 +29,11 @@ export const previewUser: AppUser = {
 const accessProfileCache = new Map<string, Promise<AppUser | null>>();
 
 function getLocalPreviewUser(): AppUser | null {
+  if (!localPreviewEnabled) {
+    localStorage.removeItem(LOCAL_PREVIEW_USER_KEY);
+    return null;
+  }
+
   try {
     const raw = localStorage.getItem(LOCAL_PREVIEW_USER_KEY);
     return raw ? JSON.parse(raw) : null;
@@ -37,6 +43,7 @@ function getLocalPreviewUser(): AppUser | null {
 }
 
 export function startPreviewSession() {
+  if (!localPreviewEnabled) return;
   localStorage.setItem(LOCAL_PREVIEW_USER_KEY, JSON.stringify(previewUser));
 }
 

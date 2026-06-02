@@ -8,10 +8,13 @@ export function useAuthGate() {
 
   useEffect(() => {
     const localPreviewUser = localStorage.getItem(LOCAL_PREVIEW_USER_KEY);
-    if (localPreviewUser) {
+    if (import.meta.env.VITE_LOCAL_PREVIEW_AUTH === 'true' && localPreviewUser) {
       setUser(JSON.parse(localPreviewUser));
       setReady(true);
       return;
+    }
+    if (localPreviewUser) {
+      localStorage.removeItem(LOCAL_PREVIEW_USER_KEY);
     }
 
     const sub = supabase.auth.onAuthStateChange(async (_e, session) => {

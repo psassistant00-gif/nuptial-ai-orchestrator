@@ -7,6 +7,8 @@ import { isSupabaseConfigured, supabase } from "@/lib/supabaseClient";
 import { getAccessProfile, startPreviewSession } from "@/lib/auth";
 import { Mail, Lock, LogIn, AlertCircle } from "lucide-react";
 
+const localPreviewEnabled = import.meta.env.VITE_LOCAL_PREVIEW_AUTH === 'true';
+
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -101,6 +103,7 @@ export default function Login() {
   };
 
   const handlePreviewLogin = () => {
+    if (!localPreviewEnabled) return;
     startPreviewSession();
     window.location.replace('/workspace');
   };
@@ -135,11 +138,10 @@ export default function Login() {
                     <div className="mt-3 p-2 bg-orange-100 rounded text-xs text-orange-800">
                       <strong>To fix:</strong>
                       <ol className="list-decimal ml-4 mt-1 space-y-1">
-                        <li>Go to supabase.com/dashboard</li>
-                        <li>Select your project</li>
-                        <li>Click Authentication → Providers</li>
-                        <li>Enable "Email" and disable "Confirm email"</li>
-                        <li>Save and try again</li>
+                        <li>Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the root .env file</li>
+                        <li>Run npm run build again</li>
+                        <li>Restart the local server</li>
+                        <li>Hard refresh this page or open a fresh browser tab</li>
                       </ol>
                     </div>
                   )}
@@ -196,7 +198,7 @@ export default function Login() {
             </Button>
           </form>
 
-          {!isSupabaseConfigured && (
+          {localPreviewEnabled && !isSupabaseConfigured && (
             <Button
               type="button"
               variant="outline"
