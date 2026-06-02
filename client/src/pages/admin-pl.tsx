@@ -114,14 +114,7 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
       fill: COLORS[index % COLORS.length]
     })) : [];
 
-  const monthlyTrend = [
-    { month: 'Jan', revenue: 850000, profit: 255000 },
-    { month: 'Feb', revenue: 920000, profit: 276000 },
-    { month: 'Mar', revenue: 780000, profit: 234000 },
-    { month: 'Apr', revenue: 1100000, profit: 330000 },
-    { month: 'May', revenue: 950000, profit: 285000 },
-    { month: 'Jun', revenue: plData?.revenue || 1200000, profit: plData?.netProfit || 360000 },
-  ];
+  const monthlyTrend: Array<{ month: string; revenue: number; profit: number }> = [];
 
   const kpiCards = [
     {
@@ -129,8 +122,6 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
       value: `₹${(revenueData?.pipelineValue || 0).toLocaleString()}`,
       description: "Weighted by probability",
       icon: Target,
-      trend: "+12.5%",
-      trendUp: true,
       color: "text-blue-600",
       bgColor: "bg-blue-50"
     },
@@ -139,8 +130,6 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
       value: `₹${(revenueData?.confirmedRevenue || 0).toLocaleString()}`,
       description: "Won deals this period",
       icon: DollarSign,
-      trend: "+8.2%",
-      trendUp: true,
       color: "text-green-600",
       bgColor: "bg-green-50"
     },
@@ -149,8 +138,6 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
       value: `₹${(plData?.netProfit || 0).toLocaleString()}`,
       description: `${(plData?.profitMargin || 0).toFixed(1)}% margin`,
       icon: TrendingUp,
-      trend: "+15.3%",
-      trendUp: true,
       color: "text-purple-600",
       bgColor: "bg-purple-50"
     },
@@ -159,8 +146,6 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
       value: revenueData?.activeLeads || 0,
       description: `${(revenueData?.conversionRate || 0).toFixed(1)}% conversion rate`,
       icon: Users,
-      trend: "+5.7%",
-      trendUp: true,
       color: "text-rose-600",
       bgColor: "bg-rose-50"
     }
@@ -216,15 +201,7 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
                 </div>
               </div>
               <div className="flex items-center mt-4">
-                {kpi.trendUp ? (
-                  <ArrowUpRight className="w-4 h-4 text-green-500 mr-1" />
-                ) : (
-                  <ArrowDownRight className="w-4 h-4 text-red-500 mr-1" />
-                )}
-                <span className={`text-sm font-medium ${kpi.trendUp ? 'text-green-600' : 'text-red-600'}`}>
-                  {kpi.trend}
-                </span>
-                <span className="text-sm text-gray-500 ml-1">vs last period</span>
+                <span className="text-sm text-gray-500">Trend requires historical P&L entries</span>
               </div>
             </CardContent>
           </Card>
@@ -239,19 +216,25 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
               <TrendingUp className="w-5 h-5 mr-2 text-blue-600" />
               Revenue & Profit Trend
             </CardTitle>
-            <CardDescription>Monthly performance over the last 6 months</CardDescription>
+            <CardDescription>Monthly performance from real P&L history</CardDescription>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={monthlyTrend}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip formatter={(value: number) => [`₹${value.toLocaleString()}`, '']} />
-                <Line type="monotone" dataKey="revenue" stroke="#f43f5e" strokeWidth={3} name="Revenue" />
-                <Line type="monotone" dataKey="profit" stroke="#8b5cf6" strokeWidth={3} name="Net Profit" />
-              </LineChart>
-            </ResponsiveContainer>
+            {monthlyTrend.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={monthlyTrend}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip formatter={(value: number) => [`₹${value.toLocaleString()}`, '']} />
+                  <Line type="monotone" dataKey="revenue" stroke="#f43f5e" strokeWidth={3} name="Revenue" />
+                  <Line type="monotone" dataKey="profit" stroke="#8b5cf6" strokeWidth={3} name="Net Profit" />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-[300px] items-center justify-center rounded-md border border-dashed text-sm text-gray-500">
+                No historical P&L trend data available yet.
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -378,21 +361,8 @@ function AdminPLPageContent({ timeframe, setTimeframe }: { timeframe: string; se
                 <div className="text-xs text-gray-600">Active Leads</div>
               </div>
             </div>
-
-            <div className="bg-gradient-to-r from-rose-50 to-purple-50 p-4 rounded-lg">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="text-sm text-gray-600">Revenue Target</div>
-                  <div className="text-lg font-bold text-purple-600">₹25,00,000</div>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm text-gray-600">Achievement</div>
-                  <div className="text-lg font-bold text-green-600">
-                    {((plData?.revenue || 0) / 2500000 * 100).toFixed(1)}%
-                  </div>
-                </div>
-              </div>
-              <Progress value={(plData?.revenue || 0) / 2500000 * 100} className="h-2 mt-2" />
+            <div className="bg-gray-50 p-4 rounded-lg text-sm text-gray-600">
+              Revenue targets are not configured in the production data model yet.
             </div>
           </CardContent>
         </Card>
