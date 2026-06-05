@@ -5,8 +5,8 @@ import { storage } from '../storage'
 
 const rolePermissionMap: Record<string, string[]> = {
   admin: ['*'],
-  partner: ['weddings:read', 'weddings:write', 'users:write', 'leads:read', 'leads:write', 'pnl:read', 'guests:read', 'guests:write', 'vendors:read', 'vendors:write', 'tasks:read', 'tasks:write', 'files:read', 'files:write', 'activity:read'],
-  wedding_planner_executive: ['weddings:read', 'weddings:write', 'users:write', 'leads:read', 'leads:write', 'pnl:read', 'guests:read', 'guests:write', 'vendors:read', 'vendors:write', 'tasks:read', 'tasks:write', 'files:read', 'files:write', 'activity:read'],
+  partner: ['weddings:read', 'weddings:write', 'users:write', 'leads:read', 'leads:write', 'pnl:read', 'pnl:write', 'budgets:read', 'budgets:write', 'guests:read', 'guests:write', 'vendors:read', 'vendors:write', 'tasks:read', 'tasks:write', 'files:read', 'files:write', 'activity:read'],
+  wedding_planner_executive: ['weddings:read', 'weddings:write', 'users:write', 'leads:read', 'leads:write', 'pnl:read', 'pnl:write', 'budgets:read', 'budgets:write', 'guests:read', 'guests:write', 'vendors:read', 'vendors:write', 'tasks:read', 'tasks:write', 'files:read', 'files:write', 'activity:read'],
 }
 
 const validRoles = new Set([

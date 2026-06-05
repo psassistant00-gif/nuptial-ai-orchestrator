@@ -360,6 +360,15 @@ export const insertPaymentSchema = createInsertSchema(payments).omit({
   createdAt: true,
 });
 
+export const insertWeddingVendorSchema = createInsertSchema(weddingVendors).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertGuestEventSchema = createInsertSchema(guestEvents).omit({
+  id: true,
+});
+
 export const insertTelegramTemplateSchema = createInsertSchema(telegramTemplates).omit({
   id: true,
   createdAt: true,
@@ -402,6 +411,10 @@ export type BudgetItem = typeof budgetItems.$inferSelect;
 export type InsertBudgetItem = z.infer<typeof insertBudgetItemSchema>;
 export type Payment = typeof payments.$inferSelect;
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type WeddingVendor = typeof weddingVendors.$inferSelect;
+export type InsertWeddingVendor = z.infer<typeof insertWeddingVendorSchema>;
+export type GuestEvent = typeof guestEvents.$inferSelect;
+export type InsertGuestEvent = z.infer<typeof insertGuestEventSchema>;
 export type TelegramTemplate = typeof telegramTemplates.$inferSelect;
 export type InsertTelegramTemplate = z.infer<typeof insertTelegramTemplateSchema>;
 export type Lead = typeof leadsPipeline.$inferSelect;

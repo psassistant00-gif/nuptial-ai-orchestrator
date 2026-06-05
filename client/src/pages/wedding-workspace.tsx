@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Archive, Calendar, CheckSquare, Handshake, Plus, Users } from "lucide-react";
+import { Activity, Archive, Calendar, CheckSquare, Handshake, Plus, Users, ClipboardCheck } from "lucide-react";
 import Sidebar from "@/components/layout/sidebar";
 import { apiRequest } from "@/lib/queryClient";
 import { getSelectedWeddingId, setSelectedWeddingId as persistSelectedWeddingId } from "@/lib/weddingSelection";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -12,7 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ActivityLog, Guest, Task, Vendor, Wedding } from "@shared/schema";
+import type { ActivityLog, Event, Guest, Task, Vendor, Wedding } from "@shared/schema";
+
+interface GuestEventRecord {
+  id: number;
+  guestId: number;
+  eventId: number;
+  attending: boolean;
+}
 
 function formatWeddingLabel(wedding: Pick<Wedding, "title" | "brideName" | "groomName">) {
   return wedding.title || `${wedding.brideName} & ${wedding.groomName}`;
@@ -162,6 +170,47 @@ export default function WeddingWorkspace() {
     queryFn: () => apiRequest(`/api/weddings/${selectedWeddingId}/activity`),
     enabled: !!selectedWeddingId,
   });
+
+  // Attendance
+  const [selectedEventId, setSelectedEventId] = useState<string>("");
+
+  const { data: events = [], isLoading: eventsLoading } = useQuery<Event[]>({
+    queryKey: ["/api/weddings", selectedWeddingId, "events"],
+    queryFn: () => apiRequest(`/api/weddings/${selectedWeddingId}/events`),
+    enabled: !!selectedWeddingId,
+  });
+
+  const { data: attendance = [], isLoading: attendanceLoading } = useQuery<GuestEventRecord[]>({
+    queryKey: ["/api/events", selectedEventId, "attendance"],
+    queryFn: () => apiRequest(`/api/events/${selectedEventId}/attendance`),
+    enabled: !!selectedEventId,
+  });
+
+  const toggleAttendance = useMutation({
+    mutationFn: async ({ guest, record }: { guest: Guest; record: GuestEventRecord | undefined }) => {
+      if (!selectedEventId) return;
+      if (record) {
+        return apiRequest(`/api/guest-events/${record.id}`, {
+          method: "PATCH",
+          body: { attending: !record.attending },
+        });
+      }
+      return apiRequest(`/api/events/${selectedEventId}/attendance`, {
+        method: "POST",
+        body: { guestId: guest.id, attending: true },
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/events", selectedEventId, "attendance"] });
+    },
+  });
+
+  const attendanceMap = useMemo(
+    () => new Map(attendance.map((r) => [r.guestId, r])),
+    [attendance],
+  );
+
+  const attendingCount = attendance.filter((r) => r.attending).length;
 
   const selectCreatedWedding = (createdWedding: Wedding) => {
     setSelectedWeddingId(String(createdWedding.id));
@@ -321,6 +370,9 @@ export default function WeddingWorkspace() {
                   <TabsTrigger value="guests">Guests</TabsTrigger>
                   <TabsTrigger value="tasks">Tasks</TabsTrigger>
                   <TabsTrigger value="vendors">Vendors</TabsTrigger>
+                  <TabsTrigger value="attendance">
+                    <ClipboardCheck className="h-3 w-3 mr-1" />Attendance
+                  </TabsTrigger>
                   <TabsTrigger value="activity">Activity</TabsTrigger>
                 </TabsList>
 
@@ -365,6 +417,88 @@ export default function WeddingWorkspace() {
                           <span className="text-sm text-gray-500">{vendor.category}</span>
                         </div>
                       ))}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                <TabsContent value="attendance">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <ClipboardCheck className="h-5 w-5" />Event Attendance
+                      </CardTitle>
+                      <CardDescription>Mark which guests are attending each event.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {eventsLoading ? (
+                        <EmptyState>Loading events…</EmptyState>
+                      ) : events.length === 0 ? (
+                        <EmptyState>No events found for this wedding. Create events first.</EmptyState>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-3">
+                            <Select value={selectedEventId} onValueChange={setSelectedEventId}>
+                              <SelectTrigger className="w-72">
+                                <SelectValue placeholder="Select an event" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {events.map((ev) => (
+                                  <SelectItem key={ev.id} value={String(ev.id)}>
+                                    Day {ev.day} · {ev.name} ({ev.startTime}–{ev.endTime})
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {selectedEventId && (
+                              <span className="text-sm text-gray-500">
+                                {attendingCount} / {guests.length} attending
+                              </span>
+                            )}
+                          </div>
+
+                          {selectedEventId && (
+                            attendanceLoading ? (
+                              <EmptyState>Loading attendance…</EmptyState>
+                            ) : guests.length === 0 ? (
+                              <EmptyState>No guests added to this wedding yet.</EmptyState>
+                            ) : (
+                              <div className="space-y-2">
+                                {guests.map((guest) => {
+                                  const record = attendanceMap.get(guest.id);
+                                  const attending = record?.attending ?? false;
+                                  return (
+                                    <div
+                                      key={guest.id}
+                                      className="flex items-center justify-between rounded-md border p-3"
+                                    >
+                                      <div>
+                                        <span className="font-medium">{guest.name}</span>
+                                        {guest.rsvpStatus && (
+                                          <span className="ml-2 text-xs text-gray-500 capitalize">
+                                            RSVP: {guest.rsvpStatus}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <Button
+                                        size="sm"
+                                        variant={attending ? "default" : "outline"}
+                                        disabled={toggleAttendance.isPending}
+                                        onClick={() => toggleAttendance.mutate({ guest, record })}
+                                      >
+                                        {attending ? (
+                                          <><CheckSquare className="h-3 w-3 mr-1" />Present</>
+                                        ) : (
+                                          "Mark Present"
+                                        )}
+                                      </Button>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )
+                          )}
+                        </>
+                      )}
                     </CardContent>
                   </Card>
                 </TabsContent>

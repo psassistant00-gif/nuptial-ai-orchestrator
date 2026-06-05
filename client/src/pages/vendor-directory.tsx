@@ -9,27 +9,41 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 import { apiRequest } from '@/lib/queryClient';
 import { getSelectedWeddingId, setSelectedWeddingId as persistSelectedWeddingId } from '@/lib/weddingSelection';
 import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { 
-  Handshake, 
-  Plus, 
-  Search, 
-  Filter, 
-  Mail, 
-  Phone, 
+import {
+  Handshake,
+  Plus,
+  Search,
+  Filter,
+  Mail,
+  Phone,
   MapPin,
   Star,
   DollarSign,
   Edit,
   Trash2,
-  ExternalLink
+  ExternalLink,
+  Link2,
+  Unlink,
 } from 'lucide-react';
 import Sidebar from '@/components/layout/sidebar';
+
+interface WeddingVendorAssignment {
+  id: number;
+  weddingId: number;
+  vendorId: number;
+  eventId: number | null;
+  contractAmount: number | null;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+}
 
 const vendorSchema = z.object({
   name: z.string().min(1, 'Vendor name is required'),
@@ -86,7 +100,12 @@ export default function VendorDirectory() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
   const [selectedWeddingId, setSelectedWeddingId] = useState(() => getSelectedWeddingId());
-  
+  const [assignVendorId, setAssignVendorId] = useState('');
+  const [assignContractAmount, setAssignContractAmount] = useState('');
+  const [assignStatus, setAssignStatus] = useState('assigned');
+  const [assignNotes, setAssignNotes] = useState('');
+  const [showAssignForm, setShowAssignForm] = useState(false);
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -175,6 +194,55 @@ export default function VendorDirectory() {
       toast({ title: 'Failed to delete vendor', variant: 'destructive' });
     }
   });
+
+  // Vendor assignments
+  const { data: allVendors = [] } = useQuery<Vendor[]>({
+    queryKey: ['/api/vendors'],
+    queryFn: () => apiRequest('/api/vendors'),
+  });
+
+  const { data: assignments = [] } = useQuery<WeddingVendorAssignment[]>({
+    queryKey: ['/api/weddings', selectedWeddingId, 'vendor-assignments'],
+    queryFn: () => apiRequest(`/api/weddings/${selectedWeddingId}/vendor-assignments`),
+    enabled: !!selectedWeddingId,
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: (vendorId: string) =>
+      apiRequest(`/api/weddings/${selectedWeddingId}/vendors/${vendorId}`, {
+        method: 'POST',
+        body: {
+          contractAmount: assignContractAmount ? Number(assignContractAmount) : null,
+          status: assignStatus,
+          notes: assignNotes || null,
+        },
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/weddings', selectedWeddingId, 'vendor-assignments'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/weddings', selectedWeddingId, 'vendors'] });
+      setAssignVendorId('');
+      setAssignContractAmount('');
+      setAssignStatus('assigned');
+      setAssignNotes('');
+      setShowAssignForm(false);
+      toast({ title: 'Vendor assigned to wedding.' });
+    },
+    onError: () => toast({ title: 'Assignment failed', variant: 'destructive' }),
+  });
+
+  const removeAssignmentMutation = useMutation({
+    mutationFn: (vendorId: number) =>
+      apiRequest(`/api/weddings/${selectedWeddingId}/vendors/${vendorId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/weddings', selectedWeddingId, 'vendor-assignments'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/weddings', selectedWeddingId, 'vendors'] });
+      toast({ title: 'Vendor removed from wedding.' });
+    },
+    onError: () => toast({ title: 'Could not remove assignment', variant: 'destructive' }),
+  });
+
+  const assignedVendorIds = new Set(assignments.map((a) => a.vendorId));
+  const unassignedVendors = allVendors.filter((v) => !assignedVendorIds.has(v.id));
 
   const filteredVendors = vendors.filter(vendor => {
     const matchesSearch = vendor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -723,6 +791,144 @@ export default function VendorDirectory() {
               )}
             </CardContent>
           </Card>
+          {/* Vendor Assignments */}
+          {selectedWeddingId && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Link2 className="w-5 h-5 text-purple-600" />
+                      Wedding Assignments
+                      <Badge variant="outline">{assignments.length}</Badge>
+                    </CardTitle>
+                    <CardDescription>Vendors currently assigned to {selectedWedding?.title || 'this wedding'}</CardDescription>
+                  </div>
+                  {!showAssignForm && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={unassignedVendors.length === 0}
+                      onClick={() => setShowAssignForm(true)}
+                    >
+                      <Plus className="w-3 h-3 mr-1" /> Assign Vendor
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {showAssignForm && (
+                  <div className="border rounded-lg p-4 bg-gray-50 space-y-3">
+                    <p className="text-sm font-medium text-gray-700">Assign existing vendor to this wedding</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label>Vendor</Label>
+                        <Select value={assignVendorId} onValueChange={setAssignVendorId}>
+                          <SelectTrigger><SelectValue placeholder="Select vendor" /></SelectTrigger>
+                          <SelectContent>
+                            {unassignedVendors.map((v) => (
+                              <SelectItem key={v.id} value={String(v.id)}>{v.name} ({v.category})</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Contract Amount (₹)</Label>
+                        <Input
+                          type="number"
+                          placeholder="Optional"
+                          value={assignContractAmount}
+                          onChange={(e) => setAssignContractAmount(e.target.value)}
+                        />
+                      </div>
+                      <div>
+                        <Label>Status</Label>
+                        <Select value={assignStatus} onValueChange={setAssignStatus}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="assigned">Assigned</SelectItem>
+                            <SelectItem value="confirmed">Confirmed</SelectItem>
+                            <SelectItem value="completed">Completed</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label>Notes</Label>
+                        <Input
+                          placeholder="Optional notes"
+                          value={assignNotes}
+                          onChange={(e) => setAssignNotes(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        disabled={!assignVendorId || assignMutation.isPending}
+                        onClick={() => assignMutation.mutate(assignVendorId)}
+                      >
+                        Assign
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setShowAssignForm(false)}>Cancel</Button>
+                    </div>
+                  </div>
+                )}
+
+                {assignments.length === 0 ? (
+                  <p className="text-sm text-gray-500 text-center py-4">No vendors assigned to this wedding yet.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Vendor</TableHead>
+                        <TableHead>Contract Amount</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Notes</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {assignments.map((assignment) => {
+                        const vendor = allVendors.find((v) => v.id === assignment.vendorId);
+                        return (
+                          <TableRow key={assignment.id}>
+                            <TableCell>
+                              <div className="font-medium">{vendor?.name ?? `Vendor #${assignment.vendorId}`}</div>
+                              {vendor && <div className="text-xs text-gray-500">{vendor.category}</div>}
+                            </TableCell>
+                            <TableCell>
+                              {assignment.contractAmount
+                                ? `₹${assignment.contractAmount.toLocaleString('en-IN')}`
+                                : <span className="text-gray-400">—</span>}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={assignment.status === 'confirmed' ? 'default' : 'outline'}>
+                                {assignment.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-sm text-gray-600 max-w-xs truncate">
+                              {assignment.notes || <span className="text-gray-400">—</span>}
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-red-500 hover:text-red-700"
+                                disabled={removeAssignmentMutation.isPending}
+                                onClick={() => removeAssignmentMutation.mutate(assignment.vendorId)}
+                              >
+                                <Unlink className="w-3 h-3 mr-1" /> Remove
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

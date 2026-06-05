@@ -7,11 +7,14 @@ import {
   insertFileSchema,
   insertGuestSchema,
   insertLeadsPipelineSchema,
+  insertPaymentSchema,
   insertPnlEntrySchema,
   insertTaskSchema,
   insertUserSchema,
   insertVendorSchema,
   insertWeddingSchema,
+  insertWeddingVendorSchema,
+  insertGuestEventSchema,
   type InsertActivityLog,
 } from "@shared/schema";
 import { storage } from "../storage";
@@ -288,9 +291,11 @@ async function ensureLeadNextActionTask(req: Request, lead: any, nextAction: str
   const wedding = await ensureWeddingForLead(req, lead.clientName, lead.eventType, venue, lead.eventDate);
   const existingTasks = await storage.getTasksByWedding(wedding.id);
   const leadTaskMarker = `[lead:${lead.id}]`;
+  const taskTitle = `${lead.clientName}: ${nextAction.trim()}`;
   const legacyDescription = `Lead next action for ${lead.clientName}`;
   const existing = existingTasks.find((task) =>
     task.description?.includes(leadTaskMarker) ||
+    task.title.trim().toLowerCase() === taskTitle.trim().toLowerCase() ||
     (
       task.title.trim().toLowerCase() === nextAction.trim().toLowerCase() &&
       task.description?.toLowerCase().includes(legacyDescription.toLowerCase())
@@ -298,7 +303,7 @@ async function ensureLeadNextActionTask(req: Request, lead: any, nextAction: str
   );
   if (existing) {
     const updated = await storage.updateTask(existing.id, {
-      title: nextAction,
+      title: taskTitle,
       dueDate: nextActionDate || existing.dueDate,
       description: existing.description?.includes(leadTaskMarker)
         ? existing.description
@@ -318,7 +323,7 @@ async function ensureLeadNextActionTask(req: Request, lead: any, nextAction: str
 
   const task = await storage.createTask({
     weddingId: wedding.id,
-    title: nextAction,
+    title: taskTitle,
     description: `${legacyDescription}\n${leadTaskMarker}`,
     priority: "medium",
     status: "pending",
@@ -338,6 +343,73 @@ async function ensureLeadNextActionTask(req: Request, lead: any, nextAction: str
   });
 
   return task;
+}
+
+function extractLeadVenue(lead: any): string {
+  // eventDates is a JSONB array of { functionName, date, time, venue, notes }
+  if (Array.isArray(lead.eventDates)) {
+    const first = lead.eventDates.find((d: any) => typeof d?.venue === "string" && d.venue.trim());
+    if (first?.venue) return first.venue.trim();
+  }
+  return "TBD";
+}
+
+function extractLeadStartDate(lead: any): string {
+  if (lead.eventDate) return String(lead.eventDate);
+  if (Array.isArray(lead.eventDates)) {
+    const dates = lead.eventDates
+      .map((d: any) => d?.date)
+      .filter(Boolean)
+      .sort();
+    if (dates[0]) return String(dates[0]);
+  }
+  return "2026-12-31";
+}
+
+function extractLeadEndDate(lead: any): string {
+  if (Array.isArray(lead.eventDates) && lead.eventDates.length > 0) {
+    const dates = lead.eventDates
+      .map((d: any) => d?.date)
+      .filter(Boolean)
+      .sort();
+    if (dates[dates.length - 1]) return String(dates[dates.length - 1]);
+  }
+  return extractLeadStartDate(lead);
+}
+
+async function findOrCreateWeddingForLead(req: Request, lead: any) {
+  const existing = await findWeddingForLead(lead.clientName);
+  const { brideName, groomName } = getCoupleNames(lead.clientName);
+  const venue = extractLeadVenue(lead);
+  const startDate = extractLeadStartDate(lead);
+  const endDate = extractLeadEndDate(lead);
+  const budgetNote = lead.budgetEstimate ? `Budget estimate: ₹${lead.budgetEstimate}` : "";
+  const importantNotes =
+    [lead.importantNotes, budgetNote].filter(Boolean).join("\n") || null;
+
+  const weddingPayload = {
+    title: `${lead.clientName}${lead.eventType ? ` ${lead.eventType}` : ""}`,
+    brideName,
+    groomName,
+    startDate,
+    endDate,
+    venue,
+    totalGuests: 0,
+    status: "confirmed" as const,
+    plannerId: lead.assignedPlanner ?? null,
+    clientId: null,
+    clientPreference: lead.clientPreference ?? null,
+    communicationPreference: lead.communicationPreference ?? null,
+    decisionMaker: lead.decisionMaker ?? null,
+    importantNotes,
+    riskNotes: lead.riskNotes ?? null,
+  };
+
+  if (existing) {
+    return await storage.updateWedding(existing.id, weddingPayload) ?? existing;
+  }
+
+  return await storage.createWedding(weddingPayload);
 }
 
 function summarizeLeadActivity(before: any | null, after: any | null, nextAction?: string, nextActionDate?: string) {
@@ -406,9 +478,14 @@ export function registerCoreRoutes(app: Express) {
     }
   });
 
-  app.get("/api/weddings", requireAuth, requirePermission("weddings:read"), async (_req, res) => {
-    const weddings = await storage.getWeddings();
-    res.json(weddings.map(toWeddingDto));
+  app.get("/api/weddings", requireAuth, requirePermission("weddings:read"), async (req, res) => {
+    const all = (await storage.getWeddings()).map(toWeddingDto);
+    if (req.query.limit !== undefined || req.query.offset !== undefined) {
+      const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
+      const offset = Math.max(Number(req.query.offset) || 0, 0);
+      return res.json({ data: all.slice(offset, offset + limit), total: all.length, limit, offset });
+    }
+    res.json(all);
   });
 
   app.get("/api/weddings/:id", requireAuth, requirePermission("weddings:read"), requireWeddingAccess("id"), async (req, res) => {
@@ -860,9 +937,16 @@ export function registerCoreRoutes(app: Express) {
     res.json(updated);
   });
 
-  app.get("/api/leads", requireAuth, requirePermission("leads:read"), async (_req, res) => {
-    const leads = await storage.getLeads();
-    res.json(leads.map((lead) => toLeadDto(lead, { includeProfit: _req.user?.role === "admin" })));
+  app.get("/api/leads", requireAuth, requirePermission("leads:read"), async (req, res) => {
+    const all = (await storage.getLeads()).map((lead) =>
+      toLeadDto(lead, { includeProfit: req.user?.role === "admin" })
+    );
+    if (req.query.limit !== undefined || req.query.offset !== undefined) {
+      const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
+      const offset = Math.max(Number(req.query.offset) || 0, 0);
+      return res.json({ data: all.slice(offset, offset + limit), total: all.length, limit, offset });
+    }
+    res.json(all);
   });
 
   app.get("/api/leads/:id", requireAuth, requirePermission("leads:read"), async (req, res) => {
@@ -922,6 +1006,40 @@ export function registerCoreRoutes(app: Express) {
     }
   });
 
+  app.post("/api/leads/:id/convert", requireAuth, requirePermission("leads:write"), async (req, res) => {
+    try {
+      const lead = await storage.getLead(req.params.id);
+      if (!lead) return res.status(404).json({ message: "Lead not found" });
+
+      const wedding = await findOrCreateWeddingForLead(req, lead);
+      const updatedLead = await storage.updateLead(req.params.id, {
+        status: "won",
+        currentStage: "Won",
+      });
+
+      if (!updatedLead) return res.status(500).json({ message: "Failed to update lead status" });
+
+      await writeActivity(req, {
+        action: "converted",
+        entityType: "lead",
+        entityId: updatedLead.id,
+        weddingId: wedding.id,
+        before: lead,
+        after: updatedLead,
+        metadata: { source: "lead-conversion", weddingId: wedding.id },
+      });
+
+      const refreshedLead = await storage.getLead(req.params.id);
+      res.json({
+        weddingId: wedding.id,
+        lead: toLeadDto(refreshedLead || updatedLead, { includeProfit: req.user?.role === "admin" }),
+        wedding,
+      });
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Lead conversion failed" });
+    }
+  });
+
   app.delete("/api/leads/:id", requireAuth, requirePermission("leads:write"), async (req, res) => {
     const beforeLead = await storage.getLead(req.params.id);
     const deleted = await storage.deleteLead(req.params.id);
@@ -944,7 +1062,16 @@ export function registerCoreRoutes(app: Express) {
 
   app.post("/api/pnl-entries", requireAuth, requirePermission("pnl:write"), async (req, res) => {
     try {
-      const entry = await storage.createPnlEntry(insertPnlEntrySchema.parse(req.body));
+      const parsed = insertPnlEntrySchema.parse(req.body);
+      const revenue = Number(parsed.revenue ?? 0);
+      const expenses = Number(parsed.expenses ?? 0);
+      const netProfit = revenue - expenses;
+      const profitMargin = revenue > 0 ? (netProfit / revenue) * 100 : 0;
+      const entry = await storage.createPnlEntry({
+        ...parsed,
+        netProfit: String(netProfit),
+        profitMargin: String(Number(profitMargin.toFixed(2))),
+      });
       res.status(201).json(entry);
     } catch (error) {
       res.status(400).json({ message: error instanceof Error ? error.message : "Invalid P&L entry" });
@@ -952,14 +1079,217 @@ export function registerCoreRoutes(app: Express) {
   });
 
   app.patch("/api/pnl-entries/:id", requireAuth, requirePermission("pnl:write"), async (req, res) => {
-    const entry = await storage.updatePnlEntry(req.params.id, req.body);
-    if (!entry) return res.status(404).json({ message: "P&L entry not found" });
-    res.json(entry);
+    try {
+      const existing = await storage.getPnlEntry(req.params.id);
+      if (!existing) return res.status(404).json({ message: "P&L entry not found" });
+      const revenue = Number(req.body.revenue ?? existing.revenue ?? 0);
+      const expenses = Number(req.body.expenses ?? existing.expenses ?? 0);
+      const netProfit = revenue - expenses;
+      const profitMargin = revenue > 0 ? (netProfit / revenue) * 100 : 0;
+      const entry = await storage.updatePnlEntry(req.params.id, {
+        ...req.body,
+        netProfit: String(netProfit),
+        profitMargin: String(Number(profitMargin.toFixed(2))),
+      });
+      if (!entry) return res.status(404).json({ message: "P&L entry not found" });
+      res.json(entry);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid P&L update" });
+    }
   });
 
   app.delete("/api/pnl-entries/:id", requireAuth, requirePermission("pnl:write"), async (req, res) => {
     const deleted = await storage.deletePnlEntry(req.params.id);
     if (!deleted) return res.status(404).json({ message: "P&L entry not found" });
+    res.status(204).send();
+  });
+
+  // ─── Vendor-wedding assignment routes ───────────────────────────────────────
+
+  app.get("/api/weddings/:id/vendor-assignments", requireAuth, requirePermission("vendors:read"), requireWeddingAccess("id"), async (req, res) => {
+    const weddingId = Number(req.params.id);
+    const wedding = await storage.getWedding(weddingId);
+    if (!wedding) return res.status(404).json({ message: "Wedding not found" });
+    res.json(await storage.getWeddingVendorAssignments(weddingId));
+  });
+
+  app.post("/api/weddings/:id/vendors/:vendorId", requireAuth, requirePermission("vendors:write"), requireWeddingAccess("id"), async (req, res) => {
+    try {
+      const weddingId = Number(req.params.id);
+      const vendorId = Number(req.params.vendorId);
+      const wedding = await storage.getWedding(weddingId);
+      if (!wedding) return res.status(404).json({ message: "Wedding not found" });
+      const vendor = await storage.getVendor(vendorId);
+      if (!vendor) return res.status(404).json({ message: "Vendor not found" });
+
+      const payload = insertWeddingVendorSchema.parse({
+        weddingId,
+        vendorId,
+        eventId: optionalNumber(req.body.eventId) ?? null,
+        contractAmount: optionalNumber(req.body.contractAmount) ?? null,
+        status: req.body.status ?? "assigned",
+        notes: req.body.notes ?? null,
+      });
+      const assignment = await storage.createWeddingVendorAssignment(payload);
+      await writeActivity(req, {
+        action: "vendor_assigned",
+        entityType: "wedding_vendor",
+        entityId: String(assignment.id),
+        weddingId,
+        before: null,
+        after: assignment,
+        metadata: { vendorId, vendorName: vendor.name },
+      });
+      res.status(201).json(assignment);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Vendor assignment failed" });
+    }
+  });
+
+  app.delete("/api/weddings/:id/vendors/:vendorId", requireAuth, requirePermission("vendors:write"), requireWeddingAccess("id"), async (req, res) => {
+    const weddingId = Number(req.params.id);
+    const vendorId = Number(req.params.vendorId);
+    const removed = await storage.removeVendorFromWedding(weddingId, vendorId);
+    if (!removed) return res.status(404).json({ message: "Assignment not found" });
+    await writeActivity(req, {
+      action: "vendor_unassigned",
+      entityType: "wedding_vendor",
+      entityId: `${weddingId}-${vendorId}`,
+      weddingId,
+      before: { weddingId, vendorId },
+      after: null,
+      metadata: null,
+    });
+    res.status(204).send();
+  });
+
+  // ─── Payment routes ──────────────────────────────────────────────────────────
+
+  app.get("/api/weddings/:id/payments", requireAuth, requirePermission("budgets:read"), requireWeddingAccess("id"), async (req, res) => {
+    const weddingId = Number(req.params.id);
+    const wedding = await storage.getWedding(weddingId);
+    if (!wedding) return res.status(404).json({ message: "Wedding not found" });
+    res.json(await storage.getPaymentsByWedding(weddingId));
+  });
+
+  app.post("/api/weddings/:id/payments", requireAuth, requirePermission("budgets:write"), requireWeddingAccess("id"), async (req, res) => {
+    try {
+      const weddingId = Number(req.params.id);
+      const wedding = await storage.getWedding(weddingId);
+      if (!wedding) return res.status(404).json({ message: "Wedding not found" });
+
+      const payment = await storage.createPayment(insertPaymentSchema.parse({
+        ...req.body,
+        weddingId,
+        vendorId: optionalNumber(req.body.vendorId) ?? null,
+        budgetItemId: optionalNumber(req.body.budgetItemId) ?? null,
+      }));
+      await writeActivity(req, {
+        action: "created",
+        entityType: "payment",
+        entityId: String(payment.id),
+        weddingId,
+        before: null,
+        after: payment,
+        metadata: null,
+      });
+      res.status(201).json(payment);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid payment data" });
+    }
+  });
+
+  app.patch("/api/payments/:id", requireAuth, requirePermission("budgets:write"), async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const existing = await storage.getPayment(id);
+      if (!existing) return res.status(404).json({ message: "Payment not found" });
+      const updated = await storage.updatePayment(id, {
+        ...req.body,
+        vendorId: req.body.vendorId !== undefined ? (optionalNumber(req.body.vendorId) ?? null) : undefined,
+        budgetItemId: req.body.budgetItemId !== undefined ? (optionalNumber(req.body.budgetItemId) ?? null) : undefined,
+      });
+      await writeActivity(req, {
+        action: "updated",
+        entityType: "payment",
+        entityId: String(id),
+        weddingId: existing.weddingId,
+        before: existing,
+        after: updated,
+        metadata: null,
+      });
+      res.json(updated);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid payment update" });
+    }
+  });
+
+  app.delete("/api/payments/:id", requireAuth, requirePermission("budgets:write"), async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = await storage.getPayment(id);
+    if (!existing) return res.status(404).json({ message: "Payment not found" });
+    const deleted = await storage.deletePayment(id);
+    if (!deleted) return res.status(404).json({ message: "Payment not found" });
+    await writeActivity(req, {
+      action: "deleted",
+      entityType: "payment",
+      entityId: String(id),
+      weddingId: existing.weddingId,
+      before: existing,
+      after: null,
+      metadata: null,
+    });
+    res.status(204).send();
+  });
+
+  // ─── Guest-event attendance routes ──────────────────────────────────────────
+
+  app.get("/api/events/:id/attendance", requireAuth, requirePermission("guests:read"), async (req, res) => {
+    const eventId = Number(req.params.id);
+    const event = await storage.getEvent(eventId);
+    if (!event) return res.status(404).json({ message: "Event not found" });
+    res.json(await storage.getAttendanceByEvent(eventId));
+  });
+
+  app.post("/api/events/:id/attendance", requireAuth, requirePermission("guests:write"), async (req, res) => {
+    try {
+      const eventId = Number(req.params.id);
+      const event = await storage.getEvent(eventId);
+      if (!event) return res.status(404).json({ message: "Event not found" });
+
+      const record = await storage.createGuestEvent(insertGuestEventSchema.parse({
+        guestId: Number(req.body.guestId),
+        eventId,
+        attending: req.body.attending ?? false,
+      }));
+      await writeActivity(req, {
+        action: "created",
+        entityType: "guest_event",
+        entityId: String(record.id),
+        weddingId: event.weddingId,
+        before: null,
+        after: record,
+        metadata: { guestId: record.guestId },
+      });
+      res.status(201).json(record);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid attendance data" });
+    }
+  });
+
+  app.patch("/api/guest-events/:id", requireAuth, requirePermission("guests:write"), async (req, res) => {
+    const id = Number(req.params.id);
+    const updated = await storage.updateGuestEvent(id, {
+      attending: typeof req.body.attending === "boolean" ? req.body.attending : undefined,
+    });
+    if (!updated) return res.status(404).json({ message: "Guest-event record not found" });
+    res.json(updated);
+  });
+
+  app.delete("/api/guest-events/:id", requireAuth, requirePermission("guests:write"), async (req, res) => {
+    const id = Number(req.params.id);
+    const deleted = await storage.deleteGuestEvent(id);
+    if (!deleted) return res.status(404).json({ message: "Guest-event record not found" });
     res.status(204).send();
   });
 

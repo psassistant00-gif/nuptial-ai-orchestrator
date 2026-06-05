@@ -1,14 +1,17 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { 
-  users, weddings, events, guests, vendors, weddingVendors, 
+import {
+  users, weddings, events, guests, guestEvents, vendors, weddingVendors,
   tasks, files, leadsPipeline, budgetItems, payments, pnlEntries, activityLogs,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
   type File, type InsertFile, type Lead, type InsertLead,
   type BudgetItem, type InsertBudgetItem, type PnlEntry, type InsertPnlEntry,
-  type ActivityLog, type InsertActivityLog
+  type ActivityLog, type InsertActivityLog,
+  type Payment, type InsertPayment,
+  type WeddingVendor, type InsertWeddingVendor,
+  type GuestEvent, type InsertGuestEvent,
 } from "@shared/schema";
 import { eq, and, desc, ne } from "drizzle-orm";
 import type { IStorage } from "./storage";
@@ -275,6 +278,75 @@ export class DatabaseStorage implements IStorage {
   async updateBudgetItem(id: number, item: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined> {
     const result = await db.update(budgetItems).set(item).where(eq(budgetItems.id, id)).returning();
     return result[0];
+  }
+
+  // Payment methods
+  async getPaymentsByWedding(weddingId: number): Promise<Payment[]> {
+    return await db.select().from(payments).where(eq(payments.weddingId, weddingId));
+  }
+
+  async getPayment(id: number): Promise<Payment | undefined> {
+    const result = await db.select().from(payments).where(eq(payments.id, id)).limit(1);
+    return result[0];
+  }
+
+  async createPayment(payment: InsertPayment): Promise<Payment> {
+    const result = await db.insert(payments).values(payment).returning();
+    return result[0];
+  }
+
+  async updatePayment(id: number, payment: Partial<InsertPayment>): Promise<Payment | undefined> {
+    const result = await db.update(payments).set(payment).where(eq(payments.id, id)).returning();
+    return result[0];
+  }
+
+  async deletePayment(id: number): Promise<boolean> {
+    const result = await db.delete(payments).where(eq(payments.id, id)).returning({ id: payments.id });
+    return result.length > 0;
+  }
+
+  // Wedding-vendor assignment methods
+  async getWeddingVendorAssignments(weddingId: number): Promise<WeddingVendor[]> {
+    return await db.select().from(weddingVendors).where(eq(weddingVendors.weddingId, weddingId));
+  }
+
+  async createWeddingVendorAssignment(data: InsertWeddingVendor): Promise<WeddingVendor> {
+    const existing = await db
+      .select()
+      .from(weddingVendors)
+      .where(and(eq(weddingVendors.weddingId, data.weddingId), eq(weddingVendors.vendorId, data.vendorId)))
+      .limit(1);
+    if (existing[0]) return existing[0];
+    const result = await db.insert(weddingVendors).values(data).returning();
+    return result[0];
+  }
+
+  async removeVendorFromWedding(weddingId: number, vendorId: number): Promise<boolean> {
+    const result = await db
+      .delete(weddingVendors)
+      .where(and(eq(weddingVendors.weddingId, weddingId), eq(weddingVendors.vendorId, vendorId)))
+      .returning({ id: weddingVendors.id });
+    return result.length > 0;
+  }
+
+  // Guest-event attendance methods
+  async getAttendanceByEvent(eventId: number): Promise<GuestEvent[]> {
+    return await db.select().from(guestEvents).where(eq(guestEvents.eventId, eventId));
+  }
+
+  async createGuestEvent(data: InsertGuestEvent): Promise<GuestEvent> {
+    const result = await db.insert(guestEvents).values(data).returning();
+    return result[0];
+  }
+
+  async updateGuestEvent(id: number, data: Partial<InsertGuestEvent>): Promise<GuestEvent | undefined> {
+    const result = await db.update(guestEvents).set(data).where(eq(guestEvents.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteGuestEvent(id: number): Promise<boolean> {
+    const result = await db.delete(guestEvents).where(eq(guestEvents.id, id)).returning({ id: guestEvents.id });
+    return result.length > 0;
   }
 
   // P&L Entry methods

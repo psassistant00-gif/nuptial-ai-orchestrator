@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { storage } from "../storage";
 import { getEnvironmentStatus } from "../env";
 import { requireAuth, requirePermission, requireRole } from "../middleware/auth";
+import { db } from "../database";
+import { sql } from "drizzle-orm";
 
 export function registerAdminRoutes(app: Express) {
   app.get("/api/health", (_req, res) => {
@@ -12,8 +14,29 @@ export function registerAdminRoutes(app: Express) {
     });
   });
 
-  app.get("/api/health/config", (_req, res) => {
-    res.json(getEnvironmentStatus());
+  app.get("/api/health/config", async (_req, res) => {
+    const envStatus = getEnvironmentStatus();
+
+    let dbConnected = false;
+    if (db) {
+      try {
+        await db.execute(sql`SELECT 1`);
+        dbConnected = true;
+      } catch {
+        dbConnected = false;
+      }
+    }
+
+    res.json({
+      readyForProduction: envStatus.readyForProduction && dbConnected,
+      missingEnvVars: envStatus.missingRequired,
+      dbConnected,
+      nodeEnv: envStatus.nodeEnv,
+      // extended detail
+      port: envStatus.port,
+      required: envStatus.required,
+      optional: envStatus.optional,
+    });
   });
 
   app.get("/api/access/handshake", requireAuth, (req, res) => {

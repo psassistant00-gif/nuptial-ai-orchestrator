@@ -6,12 +6,13 @@ import BudgetTracker from "@/components/dashboard/budget-tracker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  BarChart3, 
-  TrendingUp, 
-  Users, 
-  Calendar, 
-  CheckSquare, 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  BarChart3,
+  TrendingUp,
+  Users,
+  Calendar,
+  CheckSquare,
   MessageCircle,
   AlertTriangle,
   Clock
@@ -36,12 +37,14 @@ function daysUntil(value?: string | null) {
 export default function AdminPanel() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
+  const [selectedWeddingId, setSelectedWeddingId] = useState<number | undefined>(undefined);
 
   const { data: weddings = [] } = useQuery<Wedding[]>({
     queryKey: ["/api/weddings"],
   });
 
-  const wedding = Array.isArray(weddings) ? weddings[0] : undefined;
+  const weddingList = Array.isArray(weddings) ? weddings : [];
+  const wedding = weddingList.find((w) => w.id === selectedWeddingId) ?? weddingList[0];
 
   const { data: rawGuests = [] } = useQuery<any[]>({
     queryKey: ["/api/weddings", wedding?.id, "guests"],
@@ -176,7 +179,7 @@ export default function AdminPanel() {
       
       <div className="flex-1 overflow-auto">
         <header className="bg-white shadow-sm border-b border-blush-200 px-8 py-4">
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-start gap-4">
             <div>
               <h2 className="text-2xl font-serif font-semibold text-gray-800">
                 Admin Panel
@@ -185,9 +188,28 @@ export default function AdminPanel() {
                 Project overview and management dashboard
               </p>
             </div>
-            <Badge className="bg-green-100 text-green-700">
-              {user?.role?.toUpperCase()}
-            </Badge>
+            <div className="flex items-center gap-3">
+              {weddingList.length > 1 && (
+                <Select
+                  value={String(wedding?.id ?? "")}
+                  onValueChange={(val) => setSelectedWeddingId(Number(val))}
+                >
+                  <SelectTrigger className="w-56 text-sm">
+                    <SelectValue placeholder="Select wedding" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {weddingList.map((w) => (
+                      <SelectItem key={w.id} value={String(w.id)}>
+                        {w.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              <Badge className="bg-green-100 text-green-700">
+                {user?.role?.toUpperCase()}
+              </Badge>
+            </div>
           </div>
         </header>
 
@@ -330,10 +352,7 @@ export default function AdminPanel() {
 
           {activeTab === "budget" && (
             <div className="max-w-4xl">
-              <BudgetTracker 
-                wedding={wedding}
-                onAddBudgetItem={() => {/* Budget modal not implemented */}}
-              />
+              <BudgetTracker wedding={wedding} />
             </div>
           )}
         </div>

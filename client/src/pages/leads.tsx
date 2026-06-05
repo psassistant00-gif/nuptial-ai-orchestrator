@@ -180,7 +180,7 @@ function formFromLead(lead: LeadWithDates): LeadFormState {
     currentStage: lead.currentStage || "New",
     status: lead.status || "active",
     probability: toProbabilityPercent(lead.probability),
-    owner: lead.owner || "",
+    owner: lead.owner || (lead.assignedPlanner ? String(lead.assignedPlanner) : ""),
     proposalSentAt: toDateInput(lead.proposalSentAt),
     wonLostReason: lead.wonLostReason || "",
     lastContactDate: toDateInput(lead.lastContactDate),
@@ -218,6 +218,10 @@ function normalizeLeadPayload(form: LeadFormState) {
     status: form.status,
     probability: Math.max(0, Math.min(1, probability)),
     owner: form.owner.trim(),
+    assignedPlanner: (() => {
+      const plannerId = Number(form.owner.trim());
+      return Number.isFinite(plannerId) && plannerId > 0 ? plannerId : undefined;
+    })(),
     proposalSentAt: form.proposalSentAt ? `${form.proposalSentAt}T00:00:00.000Z` : null,
     wonLostReason: form.wonLostReason.trim(),
     lastContactDate: form.lastContactDate ? `${form.lastContactDate}T00:00:00.000Z` : null,
@@ -289,6 +293,32 @@ function LeadsPageContent() {
       toast({
         title: "Lead save failed",
         description: error instanceof Error ? error.message : "Please retry after checking the lead fields.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const convertLeadMutation = useMutation({
+    mutationFn: (leadId: number | string) =>
+      apiRequest(`/api/leads/${leadId}/convert`, { method: "POST" }),
+    onSuccess: async (result: any) => {
+      const convertedLead = result?.lead;
+      if (convertedLead) {
+        queryClient.setQueryData<LeadWithDates[]>(["/api/leads"], (current = []) => {
+          const exists = current.some((lead) => String(lead.id) === String(convertedLead.id));
+          return exists
+            ? current.map((lead) => String(lead.id) === String(convertedLead.id) ? convertedLead : lead)
+            : [convertedLead, ...current];
+        });
+      }
+      await queryClient.invalidateQueries({ queryKey: ["/api/leads"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      toast({ title: "Lead converted to wedding" });
+    },
+    onError: (error) => {
+      toast({
+        title: "Conversion failed",
+        description: error instanceof Error ? error.message : "Unable to convert lead to wedding.",
         variant: "destructive",
       });
     },
@@ -432,9 +462,12 @@ function LeadsPageContent() {
                 </span>
                 {lead.nextFollowUpDate && <span>Next: {new Date(lead.nextFollowUpDate).toLocaleDateString()}</span>}
               </div>
-              {(lead.owner || lead.decisionMaker || lead.communicationPreference) && (
+              {(lead.owner || lead.assignedPlanner || lead.decisionMaker || lead.communicationPreference) && (
                 <div className="grid grid-cols-1 gap-1 rounded bg-gray-50 p-2 text-xs text-gray-700">
-                  {lead.owner && <span>Owner: {lead.owner}</span>}
+                  {lead.owner && <span>Assigned Planner / Owner: {lead.owner}</span>}
+                  {!lead.owner && lead.assignedPlanner !== undefined && lead.assignedPlanner !== null && (
+                    <span>Assigned Planner ID: {lead.assignedPlanner}</span>
+                  )}
                   {lead.decisionMaker && <span>Decision maker: {lead.decisionMaker}</span>}
                   {lead.communicationPreference && <span>Comms: {lead.communicationPreference}</span>}
                 </div>
@@ -489,6 +522,16 @@ function LeadsPageContent() {
                       <Edit className="mr-1 h-3 w-3" />
                       Edit
                     </Button>
+                    {lead.status !== "won" && lead.status !== "lost" && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => convertLeadMutation.mutate(lead.id)}
+                        disabled={convertLeadMutation.isPending}
+                      >
+                        Convert
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -518,7 +561,7 @@ function LeadsPageContent() {
               <Field label="Venue / Location" value={form.venue} onChange={(value) => updateField("venue", value)} />
               <Field label="Client Budget (₹)" type="number" value={form.clientBudget} onChange={(value) => updateField("clientBudget", value)} />
               <Field label="Quote Value (₹)" type="number" value={form.quoteValue} onChange={(value) => updateField("quoteValue", value)} />
-              <Field label="Owner" value={form.owner} onChange={(value) => updateField("owner", value)} />
+              <Field label="Assigned Planner / Owner" value={form.owner} onChange={(value) => updateField("owner", value)} />
               <Field label="Decision Maker" value={form.decisionMaker} onChange={(value) => updateField("decisionMaker", value)} />
               <div className="space-y-2">
                 <Label>Stage</Label>

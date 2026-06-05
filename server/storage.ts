@@ -1,5 +1,5 @@
-import { 
-  users, weddings, events, guests, guestEvents, vendors, weddingVendors, 
+import {
+  users, weddings, events, guests, guestEvents, vendors, weddingVendors,
   tasks, files, telegramMessages, leadsPipeline, budgetItems, payments, pnlEntries,
   activityLogs,
   type User, type InsertUser, type Wedding, type InsertWedding,
@@ -7,7 +7,10 @@ import {
   type Vendor, type InsertVendor, type Task, type InsertTask,
   type File, type InsertFile, type Lead, type InsertLead,
   type BudgetItem, type InsertBudgetItem, type PnlEntry, type InsertPnlEntry,
-  type ActivityLog, type InsertActivityLog
+  type ActivityLog, type InsertActivityLog,
+  type Payment, type InsertPayment,
+  type WeddingVendor, type InsertWeddingVendor,
+  type GuestEvent, type InsertGuestEvent,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -74,7 +77,25 @@ export interface IStorage {
   getBudgetByWedding(weddingId: number): Promise<BudgetItem[]>;
   createBudgetItem(item: InsertBudgetItem): Promise<BudgetItem>;
   updateBudgetItem(id: number, item: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined>;
-  
+
+  // Payment methods
+  getPaymentsByWedding(weddingId: number): Promise<Payment[]>;
+  getPayment(id: number): Promise<Payment | undefined>;
+  createPayment(payment: InsertPayment): Promise<Payment>;
+  updatePayment(id: number, payment: Partial<InsertPayment>): Promise<Payment | undefined>;
+  deletePayment(id: number): Promise<boolean>;
+
+  // Wedding-vendor assignment methods
+  getWeddingVendorAssignments(weddingId: number): Promise<WeddingVendor[]>;
+  createWeddingVendorAssignment(data: InsertWeddingVendor): Promise<WeddingVendor>;
+  removeVendorFromWedding(weddingId: number, vendorId: number): Promise<boolean>;
+
+  // Guest-event attendance methods
+  getAttendanceByEvent(eventId: number): Promise<GuestEvent[]>;
+  createGuestEvent(data: InsertGuestEvent): Promise<GuestEvent>;
+  updateGuestEvent(id: number, data: Partial<InsertGuestEvent>): Promise<GuestEvent | undefined>;
+  deleteGuestEvent(id: number): Promise<boolean>;
+
   // P&L Entry methods
   getPnlEntries(): Promise<PnlEntry[]>;
   getPnlEntry(id: string): Promise<PnlEntry | undefined>;
@@ -96,11 +117,13 @@ export class MemStorage implements IStorage {
   private events: Map<number, Event>;
   private guests: Map<number, Guest>;
   private vendors: Map<number, Vendor>;
-  private weddingVendors: Map<number, any>;
+  private weddingVendors: Map<number, WeddingVendor>;
   private tasks: Map<number, Task>;
   private files: Map<number, File>;
   private leads: Map<string, Lead>;
   private budgetItems: Map<number, BudgetItem>;
+  private paymentsMap: Map<number, Payment>;
+  private guestEventsMap: Map<number, GuestEvent>;
   private pnlEntries: Map<string, PnlEntry>;
   private activityLogs: Map<number, ActivityLog>;
   private currentId: number;
@@ -116,6 +139,8 @@ export class MemStorage implements IStorage {
     this.files = new Map();
     this.leads = new Map();
     this.budgetItems = new Map();
+    this.paymentsMap = new Map();
+    this.guestEventsMap = new Map();
     this.pnlEntries = new Map();
     this.activityLogs = new Map();
     this.currentId = 1;
@@ -282,10 +307,10 @@ export class MemStorage implements IStorage {
   async getVendorsByWedding(weddingId: number): Promise<Vendor[]> {
     const vendorIds = new Set(
       Array.from(this.weddingVendors.values())
-        .filter((assignment) => assignment.weddingId === weddingId)
-        .map((assignment) => assignment.vendorId)
+        .filter((a) => a.weddingId === weddingId)
+        .map((a) => a.vendorId)
     );
-    return Array.from(this.vendors.values()).filter((vendor) => vendorIds.has(vendor.id));
+    return Array.from(this.vendors.values()).filter((v) => vendorIds.has(v.id));
   }
 
   async createVendor(insertVendor: InsertVendor): Promise<Vendor> {
@@ -307,22 +332,41 @@ export class MemStorage implements IStorage {
   }
 
   async assignVendorToWedding(weddingId: number, vendorId: number): Promise<void> {
-    const alreadyAssigned = Array.from(this.weddingVendors.values()).some(
-      (assignment) => assignment.weddingId === weddingId && assignment.vendorId === vendorId
-    );
-    if (alreadyAssigned) return;
+    await this.createWeddingVendorAssignment({ weddingId, vendorId, status: "assigned" });
+  }
 
+  async getWeddingVendorAssignments(weddingId: number): Promise<WeddingVendor[]> {
+    return Array.from(this.weddingVendors.values()).filter((a) => a.weddingId === weddingId);
+  }
+
+  async createWeddingVendorAssignment(data: InsertWeddingVendor): Promise<WeddingVendor> {
+    const existing = Array.from(this.weddingVendors.values()).find(
+      (a) => a.weddingId === data.weddingId && a.vendorId === data.vendorId
+    );
+    if (existing) return existing;
     const id = this.currentId++;
-    this.weddingVendors.set(id, {
+    const assignment: WeddingVendor = {
       id,
-      weddingId,
-      vendorId,
-      eventId: null,
-      contractAmount: null,
-      status: "assigned",
-      notes: null,
+      weddingId: data.weddingId,
+      vendorId: data.vendorId,
+      eventId: data.eventId ?? null,
+      contractAmount: data.contractAmount ?? null,
+      status: data.status ?? "assigned",
+      notes: data.notes ?? null,
       createdAt: new Date(),
-    });
+    };
+    this.weddingVendors.set(id, assignment);
+    return assignment;
+  }
+
+  async removeVendorFromWedding(weddingId: number, vendorId: number): Promise<boolean> {
+    for (const [id, a] of Array.from(this.weddingVendors.entries())) {
+      if (a.weddingId === weddingId && a.vendorId === vendorId) {
+        this.weddingVendors.delete(id);
+        return true;
+      }
+    }
+    return false;
   }
 
   async updateVendor(id: number, updateData: Partial<InsertVendor>): Promise<Vendor | undefined> {
@@ -335,10 +379,8 @@ export class MemStorage implements IStorage {
   }
 
   async deleteVendor(id: number): Promise<boolean> {
-    for (const [assignmentId, assignment] of Array.from(this.weddingVendors.entries())) {
-      if (assignment.vendorId === id) {
-        this.weddingVendors.delete(assignmentId);
-      }
+    for (const [assignmentId, a] of Array.from(this.weddingVendors.entries())) {
+      if (a.vendorId === id) this.weddingVendors.delete(assignmentId);
     }
     return this.vendors.delete(id);
   }
@@ -510,10 +552,77 @@ export class MemStorage implements IStorage {
   async updateBudgetItem(id: number, updateData: Partial<InsertBudgetItem>): Promise<BudgetItem | undefined> {
     const item = this.budgetItems.get(id);
     if (!item) return undefined;
-    
     const updatedItem = { ...item, ...updateData };
     this.budgetItems.set(id, updatedItem);
     return updatedItem;
+  }
+
+  // Payment methods
+  async getPaymentsByWedding(weddingId: number): Promise<Payment[]> {
+    return Array.from(this.paymentsMap.values()).filter((p) => p.weddingId === weddingId);
+  }
+
+  async getPayment(id: number): Promise<Payment | undefined> {
+    return this.paymentsMap.get(id);
+  }
+
+  async createPayment(payment: InsertPayment): Promise<Payment> {
+    const id = this.currentId++;
+    const record: Payment = {
+      id,
+      weddingId: payment.weddingId,
+      vendorId: payment.vendorId ?? null,
+      budgetItemId: payment.budgetItemId ?? null,
+      amount: payment.amount,
+      paymentDate: payment.paymentDate,
+      paymentMethod: payment.paymentMethod ?? null,
+      transactionId: payment.transactionId ?? null,
+      notes: payment.notes ?? null,
+      createdAt: new Date(),
+    };
+    this.paymentsMap.set(id, record);
+    return record;
+  }
+
+  async updatePayment(id: number, updateData: Partial<InsertPayment>): Promise<Payment | undefined> {
+    const payment = this.paymentsMap.get(id);
+    if (!payment) return undefined;
+    const updated = { ...payment, ...updateData };
+    this.paymentsMap.set(id, updated);
+    return updated;
+  }
+
+  async deletePayment(id: number): Promise<boolean> {
+    return this.paymentsMap.delete(id);
+  }
+
+  // Guest-event attendance methods
+  async getAttendanceByEvent(eventId: number): Promise<GuestEvent[]> {
+    return Array.from(this.guestEventsMap.values()).filter((ge) => ge.eventId === eventId);
+  }
+
+  async createGuestEvent(data: InsertGuestEvent): Promise<GuestEvent> {
+    const id = this.currentId++;
+    const record: GuestEvent = {
+      id,
+      guestId: data.guestId,
+      eventId: data.eventId,
+      attending: data.attending ?? false,
+    };
+    this.guestEventsMap.set(id, record);
+    return record;
+  }
+
+  async updateGuestEvent(id: number, data: Partial<InsertGuestEvent>): Promise<GuestEvent | undefined> {
+    const record = this.guestEventsMap.get(id);
+    if (!record) return undefined;
+    const updated = { ...record, ...data };
+    this.guestEventsMap.set(id, updated);
+    return updated;
+  }
+
+  async deleteGuestEvent(id: number): Promise<boolean> {
+    return this.guestEventsMap.delete(id);
   }
 
   // P&L Entry methods
