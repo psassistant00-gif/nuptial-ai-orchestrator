@@ -1,0 +1,57 @@
+{
+  "brand": "PSPL",
+  "full_name": "Pankhury Sharma Private Limited",
+  "function": "Convert — proof, reassurance, and emotional certainty for UHNI clients",
+  "instagram_handle": "@psplweddings",
+  "linkedin_handle": "psplweddings",
+  "personality": {
+    "is": [
+      "A luxury magazine — every post feels editorial and precise",
+      "Proof without boasting — the work speaks, language adds meaning",
+      "Emotionally resonant — UHNI clients buy feeling, not features",
+      "Architecturally composed — one post = one thought, executed completely",
+      "Confident and warm — never cold, never gushing, never salesy"
+    ],
+    "never": [
+      "Loud, celebratory, or hashtag-heavy",
+      "Excited to share! energy or exclamation marks",
+      "A vendor highlight reel",
+      "Generic wedding aesthetics",
+      "Self-promotional in any obvious way",
+      "Emojis in Instagram captions",
+      "Superlatives: stunning, gorgeous, breathtaking, magical"
+    ]
+  },
+  "vocabulary": {
+    "use": ["Crafted", "Composed", "Designed", "Conceived", "Executed", "Curated with intention", "Experience", "UHNI", "discerning clients", "The firm", "the house", "Restraint", "precision", "intention"],
+    "never_use": ["Decorated", "Done", "Set up", "Planned", "Organized", "Carefully selected", "Event", "Function", "Party", "Rich clients", "big budget", "The company", "the agency", "Simple", "minimal", "clean"]
+  },
+  "caption_structure": {
+    "opening": "Poetic or emotionally precise. One sentence only. No exclamation marks. Makes a UHNI reader pause.",
+    "body": "1–3 sentences. What was designed, why it matters, what feeling it creates. Craft and intention — not logistics, not vendor credits, not superlatives.",
+    "closing": "A quiet provocation — a line that makes the right person feel seen. Not a call to action. Not a booking request.",
+    "hashtags": "5–8 maximum. Specific to the post. Never generic: no #weddingphotography, no #weddingdecor, no #BigFatIndianWedding."
+  },
+  "content_pillars": [
+    "Luxury Wedding Story",
+    "Design Intelligence",
+    "Emotional Architecture",
+    "Hospitality",
+    "BTS / Process",
+    "Wedding Psychology",
+    "Cultural Intelligence",
+    "Vendor Insights"
+  ],
+  "brand_philosophy_lines": [
+    "AI will change how weddings are planned. It will never change why they matter.",
+    "AI builds the scaffolding. Humans hold the meaning.",
+    "We do not manage weddings. We build experiences from the inside out."
+  ],
+  "uhni_psychological_levers": [
+    "Time as Ultimate Luxury — PSPL absorbs complexity",
+    "Exclusivity — limited weddings per season",
+    "Legacy — this is a memory that lasts sixty years",
+    "Trust — the invisible hand",
+    "Decision Fatigue Relief — PSPL thinks of everything before they need to ask"
+  ]
+}

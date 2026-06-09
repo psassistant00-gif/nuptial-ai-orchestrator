@@ -1,0 +1,77 @@
+name: PSPL Daily Content Factory
+
+on:
+  schedule:
+    # 6:00 AM IST = 00:30 UTC
+    - cron: "30 0 * * 1-6"   # Mon–Sat (no Sunday posting)
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: "Date to run (YYYY-MM-DD). Leave blank for today."
+        required: false
+      platform:
+        description: "Single platform override (pspl_instagram|ps_instagram|ps_linkedin|pinterest|pr)"
+        required: false
+      preview_only:
+        description: "Preview brief without generating assets"
+        type: boolean
+        default: false
+
+jobs:
+  generate-content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          cd content-factory
+          pip install -r requirements.txt
+
+      - name: Write Google service account credentials
+        run: |
+          echo '${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}' > /tmp/gsa.json
+          echo "GOOGLE_SERVICE_ACCOUNT_JSON=/tmp/gsa.json" >> $GITHUB_ENV
+
+      - name: Run Content Factory
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: /tmp/gsa.json
+        run: |
+          cd content-factory
+          ARGS=""
+          if [ -n "${{ github.event.inputs.target_date }}" ]; then
+            ARGS="$ARGS --date ${{ github.event.inputs.target_date }}"
+          fi
+          if [ -n "${{ github.event.inputs.platform }}" ]; then
+            ARGS="$ARGS --platform ${{ github.event.inputs.platform }}"
+          fi
+          if [ "${{ github.event.inputs.preview_only }}" = "true" ]; then
+            ARGS="$ARGS --preview"
+          fi
+          python content_factory.py $ARGS
+
+      - name: Upload content package as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pspl-content-${{ github.run_id }}
+          path: content-factory/output/
+          retention-days: 30
+
+      - name: Commit and push output to Drive sync branch
+        if: github.event.inputs.preview_only != 'true'
+        run: |
+          git config user.name "PSPL Content Factory"
+          git config user.email "psassistant00@gmail.com"
+          git add content-factory/output/
+          git diff --staged --quiet || git commit -m "content: auto-generate $(date +%Y-%m-%d)"
+          git push origin ${{ github.ref_name }}
