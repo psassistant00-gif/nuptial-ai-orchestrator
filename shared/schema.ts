@@ -381,8 +381,6 @@ export const insertLeadsPipelineSchema = createInsertSchema(leadsPipeline).omit(
 
 export const insertPnlEntrySchema = createInsertSchema(pnlEntries).omit({
   id: true,
-  netProfit: true, // Generated column
-  profitMargin: true, // Generated column
   createdAt: true,
 });
 
