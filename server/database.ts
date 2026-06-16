@@ -3,6 +3,7 @@ import postgres from "postgres";
 import {
   users, weddings, events, guests, guestEvents, vendors, weddingVendors,
   tasks, files, leadsPipeline, budgetItems, payments, pnlEntries, activityLogs,
+  agentActions,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
@@ -12,6 +13,7 @@ import {
   type Payment, type InsertPayment,
   type WeddingVendor, type InsertWeddingVendor,
   type GuestEvent, type InsertGuestEvent,
+  type AgentAction, type InsertAgentAction,
 } from "@shared/schema";
 import { eq, and, desc, ne } from "drizzle-orm";
 import type { IStorage } from "./storage";
@@ -395,5 +397,35 @@ export class DatabaseStorage implements IStorage {
 
   async getRecentActivityLogs(limit = 50): Promise<ActivityLog[]> {
     return await db.select().from(activityLogs).orderBy(desc(activityLogs.createdAt)).limit(limit);
+  }
+
+  async createAgentAction(data: InsertAgentAction): Promise<AgentAction> {
+    const result = await db.insert(agentActions).values(data).returning();
+    return result[0];
+  }
+
+  async getAgentActions(filters?: { status?: string; weddingId?: number; entityType?: string }): Promise<AgentAction[]> {
+    const conditions = [];
+    if (filters?.status) conditions.push(eq(agentActions.status, filters.status));
+    if (filters?.weddingId !== undefined) conditions.push(eq(agentActions.weddingId, filters.weddingId));
+    if (filters?.entityType) conditions.push(eq(agentActions.entityType, filters.entityType));
+
+    if (conditions.length > 0) {
+      return await db.select().from(agentActions).where(and(...conditions)).orderBy(desc(agentActions.createdAt));
+    }
+    return await db.select().from(agentActions).orderBy(desc(agentActions.createdAt));
+  }
+
+  async getAgentAction(id: string): Promise<AgentAction | undefined> {
+    const result = await db.select().from(agentActions).where(eq(agentActions.id, id)).limit(1);
+    return result[0];
+  }
+
+  async updateAgentActionStatus(id: string, status: string, approvedBy?: number, executedAt?: Date): Promise<AgentAction | undefined> {
+    const updates: Partial<InsertAgentAction> = { status };
+    if (approvedBy !== undefined) updates.approvedBy = approvedBy;
+    if (executedAt !== undefined) updates.executedAt = executedAt;
+    const result = await db.update(agentActions).set(updates).where(eq(agentActions.id, id)).returning();
+    return result[0];
   }
 }
