@@ -5,6 +5,7 @@ import { registerAnalyticsRoutes } from "./analytics";
 import { registerCoreRoutes } from "./core";
 import { registerLabsRoutes } from "./labs";
 import { registerLegacyRoutes } from "./legacy";
+import { registerAgentActionRoutes } from "./agentActions";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   registerAdminRoutes(app);
@@ -12,6 +13,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAnalyticsRoutes(app);
   registerLabsRoutes(app);
   registerLegacyRoutes(app);
+  registerAgentActionRoutes(app);
 
   return createServer(app);
 }

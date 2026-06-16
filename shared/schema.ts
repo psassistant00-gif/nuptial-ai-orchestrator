@@ -314,6 +314,28 @@ export const activityLogs = pgTable("pspl_activity_logs", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const agentActions = pgTable("pspl_agent_actions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  description: text("description"),
+  level: text("level").notNull(),           // AgentActionLevel
+  riskScore: integer("risk_score").notNull().default(5),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  weddingId: integer("wedding_id").references(() => weddings.id),
+  payload: jsonb("payload").notNull().default({}),
+  status: text("status").notNull().default("pending"),
+  createdBy: integer("created_by").references(() => users.id),
+  approvedBy: integer("approved_by").references(() => users.id),
+  executedAt: timestamp("executed_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+})
+
+export const insertAgentActionSchema = createInsertSchema(agentActions).omit({
+  id: true,
+  createdAt: true,
+})
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -421,3 +443,5 @@ export type PnlEntry = typeof pnlEntries.$inferSelect;
 export type InsertPnlEntry = z.infer<typeof insertPnlEntrySchema>;
 export type ActivityLog = typeof activityLogs.$inferSelect;
 export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
+export type AgentAction = typeof agentActions.$inferSelect;
+export type InsertAgentAction = typeof agentActions.$inferInsert;
