@@ -20,6 +20,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from calendar_reader import DayBrief, get_today_brief, get_week_briefs
+from agent_permissions import execute, PermissionLevel
 from asset_generators import (
     generate_caption,
     generate_carousel,
@@ -64,29 +65,29 @@ def process_pspl_instagram(brief: str, day: DayBrief) -> dict:
     result = {"brief": brief, "type": post_type}
 
     if post_type == "reel":
-        result["reel_script"] = generate_reel_script(brief, "pspl", day.weekly_arc, day.month_theme)
-        result["caption"] = generate_caption(brief, "pspl", "reel", day.weekly_arc, day.month_theme)
-        result["higgsfield"] = generate_higgsfield_brief(
-            brief, result["reel_script"].get("concept", brief)
-        )
-        result["canva"] = create_instagram_assets(
-            "pspl", "reel_cover",
-            {"on_screen_text": result["reel_script"].get("on_screen_text", []), "date": str(day.date)},
-        )
+        result["reel_script"] = execute("content.generate_reel_script",
+            lambda: generate_reel_script(brief, "pspl", day.weekly_arc, day.month_theme))
+        result["caption"] = execute("content.generate_caption",
+            lambda: generate_caption(brief, "pspl", "reel", day.weekly_arc, day.month_theme))
+        result["higgsfield"] = execute("content.generate_reel_script",
+            lambda: generate_higgsfield_brief(brief, result["reel_script"].get("concept", brief)))
+        result["canva"] = execute("content.create_canva_asset",
+            lambda: create_instagram_assets("pspl", "reel_cover",
+                {"on_screen_text": result["reel_script"].get("on_screen_text", []), "date": str(day.date)}))
     elif post_type == "carousel":
-        result["carousel"] = generate_carousel(brief, "pspl", day.weekly_arc, day.month_theme)
-        result["caption"] = generate_caption(brief, "pspl", "carousel", day.weekly_arc, day.month_theme)
-        result["canva"] = create_instagram_assets(
-            "pspl", "carousel",
-            {**result["carousel"], "date": str(day.date)},
-        )
+        result["carousel"] = execute("content.generate_caption",
+            lambda: generate_carousel(brief, "pspl", day.weekly_arc, day.month_theme))
+        result["caption"] = execute("content.generate_caption",
+            lambda: generate_caption(brief, "pspl", "carousel", day.weekly_arc, day.month_theme))
+        result["canva"] = execute("content.create_canva_asset",
+            lambda: create_instagram_assets("pspl", "carousel", {**result["carousel"], "date": str(day.date)}))
     else:
-        result["caption"] = generate_caption(brief, "pspl", "single_image", day.weekly_arc, day.month_theme)
-        result["canva"] = create_instagram_assets(
-            "pspl", "single",
-            {**result["caption"], "date": str(day.date)},
-        )
+        result["caption"] = execute("content.generate_caption",
+            lambda: generate_caption(brief, "pspl", "single_image", day.weekly_arc, day.month_theme))
+        result["canva"] = execute("content.create_canva_asset",
+            lambda: create_instagram_assets("pspl", "single", {**result["caption"], "date": str(day.date)}))
 
+    execute("content.auto_save_draft", lambda: None)  # audit marker
     return result
 
 
