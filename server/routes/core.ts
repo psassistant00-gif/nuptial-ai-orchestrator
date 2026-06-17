@@ -1069,8 +1069,6 @@ export function registerCoreRoutes(app: Express) {
       const profitMargin = revenue > 0 ? (netProfit / revenue) * 100 : 0;
       const entry = await storage.createPnlEntry({
         ...parsed,
-        netProfit: String(netProfit),
-        profitMargin: String(Number(profitMargin.toFixed(2))),
       });
       res.status(201).json(entry);
     } catch (error) {
@@ -1088,8 +1086,6 @@ export function registerCoreRoutes(app: Express) {
       const profitMargin = revenue > 0 ? (netProfit / revenue) * 100 : 0;
       const entry = await storage.updatePnlEntry(req.params.id, {
         ...req.body,
-        netProfit: String(netProfit),
-        profitMargin: String(Number(profitMargin.toFixed(2))),
       });
       if (!entry) return res.status(404).json({ message: "P&L entry not found" });
       res.json(entry);
