@@ -1,16 +1,17 @@
-import { 
-  Home, 
-  Calendar, 
-  Users, 
-  Handshake, 
-  CheckSquare, 
+import {
+  Home,
+  Calendar,
+  Users,
+  Handshake,
+  CheckSquare,
   MessageCircle,
   BarChart3,
   User,
   Target,
   DollarSign,
   Shield,
-  Eye
+  Eye,
+  Sparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -39,13 +40,20 @@ export default function Sidebar() {
       permission: "canViewDashboard",
       roles: ["admin", "partner", "wedding_planner_executive"]
     },
-    { 
-      icon: Target, 
-      label: "Leads Pipeline", 
-      path: "/leads", 
+    {
+      icon: Target,
+      label: "Leads Pipeline",
+      path: "/leads",
       permission: "canViewLeads",
       roles: ["admin"],
       badge: role === "admin" ? "Admin" : undefined
+    },
+    {
+      icon: Sparkles,
+      label: "Strategy Sessions",
+      path: "/consultation-funnel",
+      permission: "canViewLeads",
+      roles: ["admin"],
     },
     { 
       icon: DollarSign, 

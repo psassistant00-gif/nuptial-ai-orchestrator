@@ -301,6 +301,39 @@ export const securityAlerts = pgTable("pspl_security_alerts", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Consultation Funnel — Wedding Strategy Session leads
+export const consultationLeads = pgTable("pspl_consultation_leads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Contact
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email"),
+  // Wedding details
+  weddingDate: date("wedding_date"),
+  guestCount: integer("guest_count"),
+  destination: text("destination"),
+  budget: text("budget"),
+  // Pipeline
+  status: text("status").notNull().default("new_lead"),
+  // new_lead | discovery_scheduled | discovery_done | consultation_offered
+  // | consultation_paid | consultation_delivered | proposal_sent | planning_signed | lost
+  source: text("source"), // instagram, whatsapp, referral, website, etc.
+  assignedTo: text("assigned_to"), // Pankhury / Mitika / etc.
+  notes: text("notes"),
+  // Consultation session
+  discoveryCallDate: timestamp("discovery_call_date"),
+  consultationDate: timestamp("consultation_date"),
+  paymentStatus: text("payment_status").default("pending"), // pending | received | refunded
+  paymentAmount: integer("payment_amount"),
+  paymentRef: text("payment_ref"),
+  // Report / proposal
+  reportNotes: text("report_notes"),
+  proposalSentAt: timestamp("proposal_sent_at"),
+  lostReason: text("lost_reason"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 export const activityLogs = pgTable("pspl_activity_logs", {
   id: serial("id").primaryKey(),
   actorUserId: integer("actor_user_id").references(() => users.id),
@@ -391,6 +424,12 @@ export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({
   createdAt: true,
 });
 
+export const insertConsultationLeadSchema = createInsertSchema(consultationLeads).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -423,3 +462,5 @@ export type PnlEntry = typeof pnlEntries.$inferSelect;
 export type InsertPnlEntry = z.infer<typeof insertPnlEntrySchema>;
 export type ActivityLog = typeof activityLogs.$inferSelect;
 export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
+export type ConsultationLead = typeof consultationLeads.$inferSelect;
+export type InsertConsultationLead = z.infer<typeof insertConsultationLeadSchema>;
