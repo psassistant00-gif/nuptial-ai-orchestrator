@@ -813,9 +813,4 @@ async def export_csv(wedding_id: str, current_user=Depends(get_current_user)):
 # ── Serve React frontend ───────────────────────────────────────────────────────
 _frontend_build = os.path.join(os.path.dirname(__file__), "..", "frontend", "build")
 if os.path.isdir(_frontend_build):
-    app.mount("/static", StaticFiles(directory=os.path.join(_frontend_build, "static")), name="static")
-
-    @app.get("/{full_path:path}", include_in_schema=False)
-    async def serve_frontend(full_path: str):
-        index = os.path.join(_frontend_build, "index.html")
-        return FileResponse(index)
+    app.mount("/", StaticFiles(directory=_frontend_build, html=True), name="frontend")
