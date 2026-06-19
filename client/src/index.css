@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+html, body {
+  background-color: hsl(32, 50%, 98%);
+  color: hsl(20, 14.3%, 4.1%);
+}
+
 :root {
   --background: hsl(32, 50%, 98%);
   --foreground: hsl(20, 14.3%, 4.1%);
