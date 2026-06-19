@@ -1,7 +1,7 @@
 import {
   users, weddings, events, guests, guestEvents, vendors, weddingVendors,
   tasks, files, telegramMessages, leadsPipeline, budgetItems, payments, pnlEntries,
-  activityLogs,
+  activityLogs, consultationLeads,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
@@ -11,6 +11,7 @@ import {
   type Payment, type InsertPayment,
   type WeddingVendor, type InsertWeddingVendor,
   type GuestEvent, type InsertGuestEvent,
+  type ConsultationLead, type InsertConsultationLead,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -109,6 +110,13 @@ export interface IStorage {
   getActivityLogsByWedding(weddingId: number): Promise<ActivityLog[]>;
   getActivityLogsByEntity(entityType: string, entityId: string): Promise<ActivityLog[]>;
   getRecentActivityLogs(limit?: number): Promise<ActivityLog[]>;
+
+  // Consultation lead methods
+  getConsultationLeads(): Promise<ConsultationLead[]>;
+  getConsultationLead(id: string): Promise<ConsultationLead | undefined>;
+  createConsultationLead(lead: InsertConsultationLead): Promise<ConsultationLead>;
+  updateConsultationLead(id: string, lead: Partial<InsertConsultationLead>): Promise<ConsultationLead | undefined>;
+  deleteConsultationLead(id: string): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -126,6 +134,7 @@ export class MemStorage implements IStorage {
   private guestEventsMap: Map<number, GuestEvent>;
   private pnlEntries: Map<string, PnlEntry>;
   private activityLogs: Map<number, ActivityLog>;
+  private consultationLeadsMap: Map<string, ConsultationLead>;
   private currentId: number;
 
   constructor() {
@@ -143,6 +152,7 @@ export class MemStorage implements IStorage {
     this.guestEventsMap = new Map();
     this.pnlEntries = new Map();
     this.activityLogs = new Map();
+    this.consultationLeadsMap = new Map();
     this.currentId = 1;
   }
 
@@ -717,6 +727,57 @@ export class MemStorage implements IStorage {
     return Array.from(this.activityLogs.values())
       .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
       .slice(0, limit);
+  }
+
+  async getConsultationLeads(): Promise<ConsultationLead[]> {
+    return Array.from(this.consultationLeadsMap.values())
+      .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  }
+
+  async getConsultationLead(id: string): Promise<ConsultationLead | undefined> {
+    return this.consultationLeadsMap.get(id);
+  }
+
+  async createConsultationLead(lead: InsertConsultationLead): Promise<ConsultationLead> {
+    const id = crypto.randomUUID();
+    const now = new Date();
+    const record: ConsultationLead = {
+      ...lead,
+      id,
+      status: lead.status ?? "new_lead",
+      email: lead.email ?? null,
+      weddingDate: lead.weddingDate ?? null,
+      guestCount: lead.guestCount ?? null,
+      destination: lead.destination ?? null,
+      budget: lead.budget ?? null,
+      source: lead.source ?? null,
+      assignedTo: lead.assignedTo ?? null,
+      notes: lead.notes ?? null,
+      discoveryCallDate: lead.discoveryCallDate ?? null,
+      consultationDate: lead.consultationDate ?? null,
+      paymentStatus: lead.paymentStatus ?? "pending",
+      paymentAmount: lead.paymentAmount ?? null,
+      paymentRef: lead.paymentRef ?? null,
+      reportNotes: lead.reportNotes ?? null,
+      proposalSentAt: lead.proposalSentAt ?? null,
+      lostReason: lead.lostReason ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.consultationLeadsMap.set(id, record);
+    return record;
+  }
+
+  async updateConsultationLead(id: string, lead: Partial<InsertConsultationLead>): Promise<ConsultationLead | undefined> {
+    const existing = this.consultationLeadsMap.get(id);
+    if (!existing) return undefined;
+    const updated = { ...existing, ...lead, updatedAt: new Date() };
+    this.consultationLeadsMap.set(id, updated);
+    return updated;
+  }
+
+  async deleteConsultationLead(id: string): Promise<boolean> {
+    return this.consultationLeadsMap.delete(id);
   }
 }
 

@@ -3,6 +3,7 @@ import postgres from "postgres";
 import {
   users, weddings, events, guests, guestEvents, vendors, weddingVendors,
   tasks, files, leadsPipeline, budgetItems, payments, pnlEntries, activityLogs,
+  consultationLeads,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
@@ -12,6 +13,7 @@ import {
   type Payment, type InsertPayment,
   type WeddingVendor, type InsertWeddingVendor,
   type GuestEvent, type InsertGuestEvent,
+  type ConsultationLead, type InsertConsultationLead,
 } from "@shared/schema";
 import { eq, and, desc, ne } from "drizzle-orm";
 import type { IStorage } from "./storage";
@@ -395,5 +397,29 @@ export class DatabaseStorage implements IStorage {
 
   async getRecentActivityLogs(limit = 50): Promise<ActivityLog[]> {
     return await db.select().from(activityLogs).orderBy(desc(activityLogs.createdAt)).limit(limit);
+  }
+
+  async getConsultationLeads(): Promise<ConsultationLead[]> {
+    return await db.select().from(consultationLeads).orderBy(desc(consultationLeads.createdAt));
+  }
+
+  async getConsultationLead(id: string): Promise<ConsultationLead | undefined> {
+    const result = await db.select().from(consultationLeads).where(eq(consultationLeads.id, id)).limit(1);
+    return result[0];
+  }
+
+  async createConsultationLead(lead: InsertConsultationLead): Promise<ConsultationLead> {
+    const result = await db.insert(consultationLeads).values(lead).returning();
+    return result[0];
+  }
+
+  async updateConsultationLead(id: string, lead: Partial<InsertConsultationLead>): Promise<ConsultationLead | undefined> {
+    const result = await db.update(consultationLeads).set({ ...lead, updatedAt: new Date() }).where(eq(consultationLeads.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteConsultationLead(id: string): Promise<boolean> {
+    const result = await db.delete(consultationLeads).where(eq(consultationLeads.id, id)).returning();
+    return result.length > 0;
   }
 }

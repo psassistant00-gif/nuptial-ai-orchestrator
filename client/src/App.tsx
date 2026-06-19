@@ -19,6 +19,8 @@ import WeddingWorkspace from "@/pages/wedding-workspace";
 import Onboarding from "@/pages/onboarding";
 import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
+import StrategySessionPage from "@/pages/strategy-session";
+import ConsultationFunnelPage from "@/pages/consultation-funnel";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 // Email/password authentication - no OAuth redirect handling needed
@@ -28,6 +30,7 @@ function Router() {
     <Switch>
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/terms" component={TermsOfService} />
+      <Route path="/strategy-session" component={StrategySessionPage} />
       <Route path="/login" component={Login} />
       <Route path="/signup">
         <NotFound />
@@ -54,6 +57,12 @@ function Router() {
       <Route path="/leads">
         <ProtectedRoute>
           <Leads />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/consultation-funnel">
+        <ProtectedRoute>
+          <ConsultationFunnelPage />
         </ProtectedRoute>
       </Route>
       
