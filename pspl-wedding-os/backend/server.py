@@ -812,5 +812,12 @@ async def export_csv(wedding_id: str, current_user=Depends(get_current_user)):
 
 # ── Serve React frontend ───────────────────────────────────────────────────────
 _frontend_build = os.path.join(os.path.dirname(__file__), "..", "frontend", "build")
+_assets_dir = os.path.join(_frontend_build, "assets")
+if os.path.isdir(_assets_dir):
+    app.mount("/assets", StaticFiles(directory=_assets_dir), name="assets")
+
 if os.path.isdir(_frontend_build):
-    app.mount("/", StaticFiles(directory=_frontend_build, html=True), name="frontend")
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_spa(full_path: str):
+        index = os.path.join(_frontend_build, "index.html")
+        return FileResponse(index)
