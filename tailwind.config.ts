@@ -61,6 +61,23 @@ export default {
           border: "var(--sidebar-border)",
           ring: "var(--sidebar-ring)",
         },
+        blush: {
+          50: "var(--blush-50)",
+          100: "var(--blush-100)",
+          200: "var(--blush-200)",
+          300: "var(--blush-300)",
+        },
+        gold: {
+          50: "var(--gold-50)",
+          100: "var(--gold-100)",
+          200: "var(--gold-200)",
+          300: "var(--gold-300)",
+        },
+        rose: {
+          100: "var(--rose-100)",
+          200: "var(--rose-200)",
+          300: "var(--rose-300)",
+        },
       },
       keyframes: {
         "accordion-down": {
