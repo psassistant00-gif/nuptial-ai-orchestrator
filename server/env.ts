@@ -6,7 +6,6 @@ const requiredProductionEnv = [
   "VITE_SUPABASE_ANON_KEY",
   "ALLOWED_EMAILS",
   "ADMIN_EMAILS",
-  "SESSION_SECRET",
 ] as const;
 
 const optionalIntegrationEnv = [
