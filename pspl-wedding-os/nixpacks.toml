@@ -4,7 +4,7 @@ nixPkgs = ["python311", "nodejs_18", "nodePackages.npm"]
 [phases.install]
 cmds = [
   "pip install -r backend/requirements.txt",
-  "cd frontend && npm install --legacy-peer-deps"
+  "cd frontend && npm install"
 ]
 
 [phases.build]
