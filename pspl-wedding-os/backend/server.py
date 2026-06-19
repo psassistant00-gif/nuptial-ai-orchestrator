@@ -33,7 +33,7 @@ if not JWT_SECRET:
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRY_HOURS = 72
 CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",")
-EMERGENT_LLM_KEY = os.environ.get("EMERGENT_LLM_KEY", "")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "") or os.environ.get("EMERGENT_LLM_KEY", "")
 
 # ── App & DB ───────────────────────────────────────────────────────────────────
 app = FastAPI(title="PSPL Wedding OS", version="1.0.0")
@@ -464,14 +464,11 @@ async def delete_vendor(vendor_id: str, current_user=Depends(get_current_user)):
     return {"message": "Vendor deleted"}
 
 # ── RSVP / AI routes ───────────────────────────────────────────────────────────
-def _get_llm():
-    if not EMERGENT_LLM_KEY:
-        raise HTTPException(status_code=503, detail="LLM key not configured")
-    try:
-        from emergentintegrations.llm.chat import LlmChat, UserMessage
-        return LlmChat, UserMessage
-    except ImportError:
-        raise HTTPException(status_code=503, detail="emergentintegrations not installed")
+def _get_openai_client():
+    if not OPENAI_API_KEY:
+        raise HTTPException(status_code=503, detail="OPENAI_API_KEY not configured")
+    from openai import AsyncOpenAI
+    return AsyncOpenAI(api_key=OPENAI_API_KEY)
 
 RSVP_SYSTEM_PROMPT = """You are an expert RSVP coordinator for a luxury Indian wedding company called PSPL.
 Your job is to analyse a WhatsApp message from a guest and extract structured RSVP information.
@@ -513,7 +510,7 @@ async def rsvp_analyze(body: RSVPAnalyzeRequest, current_user=Depends(get_curren
     if not wedding:
         raise HTTPException(status_code=404, detail="Wedding not found")
 
-    LlmChat, UserMessage = _get_llm()
+    client = _get_openai_client()
     context = f"Wedding: {wedding['title']} | Date: {wedding['wedding_date']} | Venue: {wedding['location']}"
     prompt = f"Wedding context: {context}\n\nWhatsApp message to analyse:\n\n{body.message}"
 
@@ -521,15 +518,15 @@ async def rsvp_analyze(body: RSVPAnalyzeRequest, current_user=Depends(get_curren
     last_error = None
     for attempt in range(3):
         try:
-            session_id = str(uuid.uuid4())
-            chat = LlmChat(
-                api_key=EMERGENT_LLM_KEY,
-                session_id=session_id,
-                system_message=RSVP_SYSTEM_PROMPT,
-            ).with_model("openai", "gpt-4o")
-            response = await chat.send_message(UserMessage(content=prompt))
-            raw = response.strip()
-            # Strip markdown fences if present
+            response = await client.chat.completions.create(
+                model="gpt-4o",
+                messages=[
+                    {"role": "system", "content": RSVP_SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=0.1,
+            )
+            raw = response.choices[0].message.content.strip()
             raw = re.sub(r"^```[a-z]*\n?", "", raw).rstrip("`").strip()
             analysis = json.loads(raw)
             break
@@ -586,7 +583,7 @@ async def rsvp_update_guest(body: UpdateGuestFromAnalysisRequest, current_user=D
 
 @app.post("/api/rsvp/generate-reply")
 async def generate_reply(body: GenerateReplyRequest, current_user=Depends(get_current_user)):
-    LlmChat, UserMessage = _get_llm()
+    client = _get_openai_client()
     a = body.analysis
     missing = ", ".join(a.get("missing_information", [])) or "none"
     prompt = f"""Draft a warm, professional WhatsApp reply from a luxury wedding coordinator.
@@ -607,14 +604,15 @@ Rules:
 - End with coordinator's name placeholder: [Your Name]"""
 
     try:
-        session_id = str(uuid.uuid4())
-        chat = LlmChat(
-            api_key=EMERGENT_LLM_KEY,
-            session_id=session_id,
-            system_message="You are a luxury wedding coordinator drafting WhatsApp messages.",
-        ).with_model("openai", "gpt-4o")
-        reply = await chat.send_message(UserMessage(content=prompt))
-        return {"reply": reply.strip()}
+        response = await client.chat.completions.create(
+            model="gpt-4o",
+            messages=[
+                {"role": "system", "content": "You are a luxury wedding coordinator drafting WhatsApp messages."},
+                {"role": "user", "content": prompt},
+            ],
+            temperature=0.7,
+        )
+        return {"reply": response.choices[0].message.content.strip()}
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"LLM error: {str(e)}")
 
