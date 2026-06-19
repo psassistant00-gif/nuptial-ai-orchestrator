@@ -16,6 +16,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Depends, Security, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, EmailStr, field_validator
 
@@ -25,7 +27,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 
 # ── Config ────────────────────────────────────────────────────────────────────
-MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
+MONGO_URL = os.environ.get("MONGODB_URL") or os.environ.get("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.environ.get("DB_NAME", "pspl_wedding_os")
 JWT_SECRET = os.environ.get("JWT_SECRET")
 if not JWT_SECRET:
@@ -807,3 +809,13 @@ async def export_csv(wedding_id: str, current_user=Depends(get_current_user)):
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=guests_{wedding_id}.csv"},
     )
+
+# ── Serve React frontend ───────────────────────────────────────────────────────
+_frontend_build = os.path.join(os.path.dirname(__file__), "..", "frontend", "build")
+if os.path.isdir(_frontend_build):
+    app.mount("/static", StaticFiles(directory=os.path.join(_frontend_build, "static")), name="static")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def serve_frontend(full_path: str):
+        index = os.path.join(_frontend_build, "index.html")
+        return FileResponse(index)
