@@ -7,6 +7,10 @@ import { registerLabsRoutes } from "./labs";
 import { registerLegacyRoutes } from "./legacy";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  app.get("/api/health", (_req, res) => {
+    res.status(200).json({ status: "ok" });
+  });
+
   registerAdminRoutes(app);
   registerCoreRoutes(app);
   registerAnalyticsRoutes(app);
