@@ -4,5 +4,8 @@ cmds = ["npm ci"]
 [phases.build]
 cmds = ["npm run build"]
 
+[phases.caddy]
+cmds = []
+
 [start]
 cmd = "npm run start"
