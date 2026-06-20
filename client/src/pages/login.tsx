@@ -113,9 +113,9 @@ export default function Login() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-3xl font-serif text-gray-800">
-            PSPL
+            VOW RSVP
           </CardTitle>
-          <CardDescription>Orchestrator</CardDescription>
+          <CardDescription>by PSPL</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
