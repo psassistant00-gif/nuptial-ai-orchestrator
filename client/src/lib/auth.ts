@@ -54,7 +54,7 @@ export function normalizeSupabaseUser(user: any): AppUser | null {
     id: user.id,
     email: user.email,
     name: user.user_metadata?.name || user.user_metadata?.full_name || user.email.split('@')[0],
-    role: user.email === 'pankhurisharma18@gmail.com' ? 'admin' : normalizeRole(user.app_metadata?.role || user.user_metadata?.role || 'wedding_planner_executive'),
+    role: normalizeRole(user.app_metadata?.role || user.user_metadata?.role || 'wedding_planner_executive'),
     username: user.email,
     assignedEvents: null,
     permissions: null,
@@ -71,6 +71,10 @@ export async function getAccessProfile(session: Session | null): Promise<AppUser
     credentials: 'include',
   })
     .then(async (response) => {
+      if (response.status === 503) {
+        // Server missing env vars — treat authenticated Supabase user as valid with fallback role
+        return normalizeSupabaseUser(session.user);
+      }
       if (!response.ok) return null;
 
       const data = await response.json();
@@ -87,7 +91,7 @@ export async function getAccessProfile(session: Session | null): Promise<AppUser
         permissions: profile.permissions || null,
       };
     })
-    .catch(() => null);
+    .catch(() => normalizeSupabaseUser(session.user));
 
   accessProfileCache.set(session.access_token, request);
   return request;

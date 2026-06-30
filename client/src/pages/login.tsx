@@ -85,7 +85,7 @@ export default function Login() {
         const profile = await getAccessProfile(data.session);
         if (!profile) {
           await supabase.auth.signOut();
-          setError("Login succeeded, but app access was not authorized. Ask an administrator to check your role and allow-list entry.");
+          setError("Login succeeded, but your email is not on the access allow-list. Ask an administrator to add your email to ALLOWED_EMAILS on the server.");
           setErrorType('auth');
           setIsLoading(false);
           return;
@@ -211,9 +211,12 @@ export default function Login() {
           
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-500 mb-2">
-              Internal PSPL users only. Ask the admin team to create your access.
+              New team member?{" "}
+              <a href="/signup" className="text-blue-600 hover:underline font-medium">
+                Create your account
+              </a>
             </p>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-gray-400 mt-1">
               Powered by secure email authentication
             </p>
           </div>
