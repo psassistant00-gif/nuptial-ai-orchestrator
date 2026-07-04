@@ -8,6 +8,8 @@ import GuestIntelligence from './pages/GuestIntelligence';
 import VendorCommand from './pages/VendorCommand';
 import RSVPAssistant from './pages/RSVPAssistant';
 import ControlTower from './pages/ControlTower';
+import Analytics from './pages/Analytics';
+import FollowUps from './pages/FollowUps';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -33,6 +35,8 @@ function AppRoutes() {
       <Route path="/vendors" element={<PrivateRoute><VendorCommand /></PrivateRoute>} />
       <Route path="/rsvp-assistant" element={<PrivateRoute><RSVPAssistant /></PrivateRoute>} />
       <Route path="/control-tower" element={<PrivateRoute><ControlTower /></PrivateRoute>} />
+      <Route path="/analytics" element={<PrivateRoute><Analytics /></PrivateRoute>} />
+      <Route path="/follow-ups" element={<PrivateRoute><FollowUps /></PrivateRoute>} />
       <Route path="*" element={
         <div className="min-h-screen bg-gray-950 flex items-center justify-center flex-col gap-4">
           <div className="text-white text-4xl font-bold">404</div>
