@@ -17,6 +17,116 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ActivityLog, Event, Guest, Task, Vendor, Wedding } from "@shared/schema";
 
+function AiNotesTab({ weddingId }: { weddingId: number | null }) {
+  const [rawNote, setRawNote] = useState("");
+  const [parsed, setParsed] = useState<any>(null);
+  const [isParsing, setIsParsing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
+
+  const { data: aiNotes = [], refetch } = useQuery<any[]>({
+    queryKey: ["/api/ai/notes", weddingId],
+    queryFn: () => fetch(`/api/ai/notes${weddingId ? `?weddingId=${weddingId}` : ""}`).then(r => r.json()),
+    enabled: true,
+  });
+
+  const handleParse = async () => {
+    if (!rawNote.trim()) return;
+    setIsParsing(true);
+    try {
+      const res = await fetch("/api/ai/parse-note", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawInput: rawNote }),
+      });
+      setParsed(await res.json());
+    } catch {
+      toast({ title: "Parse failed", variant: "destructive" });
+    } finally {
+      setIsParsing(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!rawNote.trim()) return;
+    setIsSaving(true);
+    try {
+      await fetch("/api/ai/save-note", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rawInput: rawNote,
+          parsedOutput: parsed,
+          linkedWeddingId: weddingId,
+          actionItems: parsed?.actionItems ?? null,
+          followUpDate: parsed?.followUpDate ?? null,
+        }),
+      });
+      toast({ title: "Note saved" });
+      setRawNote("");
+      setParsed(null);
+      refetch();
+    } catch {
+      toast({ title: "Save failed", variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Brain className="h-5 w-5" />Add Operational Note</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <Textarea
+            placeholder="Type your operational note... e.g. 'Called Arjun Mehta today. Budget around 25L. Interested in Udaipur. Follow up next Monday.'"
+            value={rawNote}
+            onChange={e => setRawNote(e.target.value)}
+            rows={4}
+          />
+          <div className="flex gap-2">
+            <Button onClick={handleParse} disabled={isParsing || !rawNote.trim()} variant="outline">
+              {isParsing ? "Parsing..." : "Parse Note"}
+            </Button>
+            <Button onClick={handleSave} disabled={isSaving || !rawNote.trim()}>
+              {isSaving ? "Saving..." : "Save Note"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {parsed && (
+        <Card>
+          <CardHeader><CardTitle>Parsed Result</CardTitle></CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {parsed.detectedNames?.length > 0 && <div><span className="font-medium">Names:</span> {parsed.detectedNames.join(", ")}</div>}
+            {parsed.budgetMentions?.length > 0 && <div><span className="font-medium">Budget:</span> {parsed.budgetMentions.map((b: any) => `${b.lakhs}L`).join(", ")}</div>}
+            {parsed.followUpDate && <div><span className="font-medium">Follow-up:</span> {parsed.followUpDate}</div>}
+            {parsed.actionItems?.length > 0 && <div><span className="font-medium">Actions:</span><ul className="list-disc ml-4">{parsed.actionItems.map((a: string, i: number) => <li key={i}>{a}</li>)}</ul></div>}
+            {parsed.riskFlags?.length > 0 && <div className="text-red-600"><span className="font-medium">Risks:</span> {parsed.riskFlags.join("; ")}</div>}
+            {parsed.eventMentions?.length > 0 && <div><span className="font-medium">Events:</span> {parsed.eventMentions.join(", ")}</div>}
+            <div className="pt-1 border-t"><span className="font-medium">Suggested:</span> {parsed.suggestedNextAction}</div>
+          </CardContent>
+        </Card>
+      )}
+
+      {aiNotes.length > 0 && (
+        <Card>
+          <CardHeader><CardTitle>Saved Notes</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            {aiNotes.map((note: any) => (
+              <div key={note.id} className="rounded-md border p-3 text-sm">
+                <div className="text-gray-700">{note.rawInput}</div>
+                <div className="text-xs text-gray-400 mt-1">{new Date(note.createdAt).toLocaleString()}</div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 interface GuestEventRecord {
   id: number;
   guestId: number;

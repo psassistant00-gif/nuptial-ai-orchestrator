@@ -15,21 +15,47 @@ import { useToast } from '@/hooks/use-toast';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { 
-  Users, 
-  Plus, 
-  Search, 
-  Filter, 
-  Mail, 
-  Phone, 
+import {
+  Users,
+  Plus,
+  Search,
+  Filter,
+  Mail,
+  Phone,
   MapPin,
   Calendar,
   CheckCircle,
   XCircle,
   Clock,
   Edit,
-  Trash2
+  Trash2,
+  Download,
+  Star,
 } from 'lucide-react';
+
+function exportGuestsCSV(guests: any[]) {
+  if (!guests.length) return;
+  const headers = ["Name","Email","Phone","Side","RSVP","VIP","Room Required","City","Arrival Status","Dietary","Notes"];
+  const rows = guests.map(g => [
+    g.name ?? "",
+    g.email ?? "",
+    g.phone ?? "",
+    g.side ?? g.familySide ?? "",
+    g.rsvpStatus ?? "",
+    g.vipFlag ? "Yes" : "No",
+    g.roomRequired ? "Yes" : "No",
+    g.city ?? "",
+    g.arrivalStatus ?? "",
+    g.dietaryPreferences ?? "",
+    g.notes ?? "",
+  ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "guests.csv"; a.click();
+  URL.revokeObjectURL(url);
+}
 import Sidebar from '@/components/layout/sidebar';
 
 const guestSchema = z.object({
@@ -531,11 +557,14 @@ export default function GuestManagement() {
 
           {/* Guest List */}
           <Card>
-            <CardHeader>
-              <CardTitle>Guest List ({filteredGuests.length})</CardTitle>
-              <CardDescription>
-                Manage your wedding guest list with RSVP tracking and preferences
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Guest List ({filteredGuests.length})</CardTitle>
+                <CardDescription>Manage your wedding guest list with RSVP tracking</CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => exportGuestsCSV(filteredGuests)}>
+                <Download className="w-3 h-3 mr-1" />Export CSV
+              </Button>
             </CardHeader>
             <CardContent>
               {isLoading ? (
@@ -554,10 +583,10 @@ export default function GuestManagement() {
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Contact</TableHead>
-                      <TableHead>Relationship</TableHead>
                       <TableHead>Side</TableHead>
-                      <TableHead>RSVP Status</TableHead>
-                      <TableHead>Accommodation</TableHead>
+                      <TableHead>RSVP</TableHead>
+                      <TableHead>VIP</TableHead>
+                      <TableHead>Room</TableHead>
                       <TableHead>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -590,10 +619,9 @@ export default function GuestManagement() {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell>{guest.relationship}</TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {guest.side === 'bride' ? 'Bride' : guest.side === 'groom' ? 'Groom' : 'Both'}
+                            {(guest as any).familySide ?? (guest.side === 'bride' ? 'bride' : guest.side === 'groom' ? 'groom' : 'common')}
                           </Badge>
                         </TableCell>
                         <TableCell>
@@ -605,13 +633,13 @@ export default function GuestManagement() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {guest.accommodationNeeded ? (
-                            <Badge variant="secondary">
-                              <MapPin className="w-3 h-3 mr-1" />
-                              Required
-                            </Badge>
+                          {(guest as any).vipFlag ? <Star className="w-4 h-4 text-yellow-500 fill-yellow-400" /> : <span className="text-gray-300">—</span>}
+                        </TableCell>
+                        <TableCell>
+                          {(guest as any).roomRequired ? (
+                            <Badge variant="secondary"><MapPin className="w-3 h-3 mr-1" />Needed</Badge>
                           ) : (
-                            <span className="text-gray-400">Not needed</span>
+                            <span className="text-gray-400">—</span>
                           )}
                         </TableCell>
                         <TableCell>
