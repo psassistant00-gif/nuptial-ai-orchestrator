@@ -62,6 +62,16 @@ export const guests = pgTable("pspl_guests", {
   rsvpStatus: text("rsvp_status").default("pending"), // pending, confirmed, declined
   dietaryPreferences: text("dietary_preferences"),
   notes: text("notes"),
+  familySide: text("family_side").default("common"),
+  city: text("city"),
+  arrivalStatus: text("arrival_status").default("unknown"),
+  departureStatus: text("departure_status"),
+  roomRequired: boolean("room_required").default(false),
+  roomAllocated: text("room_allocated"),
+  pickupRequired: boolean("pickup_required").default(false),
+  dropRequired: boolean("drop_required").default(false),
+  vipFlag: boolean("vip_flag").default(false),
+  specialHandlingNotes: text("special_handling_notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -391,6 +401,77 @@ export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({
   createdAt: true,
 });
 
+// ─── V1 Tables ───────────────────────────────────────────────────────────────
+
+export const psplLeads = pgTable("pspl_leads", {
+  id: serial("id").primaryKey(),
+  brideName: text("bride_name").notNull(),
+  groomName: text("groom_name").notNull(),
+  familyName: text("family_name"),
+  phone: text("phone"),
+  email: text("email"),
+  leadSource: text("lead_source").default("other"),
+  weddingCity: text("wedding_city"),
+  weddingDestination: text("wedding_destination"),
+  expectedDateFrom: date("expected_date_from"),
+  expectedDateTo: date("expected_date_to"),
+  budgetMin: integer("budget_min"),
+  budgetMax: integer("budget_max"),
+  status: text("status").notNull().default("new"),
+  leadTemperature: text("lead_temperature").default("cold"),
+  planningFeeQuoted: integer("planning_fee_quoted"),
+  nextFollowUpDate: date("next_follow_up_date"),
+  lastInteractionSummary: text("last_interaction_summary"),
+  notes: text("notes"),
+  assignedTo: integer("assigned_to"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const paymentSchedule = pgTable("pspl_payment_schedule", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id),
+  leadId: integer("lead_id"),
+  type: text("type").notNull().default("other"),
+  description: text("description"),
+  amount: integer("amount").notNull().default(0),
+  paidAmount: integer("paid_amount").default(0),
+  dueDate: date("due_date"),
+  status: text("status").notNull().default("pending"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const budgets = pgTable("pspl_budgets", {
+  id: serial("id").primaryKey(),
+  weddingId: integer("wedding_id").references(() => weddings.id).notNull(),
+  totalClientBudget: integer("total_client_budget"),
+  planningFee: integer("planning_fee"),
+  planningFeePaid: integer("planning_fee_paid").default(0),
+  vendorBudget: integer("vendor_budget"),
+  totalVendorPaid: integer("total_vendor_paid").default(0),
+  totalVendorDue: integer("total_vendor_due").default(0),
+  profitMargin: integer("profit_margin"),
+  notes: text("notes"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const aiNotes = pgTable("pspl_ai_notes", {
+  id: serial("id").primaryKey(),
+  rawInput: text("raw_input").notNull(),
+  parsedOutput: jsonb("parsed_output"),
+  linkedLeadId: integer("linked_lead_id"),
+  linkedWeddingId: integer("linked_wedding_id"),
+  actionItems: jsonb("action_items"),
+  followUpDate: date("follow_up_date"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPsplLeadSchema = createInsertSchema(psplLeads).omit({ id: true, createdAt: true });
+export const insertPaymentScheduleSchema = createInsertSchema(paymentSchedule).omit({ id: true, createdAt: true });
+export const insertBudgetSchema = createInsertSchema(budgets).omit({ id: true, updatedAt: true });
+export const insertAiNoteSchema = createInsertSchema(aiNotes).omit({ id: true, createdAt: true });
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -423,3 +504,11 @@ export type PnlEntry = typeof pnlEntries.$inferSelect;
 export type InsertPnlEntry = z.infer<typeof insertPnlEntrySchema>;
 export type ActivityLog = typeof activityLogs.$inferSelect;
 export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
+export type PsplLead = typeof psplLeads.$inferSelect;
+export type InsertPsplLead = z.infer<typeof insertPsplLeadSchema>;
+export type PaymentSchedule = typeof paymentSchedule.$inferSelect;
+export type InsertPaymentSchedule = z.infer<typeof insertPaymentScheduleSchema>;
+export type Budget = typeof budgets.$inferSelect;
+export type InsertBudget = z.infer<typeof insertBudgetSchema>;
+export type AiNote = typeof aiNotes.$inferSelect;
+export type InsertAiNote = z.infer<typeof insertAiNoteSchema>;

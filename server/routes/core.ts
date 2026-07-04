@@ -1333,4 +1333,131 @@ export function registerCoreRoutes(app: Express) {
       res.status(500).json({ error: "Failed to generate daily update: " + (error?.message ?? "Unknown error") });
     }
   });
+
+  // ─── V1 PSPL CRM Leads ──────────────────────────────────────────────────────
+
+  app.get("/api/pspl-leads", requireAuth, requirePermission("leads:read"), async (req, res) => {
+    const filters: { status?: string; temperature?: string } = {};
+    if (req.query.status) filters.status = String(req.query.status);
+    if (req.query.temperature) filters.temperature = String(req.query.temperature);
+    res.json(await storage.getPsplLeads(filters));
+  });
+
+  app.post("/api/pspl-leads", requireAuth, requirePermission("leads:write"), async (req, res) => {
+    try {
+      const { insertPsplLeadSchema } = await import("@shared/schema");
+      const lead = await storage.createPsplLead(insertPsplLeadSchema.parse(req.body));
+      res.status(201).json(lead);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid lead data" });
+    }
+  });
+
+  app.get("/api/pspl-leads/:id", requireAuth, requirePermission("leads:read"), async (req, res) => {
+    const lead = await storage.getPsplLead(Number(req.params.id));
+    if (!lead) return res.status(404).json({ message: "Lead not found" });
+    res.json(lead);
+  });
+
+  app.put("/api/pspl-leads/:id", requireAuth, requirePermission("leads:write"), async (req, res) => {
+    try {
+      const lead = await storage.updatePsplLead(Number(req.params.id), req.body);
+      res.json(lead);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Update failed" });
+    }
+  });
+
+  app.delete("/api/pspl-leads/:id", requireAuth, requirePermission("leads:write"), async (req, res) => {
+    await storage.deletePsplLead(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // ─── Payment Schedule ────────────────────────────────────────────────────────
+
+  app.get("/api/payment-schedule", requireAuth, requirePermission("budgets:read"), async (req, res) => {
+    const filters: { weddingId?: number; leadId?: number } = {};
+    if (req.query.weddingId) filters.weddingId = Number(req.query.weddingId);
+    if (req.query.leadId) filters.leadId = Number(req.query.leadId);
+    res.json(await storage.getPaymentSchedules(filters));
+  });
+
+  app.post("/api/payment-schedule", requireAuth, requirePermission("budgets:write"), async (req, res) => {
+    try {
+      const { insertPaymentScheduleSchema } = await import("@shared/schema");
+      const ps = await storage.createPaymentSchedule(insertPaymentScheduleSchema.parse(req.body));
+      res.status(201).json(ps);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.put("/api/payment-schedule/:id", requireAuth, requirePermission("budgets:write"), async (req, res) => {
+    try {
+      const ps = await storage.updatePaymentSchedule(Number(req.params.id), req.body);
+      res.json(ps);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Update failed" });
+    }
+  });
+
+  // ─── Budget Summaries ────────────────────────────────────────────────────────
+
+  app.get("/api/budgets/wedding/:id", requireAuth, requirePermission("budgets:read"), async (req, res) => {
+    const budget = await storage.getBudgetSummary(Number(req.params.id));
+    res.json(budget ?? null);
+  });
+
+  app.post("/api/budgets/wedding/:id", requireAuth, requirePermission("budgets:write"), async (req, res) => {
+    try {
+      const budget = await storage.upsertBudget(Number(req.params.id), req.body);
+      res.json(budget);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  // ─── AI Note Parser ──────────────────────────────────────────────────────────
+
+  app.post("/api/ai/parse-note", requireAuth, async (req, res) => {
+    const { parseOperationalNote } = await import("../lib/aiNoteParser");
+    const rawInput = String(req.body.rawInput ?? "");
+    if (!rawInput.trim()) return res.status(400).json({ message: "rawInput is required" });
+    res.json(parseOperationalNote(rawInput, new Date()));
+  });
+
+  app.post("/api/ai/save-note", requireAuth, async (req, res) => {
+    try {
+      const { insertAiNoteSchema } = await import("@shared/schema");
+      const note = await storage.createAiNote(insertAiNoteSchema.parse(req.body));
+      res.status(201).json(note);
+    } catch (error) {
+      res.status(400).json({ message: error instanceof Error ? error.message : "Invalid data" });
+    }
+  });
+
+  app.get("/api/ai/notes", requireAuth, async (req, res) => {
+    const filters: { weddingId?: number; leadId?: number } = {};
+    if (req.query.weddingId) filters.weddingId = Number(req.query.weddingId);
+    if (req.query.leadId) filters.leadId = Number(req.query.leadId);
+    res.json(await storage.getAiNotes(filters));
+  });
+
+  // ─── Dashboard ───────────────────────────────────────────────────────────────
+
+  app.get("/api/dashboard/summary", requireAuth, async (_req, res) => {
+    try {
+      res.json(await storage.getDashboardSummary());
+    } catch (error) {
+      res.status(500).json({ message: error instanceof Error ? error.message : "Dashboard error" });
+    }
+  });
+
+  app.get("/api/dashboard/founder", requireAuth, async (_req, res) => {
+    try {
+      res.json(await storage.getFounderDashboard());
+    } catch (error) {
+      res.status(500).json({ message: error instanceof Error ? error.message : "Dashboard error" });
+    }
+  });
 }

@@ -3,6 +3,7 @@ import postgres from "postgres";
 import {
   users, weddings, events, guests, guestEvents, vendors, weddingVendors,
   tasks, files, leadsPipeline, budgetItems, payments, pnlEntries, activityLogs,
+  psplLeads, paymentSchedule, budgets as budgetsTable, aiNotes,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
@@ -12,6 +13,10 @@ import {
   type Payment, type InsertPayment,
   type WeddingVendor, type InsertWeddingVendor,
   type GuestEvent, type InsertGuestEvent,
+  type PsplLead, type InsertPsplLead,
+  type PaymentSchedule, type InsertPaymentSchedule,
+  type Budget, type InsertBudget,
+  type AiNote, type InsertAiNote,
 } from "@shared/schema";
 import { eq, and, desc, ne } from "drizzle-orm";
 import type { IStorage } from "./storage";

@@ -20,6 +20,7 @@ import Onboarding from "@/pages/onboarding";
 import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import FounderDashboard from "@/pages/founder-dashboard";
 
 // Email/password authentication - no OAuth redirect handling needed
 
@@ -48,6 +49,12 @@ function Router() {
       <Route path="/admin/security">
         <ProtectedRoute requiredRole="admin">
           <AdminSecurityPage />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/founder">
+        <ProtectedRoute requiredRole="admin">
+          <FounderDashboard />
         </ProtectedRoute>
       </Route>
       

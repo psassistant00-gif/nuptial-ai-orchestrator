@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useRoute } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Archive, Calendar, CheckSquare, Handshake, Plus, Users, ClipboardCheck } from "lucide-react";
+import { Activity, Archive, Calendar, CheckSquare, Handshake, Plus, Users, ClipboardCheck, Brain, Download } from "lucide-react";
 import Sidebar from "@/components/layout/sidebar";
 import { apiRequest } from "@/lib/queryClient";
 import { getSelectedWeddingId, setSelectedWeddingId as persistSelectedWeddingId } from "@/lib/weddingSelection";
+import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -374,6 +376,7 @@ export default function WeddingWorkspace() {
                     <ClipboardCheck className="h-3 w-3 mr-1" />Attendance
                   </TabsTrigger>
                   <TabsTrigger value="activity">Activity</TabsTrigger>
+                  <TabsTrigger value="ai-notes"><Brain className="h-3 w-3 mr-1" />AI Notes</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="guests">
@@ -515,6 +518,10 @@ export default function WeddingWorkspace() {
                       ))}
                     </CardContent>
                   </Card>
+                </TabsContent>
+
+                <TabsContent value="ai-notes">
+                  <AiNotesTab weddingId={selectedWeddingId} />
                 </TabsContent>
               </Tabs>
             </>
