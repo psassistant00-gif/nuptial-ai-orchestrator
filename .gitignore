@@ -6,3 +6,5 @@ attached_assets/.env
 server/public
 vite.config.ts.*
 *.tar.gz
+__pycache__/
+*.pyc
