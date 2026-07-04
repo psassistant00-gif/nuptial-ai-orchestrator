@@ -227,7 +227,7 @@ def write_output(day: DayBrief, assets: dict, publishing_package: dict):
     day_dir.mkdir(parents=True, exist_ok=True)
 
     # Create subdirectories
-    for folder in ["PSPL_Instagram", "PS_Instagram", "PS_LinkedIn", "Pinterest", "PR", "Production"]:
+    for folder in ["PSPL_Instagram", "PS_Instagram", "PS_LinkedIn", "Pinterest", "PR", "Production", "Stories"]:
         (day_dir / folder).mkdir(exist_ok=True)
 
     # Write individual platform assets
@@ -237,6 +237,7 @@ def write_output(day: DayBrief, assets: dict, publishing_package: dict):
         "ps_linkedin": "PS_LinkedIn",
         "pinterest": "Pinterest",
         "pr": "PR",
+        "stories": "Stories",
     }
 
     for platform, folder in platform_folder_map.items():
@@ -335,6 +336,14 @@ def run_for_day(day: DayBrief, platforms: list[str] | None = None) -> Path:
 
     if "pr" in target_platforms and day.pr_action:
         assets["pr"] = process_pr(day.pr_action, day)
+
+    # Stories amplify the day's main post (PSPL IG takes priority as the anchor)
+    anchor = assets.get("pspl_instagram") or assets.get("ps_instagram")
+    if anchor:
+        from asset_generators import generate_stories
+        caption_line = (anchor.get("caption", {}).get("caption", "") or "").split("\n")[0]
+        assets["stories"] = execute("content.generate_caption",
+            lambda: generate_stories(anchor.get("brief", ""), caption_line, day.weekly_arc))
 
     publishing_package = build_publishing_package(assets, day)
     output_dir = write_output(day, assets, publishing_package)

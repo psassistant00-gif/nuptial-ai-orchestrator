@@ -184,9 +184,9 @@ ACTION_REGISTRY: dict[str, AgentAction] = {
         tags=["email", "proposal", "external"]),
 
     "sales.auto_send_reminder":     AgentAction("sales", "sales.auto_send_reminder",
-        "Auto-send pre-approved follow-up reminder to warm lead",
-        PermissionLevel.AUTO, reversible=False, blast_radius="external",
-        tags=["auto", "email"]),
+        "Send pre-approved follow-up reminder to warm lead",
+        PermissionLevel.APPROVE, reversible=False, blast_radius="external",
+        tags=["email"]),
 
     # ── HOSPITALITY / GUEST AGENT ─────────────────────────────────────────
     "guest.read_guestlist":         AgentAction("guest", "guest.read_guestlist",
@@ -203,9 +203,9 @@ ACTION_REGISTRY: dict[str, AgentAction] = {
         tags=["whatsapp", "guest"]),
 
     "guest.auto_send_rsvp_reminder":AgentAction("guest", "guest.auto_send_rsvp_reminder",
-        "Auto-send RSVP reminder to non-responding guests (pre-approved template)",
-        PermissionLevel.AUTO, reversible=False, blast_radius="external",
-        tags=["auto", "whatsapp"]),
+        "Send RSVP reminder to non-responding guests (pre-approved template)",
+        PermissionLevel.APPROVE, reversible=False, blast_radius="external",
+        tags=["whatsapp"]),
 
     # ── FINANCE AGENT ─────────────────────────────────────────────────────
     "finance.read_expenses":        AgentAction("finance", "finance.read_expenses",

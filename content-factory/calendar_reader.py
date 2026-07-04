@@ -7,8 +7,8 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Optional
-import gspread
-from google.oauth2.service_account import Credentials
+# gspread + google-auth are imported lazily inside _get_sheets_client so the
+# module can be imported (and tested) without Google credentials installed.
 
 
 SPREADSHEET_ID = "1wwGZ8nfib_nAI3BFBd102Yp9jPOwiRroyGSuVjbKC6I"
@@ -62,7 +62,9 @@ class DayBrief:
         ]
 
 
-def _get_sheets_client() -> gspread.Client:
+def _get_sheets_client():
+    import gspread
+    from google.oauth2.service_account import Credentials
     creds_path = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
     if creds_path and os.path.exists(creds_path):
         creds = Credentials.from_service_account_file(creds_path, scopes=SCOPES)
