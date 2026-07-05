@@ -1,0 +1,173 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PSPL Daily Content Package",
+  "description": "Complete publish-ready asset package for one calendar day",
+  "type": "object",
+  "required": ["date", "week", "month_theme", "weekly_arc", "assets"],
+  "properties": {
+    "date": { "type": "string", "format": "date", "description": "ISO 8601 date YYYY-MM-DD" },
+    "week": { "type": "string", "description": "e.g. Week 2" },
+    "month_theme": { "type": "string", "description": "e.g. JUNE — The House Awakens" },
+    "weekly_arc": { "type": "string", "description": "e.g. We Don't Decorate. We Design." },
+    "assets": {
+      "type": "object",
+      "properties": {
+        "pspl_instagram": { "$ref": "#/definitions/instagram_asset" },
+        "ps_instagram": { "$ref": "#/definitions/instagram_asset" },
+        "ps_linkedin": { "$ref": "#/definitions/linkedin_asset" },
+        "pinterest": { "$ref": "#/definitions/pinterest_batch" },
+        "pr": { "$ref": "#/definitions/pr_asset" }
+      }
+    },
+    "production_instructions": {
+      "type": "object",
+      "properties": {
+        "higgsfield": { "$ref": "#/definitions/higgsfield_brief" },
+        "canva": { "$ref": "#/definitions/canva_brief" }
+      }
+    },
+    "publishing_package": {
+      "type": "object",
+      "properties": {
+        "instagram_posts": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/publishing_item" }
+        },
+        "linkedin_posts": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/publishing_item" }
+        },
+        "pinterest_pins": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/publishing_item" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "instagram_asset": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["reel", "carousel", "single_image", "story"] },
+        "brief": { "type": "string", "description": "Original calendar brief" },
+        "caption": { "type": "string" },
+        "hashtags": { "type": "array", "items": { "type": "string" }, "maxItems": 12 },
+        "cta_options": { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
+        "reel_script": { "$ref": "#/definitions/reel_script" },
+        "carousel_slides": { "type": "array", "items": { "$ref": "#/definitions/carousel_slide" } },
+        "visual_direction": { "type": "string" },
+        "canva_template_id": { "type": "string" }
+      }
+    },
+    "reel_script": {
+      "type": "object",
+      "properties": {
+        "duration_seconds": { "type": "integer" },
+        "hook": { "type": "string", "description": "Opening line, delivered to camera" },
+        "beats": { "type": "array", "items": { "type": "string" } },
+        "closing_line": { "type": "string" },
+        "voiceover_notes": { "type": "string" },
+        "on_screen_text": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "carousel_slide": {
+      "type": "object",
+      "properties": {
+        "slide_number": { "type": "integer" },
+        "headline": { "type": "string" },
+        "body_text": { "type": "string" },
+        "visual_note": { "type": "string" }
+      }
+    },
+    "linkedin_asset": {
+      "type": "object",
+      "properties": {
+        "brief": { "type": "string" },
+        "hook": { "type": "string", "description": "Under 20 words, scroll-stopping" },
+        "body": { "type": "string", "description": "180–240 words" },
+        "ending": { "type": "string", "description": "Question or provocation" },
+        "full_post": { "type": "string" },
+        "content_pillar": { "type": "string" }
+      }
+    },
+    "pinterest_batch": {
+      "type": "object",
+      "properties": {
+        "board_name": { "type": "string" },
+        "pins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string", "maxLength": 100 },
+              "description": { "type": "string", "maxLength": 500 },
+              "alt_text": { "type": "string" },
+              "keywords": { "type": "array", "items": { "type": "string" } },
+              "visual_direction": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "pr_asset": {
+      "type": "object",
+      "properties": {
+        "action_type": { "type": "string", "enum": ["research", "draft_pitch", "send_pitch", "follow_up", "analytics_review"] },
+        "brief": { "type": "string" },
+        "pitch_email": {
+          "type": "object",
+          "properties": {
+            "subject_line": { "type": "string" },
+            "body": { "type": "string" },
+            "target_publication": { "type": "string" },
+            "angle": { "type": "string" }
+          }
+        },
+        "research_notes": { "type": "string" }
+      }
+    },
+    "higgsfield_brief": {
+      "type": "object",
+      "description": "Production brief for Higgsfield video generation",
+      "properties": {
+        "scene_description": { "type": "string" },
+        "visual_style": { "type": "string" },
+        "camera_movement": { "type": "string" },
+        "duration_seconds": { "type": "integer" },
+        "mood": { "type": "string" },
+        "color_palette": { "type": "string" },
+        "prompt": { "type": "string", "description": "Exact Higgsfield prompt string" }
+      }
+    },
+    "canva_brief": {
+      "type": "object",
+      "properties": {
+        "assets_needed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "asset_type": { "type": "string", "enum": ["reel_cover", "carousel", "pinterest_pin", "story", "linkedin_banner"] },
+              "template_search_term": { "type": "string" },
+              "copy_to_populate": { "type": "object" },
+              "dimensions": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "publishing_item": {
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string" },
+        "account": { "type": "string" },
+        "post_type": { "type": "string" },
+        "caption": { "type": "string" },
+        "hashtags_string": { "type": "string" },
+        "media_files_needed": { "type": "array", "items": { "type": "string" } },
+        "suggested_post_time": { "type": "string" },
+        "buffer_ready": { "type": "boolean" }
+      }
+    }
+  }
+}
