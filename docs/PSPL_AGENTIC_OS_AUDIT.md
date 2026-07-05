@@ -29,7 +29,9 @@ This repository is **one application**: the Nuptial AI Orchestrator — an Expre
 - **Phase 5 dashboard suite, Sol AI dashboard, WhatsApp manager, client portal** — orphaned components/pages, either imported nowhere or routed to `NotFound`. Several call server APIs that don't exist (`/api/sol/*`, `/api/telegram/*`).
 - **Security surveillance screen** (`/admin/security`) — a *reachable* admin page whose every API call (`/api/screenshot-logs`, `/api/security-alerts`, `/api/screenshots/capture`) hits **routes that don't exist on the server**. Broken, not mock.
 
-**What is missing entirely:** Proposal document engine, Book writing / publishing OS, LinkedIn automation, media/PR engine, Hermes/Jarvis voice layer, agent command centre, agent memory, approval queue.
+**What is missing entirely from this repo:** Proposal document engine, Book writing / publishing OS, LinkedIn automation, media/PR engine, agent command centre, agent memory, approval queue.
+
+**Hermes exists, but elsewhere:** the Hermes Agent runs on a separate Hostinger VPS (`srv1651316.hstgr.cloud`, Mumbai, 2 Docker containers, running as of this audit). Nothing in this repository connects to it — no API calls, webhooks, or shared config. Integrating Hermes with this system is a bridge to design, not a module to build from scratch.
 
 **Project health:** Build **passes**. Typecheck **fails** (3 errors). No lint config, no tests.
 
@@ -51,7 +53,7 @@ This repository is **one application**: the Nuptial AI Orchestrator — an Expre
 | LinkedIn automation / moderation | **Missing** | Only icon imports and mock platform labels in orphaned `AdminSubTabs.tsx`; `LINKEDIN_API_KEY` mentioned in old docs only | Nothing real | Everything | Not started |
 | Book writing / publishing engine | **Missing** | Zero code. All "book"/"publish" grep hits are "Call Booked" lead stage and validation-gate keywords | — | Everything | Not started |
 | Agent dashboard / command centre | **Missing (misleading name exists)** | `AdminCommandCenter.tsx` at `/admin/security` is a *security surveillance* UI whose APIs don't exist server-side | Broken screen | Agent control UI, approval queue, run logs, module status | Build after agent layer is runnable |
-| Voice / Jarvis / Hermes | **Missing** | Single word "Hermes" in `CLAUDE.md:5`. No voice, speech, or Hermes code | — | Everything | Not started |
+| Voice / Jarvis / Hermes | **External — not integrated** | No Hermes code in this repo (single mention in `CLAUDE.md:5`). Hermes Agent runs *outside* this repo: a Hostinger VPS (`srv1651316.hstgr.cloud`, KVM 2, Mumbai) with 2 Docker containers, confirmed running by the founder | Real, but disconnected | Any bridge between Hermes and this system: no API calls, webhooks, shared DB, or env vars reference the VPS from this codebase | Define the integration contract (Hermes → `/api/agents/dispatch`?) before building |
 
 ---
 
@@ -147,9 +149,10 @@ Source of truth: `shared/schema.ts` (Drizzle, all tables prefixed `pspl_`). Migr
 | **WhatsApp** | ❌ Mock-only | Orphaned UI components `whatsapp/*.tsx`; env vars declared in `env.ts` | `WHATSAPP_API_KEY`, `WHATSAPP_PHONE_NUMBER_ID` | No server-side WhatsApp code exists at all |
 | **Instagram** | ❌ Missing | Mock labels in orphaned `AdminSubTabs.tsx` only | — | — |
 | **LinkedIn** | ❌ Missing | Mock labels only; `LINKEDIN_API_KEY` mentioned only in stale docs | — | — |
-| **Canva / Obsidian / n8n / Hermes** | ❌ Missing | Zero code | — | Hermes is one word in `CLAUDE.md` |
+| **Canva / Obsidian / n8n** | ❌ Missing | Zero code | — | — |
+| **Hermes** | ⚠️ External, not integrated | Zero code in this repo | — | Hermes Agent runs on a separate Hostinger VPS (`srv1651316.hstgr.cloud`, Mumbai, 2 Docker containers, running). This codebase has no API call, webhook, credential, or config pointing at it — the two systems are currently strangers |
 | **GitHub** | ✅ (repo hosting) | — | — | — |
-| **Railway / Nixpacks** | ✅ Present | `railway.json`, `nixpacks.toml`, `DEPLOYMENT_*.md` | `PORT` | Healthcheck `/api/health`, 120s timeout |
+| **Railway / Nixpacks** | ✅ Present | `railway.json`, `nixpacks.toml`, `DEPLOYMENT_*.md` | `PORT` | Healthcheck `/api/health`, 120s timeout. Note: two hosting targets now exist (Railway config in-repo, Hermes VPS on Hostinger) — decide which hosts what to avoid drift |
 
 ---
 
@@ -208,7 +211,7 @@ Cause: React Query v5 renamed mutation `isLoading` → `isPending`; `netProfit` 
 7. **Agent run logging + approval queue tables** (`pspl_agent_runs`, `pspl_approvals`) and a minimal Agent Control page (dispatch box, run history, pending approvals). This is the real seed of the command centre. *(Nuptial AI)*
 8. **Content engine v1**: `pspl_content_items` table + UI over the existing `luxuryContent` skill — draft → Pankhury approves → mark posted (manual posting; no Instagram/LinkedIn API yet). *(Media/LinkedIn)*
 9. **LinkedIn/Media layer**: only after #8 proves the approval loop — start with drafts-and-approvals, not auto-posting. *(Media/LinkedIn)*
-10. **Book OS and Hermes/Jarvis voice** — greenfield specs, build last per the priority order; nothing in this repo to reuse yet. *(Book OS, voice)*
+10. **Book OS and the Hermes bridge** — Book OS is greenfield (spec first). For Hermes: it already runs on its own Hostinger VPS, so the work is an integration contract — e.g. Hermes calls this system's `/api/agents/dispatch` and CRM APIs with a service token — not a rebuild. Do this only after step 3 secures those endpoints. *(Book OS, voice layer)*
 
 ---
 
