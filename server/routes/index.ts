@@ -7,6 +7,7 @@ import { registerLabsRoutes } from "./labs";
 import { registerLegacyRoutes } from "./legacy";
 import { registerConsultationRoutes } from "./consultation";
 import { agentsRouter } from "./agents";
+import { registerAgentActionRoutes } from "./agentActions";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/health", (_req, res) => {
@@ -21,6 +22,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerLabsRoutes(app);
   registerLegacyRoutes(app);
   registerConsultationRoutes(app);
+  registerAgentActionRoutes(app);
 
   return createServer(app);
 }

@@ -39,6 +39,9 @@ export interface RolePermissions {
   canViewAnalytics: boolean;
   canManageUsers: boolean;
   canAccessAdmin: boolean;
+  canViewAgentActions: boolean;
+  canApproveAgentActions: boolean;
+  canExecuteAgentActions: boolean;
 }
 
 const allPermissions: RolePermissions = {
@@ -58,6 +61,9 @@ const allPermissions: RolePermissions = {
   canViewAnalytics: true,
   canManageUsers: true,
   canAccessAdmin: true,
+  canViewAgentActions: true,
+  canApproveAgentActions: true,
+  canExecuteAgentActions: true,
 };
 
 const clientPermissions: RolePermissions = {
@@ -73,6 +79,9 @@ const clientPermissions: RolePermissions = {
   canViewAnalytics: false,
   canManageUsers: false,
   canAccessAdmin: false,
+  canViewAgentActions: false,
+  canApproveAgentActions: false,
+  canExecuteAgentActions: false,
 };
 
 export const rolePermissions: Record<CanonicalRole, RolePermissions> = {
@@ -84,6 +93,9 @@ export const rolePermissions: Record<CanonicalRole, RolePermissions> = {
     canViewAnalytics: false,
     canManageUsers: false,
     canAccessAdmin: false,
+    canViewAgentActions: true,
+    canApproveAgentActions: true,
+    canExecuteAgentActions: true,
   },
   wedding_planner_executive: {
     ...allPermissions,
@@ -92,6 +104,9 @@ export const rolePermissions: Record<CanonicalRole, RolePermissions> = {
     canViewAnalytics: false,
     canManageUsers: false,
     canAccessAdmin: false,
+    canViewAgentActions: true,
+    canApproveAgentActions: false,
+    canExecuteAgentActions: false,
   },
   client: clientPermissions,
   vendor: {
@@ -109,6 +124,9 @@ export const rolePermissions: Record<CanonicalRole, RolePermissions> = {
     canViewAnalytics: false,
     canManageUsers: false,
     canAccessAdmin: false,
+    canViewAgentActions: false,
+    canApproveAgentActions: false,
+    canExecuteAgentActions: false,
   },
 };
 
