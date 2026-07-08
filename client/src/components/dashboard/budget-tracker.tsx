@@ -316,9 +316,9 @@ export default function BudgetTracker({ wedding }: BudgetTrackerProps) {
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 onClick={() => createBudgetItemMutation.mutate()}
-                disabled={createBudgetItemMutation.isLoading || !newItem.category.trim()}
+                disabled={createBudgetItemMutation.isPending || !newItem.category.trim()}
               >
-                {createBudgetItemMutation.isLoading ? "Saving..." : "Save Budget Item"}
+                {createBudgetItemMutation.isPending ? "Saving..." : "Save Budget Item"}
               </Button>
               <Button variant="secondary" onClick={() => setShowForm(false)}>
                 Cancel
