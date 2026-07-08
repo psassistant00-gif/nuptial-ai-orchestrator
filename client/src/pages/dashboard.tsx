@@ -182,7 +182,7 @@ export default function Dashboard() {
                       <CardContent>
                         <div className="text-3xl font-bold">{fmt(summary?.pendingPaymentsTotal ?? 0)}</div>
                         {(summary?.overduePaymentsTotal ?? 0) > 0 && (
-                          <p className="text-sm text-red-600">{fmt(summary.overduePaymentsTotal)} overdue</p>
+                          <p className="text-sm text-red-600">{fmt(summary?.overduePaymentsTotal ?? 0)} overdue</p>
                         )}
                       </CardContent>
                     </Card>

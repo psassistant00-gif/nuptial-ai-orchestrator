@@ -631,7 +631,7 @@ export default function WeddingWorkspace() {
                 </TabsContent>
 
                 <TabsContent value="ai-notes">
-                  <AiNotesTab weddingId={selectedWeddingId} />
+                  <AiNotesTab weddingId={selectedWeddingId ? Number(selectedWeddingId) : null} />
                 </TabsContent>
               </Tabs>
             </>

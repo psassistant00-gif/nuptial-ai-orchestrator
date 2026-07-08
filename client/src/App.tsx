@@ -21,7 +21,6 @@ import Onboarding from "@/pages/onboarding";
 import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import FounderDashboard from "@/pages/founder-dashboard";
 
 // Email/password authentication - no OAuth redirect handling needed
 

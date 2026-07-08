@@ -1071,7 +1071,7 @@ export function registerCoreRoutes(app: Express) {
         ...parsed,
         netProfit: String(netProfit),
         profitMargin: String(Number(profitMargin.toFixed(2))),
-      });
+      } as any);
       res.status(201).json(entry);
     } catch (error) {
       res.status(400).json({ message: error instanceof Error ? error.message : "Invalid P&L entry" });
