@@ -12,6 +12,7 @@ import {
   type WeddingVendor, type InsertWeddingVendor,
   type GuestEvent, type InsertGuestEvent,
   type ConsultationLead, type InsertConsultationLead,
+  type AgentAction, type InsertAgentAction,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -117,6 +118,11 @@ export interface IStorage {
   createConsultationLead(lead: InsertConsultationLead): Promise<ConsultationLead>;
   updateConsultationLead(id: string, lead: Partial<InsertConsultationLead>): Promise<ConsultationLead | undefined>;
   deleteConsultationLead(id: string): Promise<boolean>;
+  // Agent action methods
+  createAgentAction(data: InsertAgentAction): Promise<AgentAction>;
+  getAgentActions(filters?: { status?: string; weddingId?: number; entityType?: string }): Promise<AgentAction[]>;
+  getAgentAction(id: string): Promise<AgentAction | undefined>;
+  updateAgentActionStatus(id: string, status: string, approvedBy?: number, executedAt?: Date): Promise<AgentAction | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -135,6 +141,7 @@ export class MemStorage implements IStorage {
   private pnlEntries: Map<string, PnlEntry>;
   private activityLogs: Map<number, ActivityLog>;
   private consultationLeadsMap: Map<string, ConsultationLead>;
+  private agentActionsMap: Map<string, AgentAction>;
   private currentId: number;
 
   constructor() {
@@ -153,6 +160,7 @@ export class MemStorage implements IStorage {
     this.pnlEntries = new Map();
     this.activityLogs = new Map();
     this.consultationLeadsMap = new Map();
+    this.agentActionsMap = new Map();
     this.currentId = 1;
   }
 
@@ -778,6 +786,52 @@ export class MemStorage implements IStorage {
 
   async deleteConsultationLead(id: string): Promise<boolean> {
     return this.consultationLeadsMap.delete(id);
+  }
+  async createAgentAction(data: InsertAgentAction): Promise<AgentAction> {
+    const id = crypto.randomUUID();
+    const action: AgentAction = {
+      id,
+      name: data.name,
+      description: data.description ?? null,
+      level: data.level,
+      riskScore: data.riskScore ?? 5,
+      entityType: data.entityType,
+      entityId: data.entityId,
+      weddingId: data.weddingId ?? null,
+      payload: (data.payload ?? {}) as Record<string, unknown>,
+      status: data.status ?? 'pending',
+      createdBy: data.createdBy ?? null,
+      approvedBy: data.approvedBy ?? null,
+      executedAt: data.executedAt ?? null,
+      createdAt: new Date(),
+    };
+    this.agentActionsMap.set(id, action);
+    return action;
+  }
+
+  async getAgentActions(filters?: { status?: string; weddingId?: number; entityType?: string }): Promise<AgentAction[]> {
+    let results = Array.from(this.agentActionsMap.values());
+    if (filters?.status) results = results.filter(a => a.status === filters.status);
+    if (filters?.weddingId !== undefined) results = results.filter(a => a.weddingId === filters.weddingId);
+    if (filters?.entityType) results = results.filter(a => a.entityType === filters.entityType);
+    return results.sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  }
+
+  async getAgentAction(id: string): Promise<AgentAction | undefined> {
+    return this.agentActionsMap.get(id);
+  }
+
+  async updateAgentActionStatus(id: string, status: string, approvedBy?: number, executedAt?: Date): Promise<AgentAction | undefined> {
+    const action = this.agentActionsMap.get(id);
+    if (!action) return undefined;
+    const updated: AgentAction = {
+      ...action,
+      status,
+      approvedBy: approvedBy ?? action.approvedBy,
+      executedAt: executedAt ?? action.executedAt,
+    };
+    this.agentActionsMap.set(id, updated);
+    return updated;
   }
 }
 
