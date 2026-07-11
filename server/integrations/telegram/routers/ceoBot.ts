@@ -2,7 +2,17 @@
 import { Context } from 'telegraf';
 import { telegramClient } from '../telegramClient';
 import { storage } from '../../../storage';
+import { dispatch, inferRole } from '../../../agents/dispatcher';
 import dayjs from 'dayjs';
+
+const AGENT_LABELS: Record<string, string> = {
+  ceo: '👑 CEO Agent',
+  sales: '💼 Sales Agent',
+  weddingDirector: '🎪 Wedding Director',
+  operations: '⚙️ Operations Agent',
+  content: '✍️ Content Agent',
+  finance: '💰 Finance Agent',
+};
 
 export class CEOBotRouter {
   
@@ -36,6 +46,9 @@ export class CEOBotRouter {
         case '/leads':
           await this.handleLeads(ctx);
           break;
+        case '/ask':
+          await this.handleFreeText(ctx, args.join(' '));
+          break;
         default:
           await this.handleFreeText(ctx, ctx.message?.text || '');
       }
@@ -57,10 +70,13 @@ export class CEOBotRouter {
 😴 /snooze - Snooze reminder 24h
 💰 /leads - Pipeline overview
 
-*Smart Features:*
-• Natural language: "Remind me to call florist tomorrow 3pm"
-• Quick tasks: "Follow up with Sharma family"
-• Auto deadlines: 48h default for new tasks
+*Ministry of Experts:*
+Just type naturally — Hermes routes to the right specialist:
+• "Draft a follow-up for the Sharma inquiry" → Sales Agent
+• "Venue ideas for 150 guests, ₹50L budget" → Wedding Director
+• "What's our receivables this month?" → Finance Agent
+• "Write an Instagram caption about yesterday's mehendi" → Content Agent
+• /ask — direct Ministry dispatch
 
 Ready to orchestrate your empire! 👑`;
 
@@ -73,49 +89,47 @@ Ready to orchestrate your empire! 👑`;
   }
 
   private async handleBrief(ctx: Context) {
+    await ctx.sendChatAction('typing');
     try {
-      // Get today's tasks
+      const { generateDailyBrief } = await import('../../../skills/dailyBrief');
+
       const tasks = await storage.getTasks();
-      const todayTasks = tasks.filter(task => 
-        dayjs(task.dueDate).isSame(dayjs(), 'day') || 
-        dayjs(task.dueDate).isBefore(dayjs())
-      );
-
-      // Get hot leads
       const leads = await storage.getLeads();
-      const hotLeads = leads
-        .filter(lead => ['Call Booked', 'Proposal Sent', 'Follow-Up'].includes(lead.stage))
-        .slice(0, 5);
-
-      // Get P&L summary
       const pnlEntries = await storage.getPnLEntries();
-      const thisMonth = pnlEntries.filter(entry => 
-        dayjs(entry.date).isSame(dayjs(), 'month')
+      const weddings = await storage.getWeddings();
+
+      const todayAndOverdue = tasks.filter(t =>
+        dayjs(t.dueDate).isSame(dayjs(), 'day') || dayjs(t.dueDate).isBefore(dayjs())
       );
-      const monthRevenue = thisMonth.reduce((sum, entry) => sum + (entry.revenue || 0), 0);
 
-      const briefMessage = `📊 *CEO Daily Brief - ${dayjs().format('MMM DD, YYYY')}*
+      const hotLeads = leads
+        .filter(l => ['Call Booked', 'Proposal Sent', 'Follow-Up'].includes(l.stage))
+        .slice(0, 5)
+        .map(l => ({ name: l.clientName, status: l.stage, lastContact: l.followUpDate ? dayjs(l.followUpDate).format('MMM DD') : 'unknown' }));
 
-*🎯 Priority Tasks (${todayTasks.length})*
-${todayTasks.slice(0, 5).map(task => 
-  `• ${task.title} ${task.priority === 'high' ? '🔴' : task.priority === 'medium' ? '🟡' : '🟢'}`
-).join('\n') || '✅ No urgent tasks today'}
+      const monthRevenue = pnlEntries
+        .filter(e => dayjs(e.date).isSame(dayjs(), 'month'))
+        .reduce((sum, e) => sum + (Number(e.revenue) || 0), 0);
 
-*💰 Hot Leads (${hotLeads.length})*
-${hotLeads.map(lead => 
-  `• ${lead.clientName} - ${lead.stage} (₹${lead.budget?.toLocaleString() || 'TBD'})`
-).join('\n') || '📈 Pipeline building...'}
+      const activeWeddings = weddings
+        .filter(w => dayjs(w.startDate).isAfter(dayjs()))
+        .slice(0, 3)
+        .map(w => ({ client: `${w.brideName} & ${w.groomName}`, weddingDate: dayjs(w.startDate).format('MMM DD'), stage: 'Active' }));
 
-*📈 Month Performance*
-Revenue: ₹${monthRevenue.toLocaleString()}
-Active Deals: ${leads.filter(l => !['Won', 'Lost'].includes(l.stage)).length}
+      const brief = await generateDailyBrief({
+        date: dayjs().format('dddd, MMM DD YYYY'),
+        pendingPayments: [],
+        hotLeads,
+        upcomingTasks: todayAndOverdue.slice(0, 6).map(t => ({
+          title: t.title,
+          dueDate: dayjs(t.dueDate).format('MMM DD'),
+          priority: t.priority ?? 'medium',
+        })),
+        activeWeddings,
+        revenueThisMonth: monthRevenue,
+      });
 
-*🎪 Wedding Schedule*
-${await this.getUpcomingWeddings()}
-
-Ready to conquer the day! 🚀`;
-
-      await ctx.reply(briefMessage);
+      await ctx.reply(brief.slice(0, 4096));
     } catch (error) {
       console.error('Brief generation error:', error);
       await ctx.reply('📊 Brief temporarily unavailable. System recovering...');
@@ -282,42 +296,36 @@ Ready to close deals! 🤝`;
   }
 
   private async handleFreeText(ctx: Context, text: string) {
-    const lowerText = text.toLowerCase();
-    
-    // Natural language processing for common patterns
-    if (lowerText.includes('remind') && (lowerText.includes('call') || lowerText.includes('follow'))) {
-      // Extract reminder from free text
-      const reminderTime = this.parseDeadline(text) || dayjs().add(48, 'hours').toDate();
-      
-      const reminderTask = {
-        title: text,
-        description: 'Auto-created from CEO message',
-        status: 'pending' as const,
-        priority: 'medium' as const,
-        dueDate: reminderTime,
-        weddingId: null
-      };
+    if (!text?.trim()) return;
 
-      await storage.createTask(reminderTask);
-      await ctx.reply(`✅ *Smart Task Created*\n\n📋 ${text}\n⏰ Due: ${dayjs(reminderTime).format('MMM DD, h:mm A')}`);
-      
-    } else if (lowerText.includes('follow up')) {
-      // Create follow-up task
-      const followUpTask = {
-        title: `Follow-up: ${text}`,
-        description: 'Follow-up task from CEO',
-        status: 'pending' as const,
-        priority: 'medium' as const,
-        dueDate: dayjs().add(48, 'hours').toDate(),
-        weddingId: null
-      };
+    // Show typing indicator while Ministry processes
+    await ctx.sendChatAction('typing');
 
-      await storage.createTask(followUpTask);
-      await ctx.reply(`📞 *Follow-up Scheduled*\n\n${text}\n\nI'll remind you in 48 hours! ⏰`);
-      
-    } else {
-      // General acknowledgment
-      await ctx.reply(`📝 *Message Noted*\n\n"${text}"\n\nLogged for your records. Use /addtask for specific actions! 🎯`);
+    try {
+      const role = inferRole(text);
+      const label = AGENT_LABELS[role] ?? '🤖 Hermes';
+
+      const result = await dispatch(text, { role });
+
+      // Truncate to Telegram's 4096-char limit, leaving room for header
+      const header = `*${label}*\n\n`;
+      const maxBody = 4096 - header.length - 50;
+      const body = result.output.length > maxBody
+        ? result.output.slice(0, maxBody) + '…'
+        : result.output;
+
+      if (result.requiresApproval) {
+        // Gate message — show output but flag it clearly
+        const gateNotice = `\n\n⚠️ *Requires your approval before any action is taken.*\n_Reason: ${result.approvalReason ?? 'High-risk action detected'}_`;
+        const gated = header + body + gateNotice;
+        await ctx.reply(gated.slice(0, 4096), { parse_mode: 'Markdown' });
+      } else {
+        await ctx.reply((header + body).slice(0, 4096), { parse_mode: 'Markdown' });
+      }
+    } catch (error) {
+      console.error('Ministry dispatch error:', error);
+      // Fall back gracefully — still useful even if agents are down
+      await ctx.reply(`📝 *Message received*\n\n"${text.slice(0, 200)}"\n\nAgents temporarily unavailable. Use /addtask to log actions.`);
     }
   }
 
