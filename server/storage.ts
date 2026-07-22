@@ -2,6 +2,7 @@ import {
   users, weddings, events, guests, guestEvents, vendors, weddingVendors,
   tasks, files, telegramMessages, leadsPipeline, budgetItems, payments, pnlEntries,
   activityLogs, consultationLeads,
+  psplLeads, paymentSchedule, budgets as budgetsTable, aiNotes,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
@@ -13,6 +14,10 @@ import {
   type GuestEvent, type InsertGuestEvent,
   type ConsultationLead, type InsertConsultationLead,
   type AgentAction, type InsertAgentAction,
+  type PsplLead, type InsertPsplLead,
+  type PaymentSchedule, type InsertPaymentSchedule,
+  type Budget, type InsertBudget,
+  type AiNote, type InsertAiNote,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -123,6 +128,47 @@ export interface IStorage {
   getAgentActions(filters?: { status?: string; weddingId?: number; entityType?: string }): Promise<AgentAction[]>;
   getAgentAction(id: string): Promise<AgentAction | undefined>;
   updateAgentActionStatus(id: string, status: string, approvedBy?: number, executedAt?: Date): Promise<AgentAction | undefined>;
+
+  // V1 PSPL CRM Leads
+  createPsplLead(data: InsertPsplLead): Promise<PsplLead>;
+  getPsplLeads(filters?: { status?: string; temperature?: string }): Promise<PsplLead[]>;
+  getPsplLead(id: number): Promise<PsplLead | undefined>;
+  updatePsplLead(id: number, data: Partial<InsertPsplLead>): Promise<PsplLead>;
+  deletePsplLead(id: number): Promise<void>;
+
+  // Payment Schedules
+  createPaymentSchedule(data: InsertPaymentSchedule): Promise<PaymentSchedule>;
+  getPaymentSchedules(filters?: { weddingId?: number; leadId?: number }): Promise<PaymentSchedule[]>;
+  updatePaymentSchedule(id: number, data: Partial<InsertPaymentSchedule>): Promise<PaymentSchedule>;
+
+  // Budget summaries
+  createBudget(data: InsertBudget): Promise<Budget>;
+  getBudgetSummary(weddingId: number): Promise<Budget | undefined>;
+  upsertBudget(weddingId: number, data: Partial<InsertBudget>): Promise<Budget>;
+
+  // AI Notes
+  createAiNote(data: InsertAiNote): Promise<AiNote>;
+  getAiNotes(filters?: { weddingId?: number; leadId?: number }): Promise<AiNote[]>;
+
+  // Dashboard
+  getDashboardSummary(): Promise<{
+    activeWeddingsCount: number;
+    activeLeadsCount: number;
+    hotLeadsCount: number;
+    pendingPaymentsTotal: number;
+    overduePaymentsTotal: number;
+    openTasksCount: number;
+    recentLeads: PsplLead[];
+    overduePayments: PaymentSchedule[];
+    highPriorityTasks: Task[];
+  }>;
+  getFounderDashboard(): Promise<{
+    revenueThisMonth: number;
+    pendingPaymentsTotal: number;
+    clientRisks: Wedding[];
+    deadLeads: PsplLead[];
+    highValueOpportunities: PsplLead[];
+  }>;
 }
 
 export class MemStorage implements IStorage {
@@ -142,6 +188,10 @@ export class MemStorage implements IStorage {
   private activityLogs: Map<number, ActivityLog>;
   private consultationLeadsMap: Map<string, ConsultationLead>;
   private agentActionsMap: Map<string, AgentAction>;
+  private psplLeadsMap: Map<number, PsplLead> = new Map();
+  private paymentScheduleMap: Map<number, PaymentSchedule> = new Map();
+  private budgetsMap: Map<number, Budget> = new Map();
+  private aiNotesMap: Map<number, AiNote> = new Map();
   private currentId: number;
 
   constructor() {
@@ -294,6 +344,16 @@ export class MemStorage implements IStorage {
       rsvpStatus: insertGuest.rsvpStatus ?? "pending",
       dietaryPreferences: insertGuest.dietaryPreferences ?? null,
       notes: insertGuest.notes ?? null,
+      familySide: (insertGuest as any).familySide ?? "common",
+      city: (insertGuest as any).city ?? null,
+      arrivalStatus: (insertGuest as any).arrivalStatus ?? "unknown",
+      departureStatus: (insertGuest as any).departureStatus ?? null,
+      roomRequired: (insertGuest as any).roomRequired ?? false,
+      roomAllocated: (insertGuest as any).roomAllocated ?? null,
+      pickupRequired: (insertGuest as any).pickupRequired ?? false,
+      dropRequired: (insertGuest as any).dropRequired ?? false,
+      vipFlag: (insertGuest as any).vipFlag ?? false,
+      specialHandlingNotes: (insertGuest as any).specialHandlingNotes ?? null,
       createdAt: new Date(),
     };
     this.guests.set(id, guest);
@@ -832,6 +892,219 @@ export class MemStorage implements IStorage {
     };
     this.agentActionsMap.set(id, updated);
     return updated;
+  }
+
+  // ─── V1 PSPL CRM Leads ──────────────────────────────────────────────────────
+
+  async createPsplLead(data: InsertPsplLead): Promise<PsplLead> {
+    const id = this.currentId++;
+    const lead: PsplLead = {
+      id,
+      brideName: data.brideName,
+      groomName: data.groomName,
+      familyName: data.familyName ?? null,
+      phone: data.phone ?? null,
+      email: data.email ?? null,
+      leadSource: data.leadSource ?? "other",
+      weddingCity: data.weddingCity ?? null,
+      weddingDestination: data.weddingDestination ?? null,
+      expectedDateFrom: data.expectedDateFrom ?? null,
+      expectedDateTo: data.expectedDateTo ?? null,
+      budgetMin: data.budgetMin ?? null,
+      budgetMax: data.budgetMax ?? null,
+      status: data.status ?? "new",
+      leadTemperature: data.leadTemperature ?? "cold",
+      planningFeeQuoted: data.planningFeeQuoted ?? null,
+      nextFollowUpDate: data.nextFollowUpDate ?? null,
+      lastInteractionSummary: data.lastInteractionSummary ?? null,
+      notes: data.notes ?? null,
+      assignedTo: data.assignedTo ?? null,
+      createdAt: new Date(),
+    };
+    this.psplLeadsMap.set(id, lead);
+    return lead;
+  }
+
+  async getPsplLeads(filters?: { status?: string; temperature?: string }): Promise<PsplLead[]> {
+    let results = Array.from(this.psplLeadsMap.values());
+    if (filters?.status) results = results.filter(l => l.status === filters.status);
+    if (filters?.temperature) results = results.filter(l => l.leadTemperature === filters.temperature);
+    return results.sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  }
+
+  async getPsplLead(id: number): Promise<PsplLead | undefined> {
+    return this.psplLeadsMap.get(id);
+  }
+
+  async updatePsplLead(id: number, data: Partial<InsertPsplLead>): Promise<PsplLead> {
+    const existing = this.psplLeadsMap.get(id);
+    if (!existing) throw new Error(`PsplLead ${id} not found`);
+    const updated = { ...existing, ...data };
+    this.psplLeadsMap.set(id, updated);
+    return updated;
+  }
+
+  async deletePsplLead(id: number): Promise<void> {
+    this.psplLeadsMap.delete(id);
+  }
+
+  // ─── Payment Schedules ───────────────────────────────────────────────────────
+
+  async createPaymentSchedule(data: InsertPaymentSchedule): Promise<PaymentSchedule> {
+    const id = this.currentId++;
+    const ps: PaymentSchedule = {
+      id,
+      weddingId: data.weddingId ?? null,
+      leadId: data.leadId ?? null,
+      type: data.type ?? "other",
+      description: data.description ?? null,
+      amount: data.amount ?? 0,
+      paidAmount: data.paidAmount ?? 0,
+      dueDate: data.dueDate ?? null,
+      status: data.status ?? "pending",
+      notes: data.notes ?? null,
+      createdAt: new Date(),
+    };
+    this.paymentScheduleMap.set(id, ps);
+    return ps;
+  }
+
+  async getPaymentSchedules(filters?: { weddingId?: number; leadId?: number }): Promise<PaymentSchedule[]> {
+    let results = Array.from(this.paymentScheduleMap.values());
+    if (filters?.weddingId !== undefined) results = results.filter(p => p.weddingId === filters.weddingId);
+    if (filters?.leadId !== undefined) results = results.filter(p => p.leadId === filters.leadId);
+    return results;
+  }
+
+  async updatePaymentSchedule(id: number, data: Partial<InsertPaymentSchedule>): Promise<PaymentSchedule> {
+    const existing = this.paymentScheduleMap.get(id);
+    if (!existing) throw new Error(`PaymentSchedule ${id} not found`);
+    const updated = { ...existing, ...data };
+    this.paymentScheduleMap.set(id, updated);
+    return updated;
+  }
+
+  // ─── Budget Summaries ────────────────────────────────────────────────────────
+
+  async createBudget(data: InsertBudget): Promise<Budget> {
+    const id = this.currentId++;
+    const b: Budget = {
+      id,
+      weddingId: data.weddingId,
+      totalClientBudget: data.totalClientBudget ?? null,
+      planningFee: data.planningFee ?? null,
+      planningFeePaid: data.planningFeePaid ?? 0,
+      vendorBudget: data.vendorBudget ?? null,
+      totalVendorPaid: data.totalVendorPaid ?? 0,
+      totalVendorDue: data.totalVendorDue ?? 0,
+      profitMargin: data.profitMargin ?? null,
+      notes: data.notes ?? null,
+      updatedAt: new Date(),
+    };
+    this.budgetsMap.set(id, b);
+    return b;
+  }
+
+  async getBudgetSummary(weddingId: number): Promise<Budget | undefined> {
+    return Array.from(this.budgetsMap.values()).find(b => b.weddingId === weddingId);
+  }
+
+  async upsertBudget(weddingId: number, data: Partial<InsertBudget>): Promise<Budget> {
+    const existing = await this.getBudgetSummary(weddingId);
+    if (existing) {
+      const updated = { ...existing, ...data, weddingId, updatedAt: new Date() };
+      this.budgetsMap.set(existing.id, updated);
+      return updated;
+    }
+    return this.createBudget({ weddingId, ...data } as InsertBudget);
+  }
+
+  // ─── AI Notes ───────────────────────────────────────────────────────────────
+
+  async createAiNote(data: InsertAiNote): Promise<AiNote> {
+    const id = this.currentId++;
+    const note: AiNote = {
+      id,
+      rawInput: data.rawInput,
+      parsedOutput: data.parsedOutput ?? null,
+      linkedLeadId: data.linkedLeadId ?? null,
+      linkedWeddingId: data.linkedWeddingId ?? null,
+      actionItems: data.actionItems ?? null,
+      followUpDate: data.followUpDate ?? null,
+      createdBy: data.createdBy ?? null,
+      createdAt: new Date(),
+    };
+    this.aiNotesMap.set(id, note);
+    return note;
+  }
+
+  async getAiNotes(filters?: { weddingId?: number; leadId?: number }): Promise<AiNote[]> {
+    let results = Array.from(this.aiNotesMap.values());
+    if (filters?.weddingId !== undefined) results = results.filter(n => n.linkedWeddingId === filters.weddingId);
+    if (filters?.leadId !== undefined) results = results.filter(n => n.linkedLeadId === filters.leadId);
+    return results.sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  }
+
+  // ─── Dashboard ───────────────────────────────────────────────────────────────
+
+  async getDashboardSummary() {
+    const allWeddings = Array.from(this.weddings.values());
+    const activeWeddings = allWeddings.filter(w => w.status !== "completed" && w.status !== "archived");
+    const allPsplLeads = Array.from(this.psplLeadsMap.values());
+    const activeLeads = allPsplLeads.filter(l => l.status !== "won" && l.status !== "lost");
+    const hotLeads = allPsplLeads.filter(l => l.leadTemperature === "hot");
+    const allPaymentSchedules = Array.from(this.paymentScheduleMap.values());
+    const today = new Date().toISOString().split("T")[0];
+    const overduePayments = allPaymentSchedules.filter(p => p.status === "pending" && p.dueDate && p.dueDate < today);
+    const pendingPayments = allPaymentSchedules.filter(p => p.status === "pending");
+    const allTasks = Array.from(this.tasks.values());
+    const openTasks = allTasks.filter(t => t.status !== "completed");
+    const highPriorityTasks = openTasks.filter(t => t.priority === "high").slice(0, 5);
+
+    return {
+      activeWeddingsCount: activeWeddings.length,
+      activeLeadsCount: activeLeads.length,
+      hotLeadsCount: hotLeads.length,
+      pendingPaymentsTotal: pendingPayments.reduce((sum, p) => sum + (p.amount - (p.paidAmount ?? 0)), 0),
+      overduePaymentsTotal: overduePayments.reduce((sum, p) => sum + (p.amount - (p.paidAmount ?? 0)), 0),
+      openTasksCount: openTasks.length,
+      recentLeads: allPsplLeads.slice(0, 5),
+      overduePayments: overduePayments.slice(0, 5),
+      highPriorityTasks,
+    };
+  }
+
+  async getFounderDashboard() {
+    const allWeddings = Array.from(this.weddings.values());
+    const allPsplLeads = Array.from(this.psplLeadsMap.values());
+    const allPaymentSchedules = Array.from(this.paymentScheduleMap.values());
+    const today = new Date();
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split("T")[0];
+    const revenueThisMonth = allPaymentSchedules
+      .filter(p => p.status === "paid" && p.createdAt && p.createdAt.toISOString().split("T")[0] >= monthStart)
+      .reduce((sum, p) => sum + (p.paidAmount ?? 0), 0);
+    const pendingPaymentsTotal = allPaymentSchedules
+      .filter(p => p.status === "pending")
+      .reduce((sum, p) => sum + (p.amount - (p.paidAmount ?? 0)), 0);
+    const clientRisks = allWeddings.filter(w => w.riskNotes && w.riskNotes.trim() !== "");
+    const fourteenDaysAgo = new Date(today);
+    fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+    const fourteenDaysAgoStr = fourteenDaysAgo.toISOString().split("T")[0];
+    const deadLeads = allPsplLeads.filter(l =>
+      l.status !== "won" && l.status !== "lost" &&
+      (!l.nextFollowUpDate || l.nextFollowUpDate < fourteenDaysAgoStr)
+    );
+    const highValueOpportunities = allPsplLeads.filter(l =>
+      l.leadTemperature === "hot" && l.budgetMax && l.budgetMax >= 1500000
+    );
+
+    return {
+      revenueThisMonth,
+      pendingPaymentsTotal,
+      clientRisks,
+      deadLeads,
+      highValueOpportunities,
+    };
   }
 }
 

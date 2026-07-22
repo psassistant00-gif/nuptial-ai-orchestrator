@@ -16,6 +16,7 @@ import GuestManagement from "@/pages/guest-management";
 import VendorDirectory from "@/pages/vendor-directory";
 import TaskManagement from "@/pages/task-management";
 import WeddingWorkspace from "@/pages/wedding-workspace";
+import FounderDashboard from "@/pages/founder-dashboard";
 import Onboarding from "@/pages/onboarding";
 import PrivacyPolicy from "@/pages/privacy";
 import TermsOfService from "@/pages/terms";
@@ -53,6 +54,12 @@ function Router() {
           <AdminSecurityPage />
         </ProtectedRoute>
       </Route>
+
+      <Route path="/founder">
+        <ProtectedRoute requiredRole="admin">
+          <FounderDashboard />
+        </ProtectedRoute>
+      </Route>
       
       <Route path="/leads">
         <ProtectedRoute>
@@ -87,6 +94,18 @@ function Router() {
       <Route path="/daily-summary">
         <ProtectedRoute>
           <DailySummaryPage />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/founder">
+        <ProtectedRoute requiredRole="admin">
+          <FounderDashboard />
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/weddings/:id">
+        <ProtectedRoute>
+          <WeddingWorkspace />
         </ProtectedRoute>
       </Route>
 
