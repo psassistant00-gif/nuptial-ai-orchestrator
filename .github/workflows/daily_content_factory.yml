@@ -37,9 +37,30 @@ jobs:
           cd content-factory
           pip install -r requirements.txt
 
-      - name: Write Google service account credentials
+      - name: Validate required secrets
+        env:
+          GSA_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          ANTHROPIC_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          echo '${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}' > /tmp/gsa.json
+          FAIL=0
+          if [ -z "$GSA_JSON" ]; then
+            echo "::error::Repository secret GOOGLE_SERVICE_ACCOUNT_JSON is not set. Add it under Settings → Secrets and variables → Actions (paste the full service-account JSON file contents)."
+            FAIL=1
+          elif ! printf '%s' "$GSA_JSON" | python3 -c 'import json,sys; json.load(sys.stdin)' 2>/dev/null; then
+            echo "::error::GOOGLE_SERVICE_ACCOUNT_JSON is set but is not valid JSON. Paste the raw service-account .json contents (not base64, not a file path)."
+            FAIL=1
+          fi
+          if [ -z "$ANTHROPIC_KEY" ]; then
+            echo "::error::Repository secret ANTHROPIC_API_KEY is not set. Content generation cannot run without it."
+            FAIL=1
+          fi
+          exit $FAIL
+
+      - name: Write Google service account credentials
+        env:
+          GSA_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          printf '%s' "$GSA_JSON" > /tmp/gsa.json
           echo "GOOGLE_SERVICE_ACCOUNT_JSON=/tmp/gsa.json" >> $GITHUB_ENV
 
       - name: Run Content Factory

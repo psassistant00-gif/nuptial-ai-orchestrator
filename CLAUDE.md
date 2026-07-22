@@ -1,5 +1,11 @@
 # PSPL Nuptial AI Orchestrator — CLAUDE.md
 
+> **Read `PROJECT_VISION.md` first.** This repository is Layer 2 (the
+> operational Wedding OS) of the larger PSPL AI Operating System. It is not an
+> isolated CRM, and it should not become another AI framework — Hermes (Layer
+> 1, external VPS) is the orchestration/AI brain. `PROJECT_CONTEXT.md` holds
+> the current-phase rules.
+
 ## Project Purpose
 
 This is the AI operating system for **PS Premier Luxury (PSPL)** — a luxury wedding company in India. The system orchestrates a Ministry of Experts (specialist agents), reusable skills, and strict human validation zones across the Hermes orchestration layer.
