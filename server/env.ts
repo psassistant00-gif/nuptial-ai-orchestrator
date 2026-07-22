@@ -9,6 +9,9 @@ const requiredProductionEnv = [
 ] as const;
 
 const optionalIntegrationEnv = [
+  "ANTHROPIC_API_KEY",
+  "HERMES_SERVICE_TOKEN",
+  "ENABLE_HERMES_BRIDGE",
   "TELEGRAM_BOT_TOKEN_CEO",
   "TELEGRAM_BOT_TOKEN_TEAM",
   "TELEGRAM_BOT_TOKEN_CLIENT",

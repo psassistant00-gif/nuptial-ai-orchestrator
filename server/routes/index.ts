@@ -8,13 +8,14 @@ import { registerLegacyRoutes } from "./legacy";
 import { registerConsultationRoutes } from "./consultation";
 import { agentsRouter } from "./agents";
 import { registerAgentActionRoutes } from "./agentActions";
+import { requireAuth } from "../middleware/auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
   });
 
-  app.use("/api/agents", agentsRouter);
+  app.use("/api/agents", requireAuth, agentsRouter);
 
   registerAdminRoutes(app);
   registerCoreRoutes(app);
