@@ -9,6 +9,8 @@ import { registerConsultationRoutes } from "./consultation";
 import { agentsRouter } from "./agents";
 import { registerAgentActionRoutes } from "./agentActions";
 import { requireAuth } from "../middleware/auth";
+import { requireServiceAuth } from "../middleware/serviceAuth";
+import { bridgeRouter } from "./bridge";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/health", (_req, res) => {
@@ -16,6 +18,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.use("/api/agents", requireAuth, agentsRouter);
+
+  // Hermes read-only bridge — fail closed: mounted only when explicitly
+  // enabled AND a service token exists (docs/HERMES_WEDDING_OS_BRIDGE_PLAN.md).
+  if (process.env.ENABLE_HERMES_BRIDGE === "true" && process.env.HERMES_SERVICE_TOKEN) {
+    app.use("/api/bridge", requireServiceAuth, bridgeRouter);
+  }
 
   registerAdminRoutes(app);
   registerCoreRoutes(app);
