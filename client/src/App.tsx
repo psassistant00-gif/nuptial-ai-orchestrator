@@ -11,7 +11,6 @@ import Analytics from "@/pages/analytics";
 import Leads from "@/pages/leads";
 import AdminPL from "@/pages/admin-pl";
 import DailySummaryPage from "@/pages/daily-summary";
-import AdminSecurityPage from "@/pages/admin-security";
 import GuestManagement from "@/pages/guest-management";
 import VendorDirectory from "@/pages/vendor-directory";
 import TaskManagement from "@/pages/task-management";
@@ -32,10 +31,6 @@ function Router() {
       <Route path="/terms" component={TermsOfService} />
       <Route path="/strategy-session" component={StrategySessionPage} />
       <Route path="/login" component={Login} />
-      <Route path="/signup">
-        <NotFound />
-      </Route>
-      
       <Route path="/admin">
         <ProtectedRoute requiredRole="admin">
           <AdminPanel />
@@ -45,12 +40,6 @@ function Router() {
       <Route path="/admin-pl">
         <ProtectedRoute requiredRole="admin">
           <AdminPL />
-        </ProtectedRoute>
-      </Route>
-      
-      <Route path="/admin/security">
-        <ProtectedRoute requiredRole="admin">
-          <AdminSecurityPage />
         </ProtectedRoute>
       </Route>
       
@@ -96,10 +85,6 @@ function Router() {
         </ProtectedRoute>
       </Route>
       
-      <Route path="/sol">
-        <NotFound />
-      </Route>
-      
       <Route path="/guests">
         <ProtectedRoute>
           <GuestManagement />
@@ -118,10 +103,6 @@ function Router() {
         </ProtectedRoute>
       </Route>
       
-      <Route path="/telegram-setup">
-        <NotFound />
-      </Route>
-      
       <Route path="/dashboard">
         <ProtectedRoute>
           <Dashboard />
@@ -132,14 +113,6 @@ function Router() {
         <ProtectedRoute>
           <Dashboard />
         </ProtectedRoute>
-      </Route>
-      
-      <Route path="/role-test">
-        <NotFound />
-      </Route>
-      
-      <Route path="/client-portal">
-        <NotFound />
       </Route>
       
       <Route component={NotFound} />

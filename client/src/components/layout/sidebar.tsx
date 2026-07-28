@@ -115,25 +115,6 @@ export default function Sidebar() {
       roles: ["admin", "partner", "wedding_planner_executive"],
       disabled: false 
     },
-    { 
-      icon: Shield, 
-      label: "Security Center", 
-      path: "/admin/security", 
-      permission: "canAccessAdmin",
-      roles: ["admin"],
-      disabled: false,
-      badge: "SECURE"
-    },
-    { 
-      icon: MessageCircle, 
-      label: "Telegram Setup", 
-      path: "/telegram-setup", 
-      permission: "canAccessAdmin",
-      roles: ["admin"],
-      disabled: false,
-      badge: "BOT",
-      feature: "labs"
-    },
   ];
 
   const filteredNavigationItems = navigationItems.filter(item => {
