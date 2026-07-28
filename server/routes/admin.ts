@@ -27,11 +27,35 @@ export function registerAdminRoutes(app: Express) {
       }
     }
 
+    // Hermes bridge status — booleans and a timestamp only, no secrets
+    const bridgeEnabled = process.env.ENABLE_HERMES_BRIDGE === "true";
+    const bridgeTokenConfigured = Boolean(process.env.HERMES_SERVICE_TOKEN);
+    let lastFounderBriefAt: string | null = null;
+    if (bridgeEnabled && bridgeTokenConfigured) {
+      try {
+        const logs = await storage.getActivityLogsByEntity("bridge", "hermes");
+        const latest = logs
+          .filter((l) => l.action === "bridge:founder-brief" && l.createdAt)
+          .sort(
+            (a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime(),
+          )[0];
+        lastFounderBriefAt = latest?.createdAt ? new Date(latest.createdAt).toISOString() : null;
+      } catch {
+        // status reporting must never fail the health endpoint
+      }
+    }
+
     res.json({
       readyForProduction: envStatus.readyForProduction && dbConnected,
       missingEnvVars: envStatus.missingRequired,
       dbConnected,
       nodeEnv: envStatus.nodeEnv,
+      bridge: {
+        enabled: bridgeEnabled,
+        tokenConfigured: bridgeTokenConfigured,
+        mounted: bridgeEnabled && bridgeTokenConfigured,
+        lastFounderBriefAt,
+      },
       // extended detail
       port: envStatus.port,
       required: envStatus.required,
