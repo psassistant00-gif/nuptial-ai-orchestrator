@@ -5,6 +5,7 @@ import {
   tasks, files, leadsPipeline, budgetItems, payments, pnlEntries, activityLogs,
   consultationLeads,
   agentActions,
+  psplLeads, paymentSchedule, budgets as budgetsTable, aiNotes,
   type User, type InsertUser, type Wedding, type InsertWedding,
   type Event, type InsertEvent, type Guest, type InsertGuest,
   type Vendor, type InsertVendor, type Task, type InsertTask,
@@ -16,6 +17,10 @@ import {
   type GuestEvent, type InsertGuestEvent,
   type ConsultationLead, type InsertConsultationLead,
   type AgentAction, type InsertAgentAction,
+  type PsplLead, type InsertPsplLead,
+  type PaymentSchedule, type InsertPaymentSchedule,
+  type Budget, type InsertBudget,
+  type AiNote, type InsertAiNote,
 } from "@shared/schema";
 import { eq, and, desc, ne } from "drizzle-orm";
 import type { IStorage } from "./storage";
@@ -452,5 +457,141 @@ export class DatabaseStorage implements IStorage {
     if (executedAt !== undefined) updates.executedAt = executedAt;
     const result = await db.update(agentActions).set(updates).where(eq(agentActions.id, id)).returning();
     return result[0];
+  }
+
+  // ─── V1 PSPL CRM Leads ──────────────────────────────────────────────────────
+  async createPsplLead(data: InsertPsplLead): Promise<PsplLead> {
+    const result = await db.insert(psplLeads).values(data).returning();
+    return result[0];
+  }
+
+  async getPsplLeads(filters?: { status?: string; temperature?: string }): Promise<PsplLead[]> {
+    const rows: PsplLead[] = await db.select().from(psplLeads).orderBy(desc(psplLeads.createdAt));
+    let out = rows;
+    if (filters?.status) out = out.filter((l: PsplLead) => l.status === filters.status);
+    if (filters?.temperature) out = out.filter((l: PsplLead) => l.leadTemperature === filters.temperature);
+    return out;
+  }
+
+  async getPsplLead(id: number): Promise<PsplLead | undefined> {
+    const result = await db.select().from(psplLeads).where(eq(psplLeads.id, id));
+    return result[0];
+  }
+
+  async updatePsplLead(id: number, data: Partial<InsertPsplLead>): Promise<PsplLead> {
+    const result = await db.update(psplLeads).set(data).where(eq(psplLeads.id, id)).returning();
+    if (!result[0]) throw new Error(`PsplLead ${id} not found`);
+    return result[0];
+  }
+
+  async deletePsplLead(id: number): Promise<void> {
+    await db.delete(psplLeads).where(eq(psplLeads.id, id));
+  }
+
+  // ─── Payment Schedules ───────────────────────────────────────────────────────
+  async createPaymentSchedule(data: InsertPaymentSchedule): Promise<PaymentSchedule> {
+    const result = await db.insert(paymentSchedule).values(data).returning();
+    return result[0];
+  }
+
+  async getPaymentSchedules(filters?: { weddingId?: number; leadId?: number }): Promise<PaymentSchedule[]> {
+    const rows: PaymentSchedule[] = await db.select().from(paymentSchedule).orderBy(desc(paymentSchedule.createdAt));
+    let out = rows;
+    if (filters?.weddingId !== undefined) out = out.filter((p: PaymentSchedule) => p.weddingId === filters.weddingId);
+    if (filters?.leadId !== undefined) out = out.filter((p: PaymentSchedule) => p.leadId === filters.leadId);
+    return out;
+  }
+
+  async updatePaymentSchedule(id: number, data: Partial<InsertPaymentSchedule>): Promise<PaymentSchedule> {
+    const result = await db.update(paymentSchedule).set(data).where(eq(paymentSchedule.id, id)).returning();
+    if (!result[0]) throw new Error(`PaymentSchedule ${id} not found`);
+    return result[0];
+  }
+
+  // ─── Budget Summaries ────────────────────────────────────────────────────────
+  async createBudget(data: InsertBudget): Promise<Budget> {
+    const result = await db.insert(budgetsTable).values(data).returning();
+    return result[0];
+  }
+
+  async getBudgetSummary(weddingId: number): Promise<Budget | undefined> {
+    const result = await db.select().from(budgetsTable).where(eq(budgetsTable.weddingId, weddingId));
+    return result[0];
+  }
+
+  async upsertBudget(weddingId: number, data: Partial<InsertBudget>): Promise<Budget> {
+    const existing = await this.getBudgetSummary(weddingId);
+    if (existing) {
+      const result = await db.update(budgetsTable).set({ ...data, updatedAt: new Date() }).where(eq(budgetsTable.weddingId, weddingId)).returning();
+      return result[0];
+    }
+    return this.createBudget({ weddingId, ...data } as InsertBudget);
+  }
+
+  // ─── AI Notes ───────────────────────────────────────────────────────────────
+  async createAiNote(data: InsertAiNote): Promise<AiNote> {
+    const result = await db.insert(aiNotes).values(data).returning();
+    return result[0];
+  }
+
+  async getAiNotes(filters?: { weddingId?: number; leadId?: number }): Promise<AiNote[]> {
+    const rows: AiNote[] = await db.select().from(aiNotes).orderBy(desc(aiNotes.createdAt));
+    let out = rows;
+    if (filters?.weddingId !== undefined) out = out.filter((n: AiNote) => n.linkedWeddingId === filters.weddingId);
+    if (filters?.leadId !== undefined) out = out.filter((n: AiNote) => n.linkedLeadId === filters.leadId);
+    return out;
+  }
+
+  // ─── Dashboard ───────────────────────────────────────────────────────────────
+  async getDashboardSummary() {
+    const allWeddings: Wedding[] = await db.select().from(weddings);
+    const activeWeddings = allWeddings.filter((w: Wedding) => w.status !== "completed" && w.status !== "archived");
+    const allPsplLeads: PsplLead[] = await db.select().from(psplLeads).orderBy(desc(psplLeads.createdAt));
+    const activeLeads = allPsplLeads.filter((l: PsplLead) => l.status !== "won" && l.status !== "lost");
+    const hotLeads = allPsplLeads.filter((l: PsplLead) => l.leadTemperature === "hot");
+    const allPS: PaymentSchedule[] = await db.select().from(paymentSchedule);
+    const today = new Date().toISOString().split("T")[0];
+    const overduePayments = allPS.filter((p: PaymentSchedule) => p.status === "pending" && p.dueDate && p.dueDate < today);
+    const pendingPayments = allPS.filter((p: PaymentSchedule) => p.status === "pending");
+    const allTasks: Task[] = await db.select().from(tasks);
+    const openTasks = allTasks.filter((t: Task) => t.status !== "completed");
+    const highPriorityTasks = openTasks.filter((t: Task) => t.priority === "high").slice(0, 5);
+    return {
+      activeWeddingsCount: activeWeddings.length,
+      activeLeadsCount: activeLeads.length,
+      hotLeadsCount: hotLeads.length,
+      pendingPaymentsTotal: pendingPayments.reduce((sum: number, p: PaymentSchedule) => sum + ((p.amount ?? 0) - (p.paidAmount ?? 0)), 0),
+      overduePaymentsTotal: overduePayments.reduce((sum: number, p: PaymentSchedule) => sum + ((p.amount ?? 0) - (p.paidAmount ?? 0)), 0),
+      openTasksCount: openTasks.length,
+      recentLeads: allPsplLeads.slice(0, 5),
+      overduePayments: overduePayments.slice(0, 5),
+      highPriorityTasks,
+    };
+  }
+
+  async getFounderDashboard() {
+    const allWeddings: Wedding[] = await db.select().from(weddings);
+    const allPsplLeads: PsplLead[] = await db.select().from(psplLeads);
+    const allPS: PaymentSchedule[] = await db.select().from(paymentSchedule);
+    const today = new Date();
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split("T")[0];
+    const revenueThisMonth = allPS
+      .filter((p: PaymentSchedule) => p.status === "paid" && p.createdAt && p.createdAt.toISOString().split("T")[0] >= monthStart)
+      .reduce((sum: number, p: PaymentSchedule) => sum + (p.paidAmount ?? 0), 0);
+    const pendingPaymentsTotal = allPS
+      .filter((p: PaymentSchedule) => p.status === "pending")
+      .reduce((sum: number, p: PaymentSchedule) => sum + ((p.amount ?? 0) - (p.paidAmount ?? 0)), 0);
+    const clientRisks = allWeddings.filter((w: Wedding) => w.riskNotes && w.riskNotes.trim() !== "");
+    const fourteenDaysAgo = new Date(today);
+    fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+    const fourteenDaysAgoStr = fourteenDaysAgo.toISOString().split("T")[0];
+    const deadLeads = allPsplLeads.filter((l: PsplLead) =>
+      l.status !== "won" && l.status !== "lost" &&
+      (!l.nextFollowUpDate || l.nextFollowUpDate < fourteenDaysAgoStr)
+    );
+    const highValueOpportunities = allPsplLeads.filter((l: PsplLead) =>
+      l.leadTemperature === "hot" && l.budgetMax && l.budgetMax >= 1500000
+    );
+    return { revenueThisMonth, pendingPaymentsTotal, clientRisks, deadLeads, highValueOpportunities };
   }
 }
