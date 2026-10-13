@@ -211,10 +211,7 @@ export default function Login() {
           
           <div className="mt-6 text-center">
             <p className="text-xs text-gray-500 mb-2">
-              New team member?{" "}
-              <a href="/signup" className="text-blue-600 hover:underline font-medium">
-                Create your account
-              </a>
+              New team member? Ask an admin to create your account.
             </p>
             <p className="text-xs text-gray-400 mt-1">
               Powered by secure email authentication
