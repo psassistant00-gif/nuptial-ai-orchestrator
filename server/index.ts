@@ -49,10 +49,14 @@ const limiter = rateLimit({
   legacyHeaders: false,
   skip: (req) => {
     // Skip rate limiting for static assets and health checks
-    return req.url.startsWith('/api/health') || 
+    return req.url.startsWith('/api/health') ||
            req.url.startsWith('/assets/') ||
            req.url.startsWith('/@vite/') ||
-           req.url.startsWith('/node_modules/');
+           req.url.startsWith('/node_modules/') ||
+           // Guest Experience: a whole wedding shares one venue/hotel Wi-Fi IP, so a per-IP
+           // cap would lock guests out. These routes use per-token limits instead.
+           (process.env.ENABLE_GUEST_EXPERIENCE === 'true' &&
+             (req.url.startsWith('/api/g/') || req.url.startsWith('/api/ge/files/')));
   }
 });
 app.use(limiter);
@@ -96,8 +100,12 @@ app.use((req, res, next) => {
   res.on("finish", () => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
+      // Guest links carry a credential in the path, and Guest Experience responses hold
+      // personal data and raw links, so redact the token and never log those bodies.
+      const isGuestExperience = path.startsWith("/api/g/") || path.startsWith("/api/ge/");
+      const loggedPath = path.replace(/^\/api\/g\/[A-Za-z0-9_-]{20,}/, "/api/g/[token]");
+      let logLine = `${req.method} ${loggedPath} ${res.statusCode} in ${duration}ms`;
+      if (capturedJsonResponse && !isGuestExperience) {
         const sanitizedResponse = sanitizeLogData(capturedJsonResponse);
         logLine += ` :: ${JSON.stringify(sanitizedResponse)}`;
       }

@@ -575,3 +575,6 @@ export type Budget = typeof budgets.$inferSelect;
 export type InsertBudget = z.infer<typeof insertBudgetSchema>;
 export type AiNote = typeof aiNotes.$inferSelect;
 export type InsertAiNote = z.infer<typeof insertAiNoteSchema>;
+
+// Guest Experience module (docs/GUEST_EXPERIENCE_SPEC.md)
+export * from "./guestExperienceSchema";

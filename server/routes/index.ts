@@ -11,6 +11,7 @@ import { registerAgentActionRoutes } from "./agentActions";
 import { requireAuth } from "../middleware/auth";
 import { requireServiceAuth } from "../middleware/serviceAuth";
 import { bridgeRouter } from "./bridge";
+import { mountGuestExperience } from "../guestExperience";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/health", (_req, res) => {
@@ -32,6 +33,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerLegacyRoutes(app);
   registerConsultationRoutes(app);
   registerAgentActionRoutes(app);
+
+  // Guest Experience module: mounts only when ENABLE_GUEST_EXPERIENCE=true (docs/GUEST_EXPERIENCE_SPEC.md).
+  await mountGuestExperience(app);
 
   return createServer(app);
 }
