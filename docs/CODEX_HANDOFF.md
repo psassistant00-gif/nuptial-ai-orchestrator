@@ -6,7 +6,7 @@ Repo `github.com/psassistant00-gif/nuptial-ai-orchestrator`, branch `claude/gues
 1. `npm ci`; Postgres 16; create DB `nuptial_test`; `psql -f migrations/000N_*.sql` for 0001..0009 in order (twice for 0006-0009 to prove idempotency).
 2. `npx tsc --noEmit` and `npx vitest run` (author: clean, 116 passed).
 3. `npm run e2e:stack` (fake GoTrue on 54399 + app on 5051) and `npm run e2e:journey` (author: 27/27 before the dependency upgrade; **not re-run since**).
-4. `npm audit --omit=dev` (author: 2 remaining, zod family).
+4. `npm audit --omit=dev` (author: 2 remaining, both high, zod family).
 Read first: EXECUTION_LOG.md, SECURITY_REVIEW.md, BACKLOG.md, PILOT_DEPLOYMENT.md, INFRASTRUCTURE_OPTIONS.md, DATA_RETENTION_PROPOSAL.md, BACKUP_ROLLBACK.md.
 
 ## Please attack these first

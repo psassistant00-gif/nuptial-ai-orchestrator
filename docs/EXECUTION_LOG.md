@@ -9,7 +9,7 @@ Append-only. Newest first. Every entry states what was run and what it showed. "
 |---|---|
 | `npx vitest run` | 5 files, **116 passed** |
 | `npx tsc --noEmit` | clean |
-| Dependency advisories | 27 (5 critical, 11 high) to **2** (zod, zod-validation-error; zod 4 migration deferred, 1 MB body limit mitigates). Targeted upgrades only; `npm audit fix` itself crashes in this npm, and `--force` was not used |
+| Dependency advisories | 27 (5 critical, 11 high) to **2** (both HIGH: zod memory-exhaustion advisory and zod-validation-error; zod 4 migration deferred; 1 MB body limit only partly mitigates). Targeted upgrades only; `npm audit fix` itself crashes in this npm, and `--force` was not used |
 | drizzle-orm 0.45.4 | DatabaseStorage smoke test on real Postgres 16 (create/read/update across core tables) |
 
 **Built:** RSVP change history endpoint and planner History/override UI; replies locked after the last wedding day (409); vendor-cost/margin non-exposure test; body limits; demo wedding upgraded (7 events, payment schedule, internal vendor costs; idempotent, tested). Docs added: INFRASTRUCTURE_OPTIONS, DATA_RETENTION_PROPOSAL, BACKUP_ROLLBACK, CODEX_HANDOFF.

@@ -21,7 +21,7 @@ Status values: **Done** = code + passing test/E2E run. **Built, untested live** 
 | 2 | Staging deploy (Railway + Supabase), apply 0001-0009, set env, run `docs/PILOT_DEPLOYMENT.md` section A | **Blocked**: approval for spend/access |
 | 3 | Supabase Storage bucket + live photo upload test | **Blocked**: needs bucket + keys |
 | 4 | Production-mode (NODE_ENV=production) browser run of the journey (CSP/HSTS) | Open: blocked in this session by a tool hook; command in EXECUTION_LOG |
-| 5 | Dependency advisories | **Done** 27 to 2 (zod, zod-validation-error accepted); E2E re-run after upgrade pending (hook-blocked) |
+| 5 | Dependency advisories | **Mostly done** 27 to 2 HIGH (zod, zod-validation-error): zod 4 migration needed before production; E2E re-run after upgrade pending (hook-blocked) |
 | 6 | Guest data retention (90 days proposed, `docs/DATA_RETENTION_PROPOSAL.md`) + privacy notice | Open: counsel; deletion job not built |
 | 7 | **FROZEN** Guest app: photos/moments, games, leaderboard screens (API exists, UI not built); service worker / offline (icons now exist, `client/public/guest-icon-*.png`) | Open |
 | 8 | **FROZEN** Planner RSVP AI inbox screen | Frozen |
