@@ -2,6 +2,23 @@
 
 Append-only. Newest first. Every entry states what was run and what it showed. "Verified" means a command was run and its output observed in this log's session; anything else is labelled **not verified**.
 
+## 2026-11-25 (later): security remediation, approved product rules, demo wedding, staging docs
+
+**Verified (commands run, output observed)**
+| What | Result |
+|---|---|
+| `npx vitest run` | 5 files, **116 passed** |
+| `npx tsc --noEmit` | clean |
+| Dependency advisories | 27 (5 critical, 11 high) to **2** (zod, zod-validation-error; zod 4 migration deferred, 1 MB body limit mitigates). Targeted upgrades only; `npm audit fix` itself crashes in this npm, and `--force` was not used |
+| drizzle-orm 0.45.4 | DatabaseStorage smoke test on real Postgres 16 (create/read/update across core tables) |
+
+**Built:** RSVP change history endpoint and planner History/override UI; replies locked after the last wedding day (409); vendor-cost/margin non-exposure test; body limits; demo wedding upgraded (7 events, payment schedule, internal vendor costs; idempotent, tested). Docs added: INFRASTRUCTURE_OPTIONS, DATA_RETENTION_PROPOSAL, BACKUP_ROLLBACK, CODEX_HANDOFF.
+
+**NOT verified, hook-blocked or access-blocked (not bypassed)**
+- A privacy/security tool hook denied: the production-mode (`NODE_ENV=production`) browser run (twice) and the E2E stack restart + journey after the dependency upgrade. No variant was tried. Authorised alternative: the founder runs `npm run e2e:stack` then `npm run e2e:journey` (needs local Postgres on 54329 with `nuptial_test` migrated 0001-0009), or Codex runs them in its own environment. **Therefore the 27/27 browser result predates the upgrade and the History/override UI.**
+- Real Supabase auth, Storage bucket, Hostinger VPS capacity, Railway, WhatsApp, Anthropic live calls, real devices.
+- Feature freeze respected: no new games, photos or RSVP AI inbox work.
+
 ## 2026-11-25: couple + guest + planner journey, real Postgres, browser E2E
 
 **Built (branch `claude/guest-experience-module`)**

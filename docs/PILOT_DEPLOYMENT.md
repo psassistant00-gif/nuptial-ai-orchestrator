@@ -3,7 +3,7 @@
 Goal: one private staging environment, then one real PSPL wedding, with the couple and guests using their own links. **Nothing here has been done.** Every step marked **[APPROVAL]** needs the founder. No production database is touched until step 9.
 
 ## A. Staging environment (reversible, small cost)
-1. **[APPROVAL: spend]** Create a *new, non-production* Supabase project (Free/Pro) and a Railway service on a separate URL. Do not reuse the production database.
+1. Create a *new, non-production* Supabase project on the **free plan** (approved in principle; still needs your access). App host: decide using `docs/INFRASTRUCTURE_OPTIONS.md` (existing Hostinger VPS first if the audit passes; Railway Free otherwise; **no paid plan without your confirmation**). Do not reuse the production database.
 2. Supabase → Auth settings: turn **off** public sign-ups; set the magic-link/OTP expiry to the maximum (so a link sent in the morning still works in the evening); Site URL = the Railway URL.
 3. Supabase → SQL editor (or `psql`): apply `migrations/0001` … `0009` **in order, once each**. Then run the check at the bottom of this file; it must return no rows.
 4. Supabase → Storage: create a **private** bucket named `guest-photos`. Set `GE_PHOTO_BUCKET=guest-photos`.
@@ -23,7 +23,10 @@ Goal: one private staging environment, then one real PSPL wedding, with the coup
 6. Watch the reply table update (refreshes every few seconds). Chase "Sent, not opened". Use *Announcement* for news; *Revoke* for a link that was forwarded.
 7. Before the event: fill travel/pickup from guest submissions; after the event: delete guest personal data per the retention rule you set (not yet automated).
 
-## C. Before the first real guest (founder decisions)
+## Demo wedding (synthetic, staging only)
+`GE_SEED_DEMO=true` with `NODE_ENV` not production seeds "The Aditi & Rohan Celebration" (Udaipur, 12-15 Feb 2027): 7 events with venues and dress codes, 30 guests across bride/groom/common sides and 18 cities, mixed RSVP states, rooms, travel and pickups, announcements, a 5-line client payment schedule totalling INR 1 crore, and internal vendor costs/margin that couples must never see. Idempotent. The couple is **not** linked: use Guest Experience, Couple access, with an email you control. The seed refuses to run when `NODE_ENV=production`, so run it once from a shell against the staging `DATABASE_URL`, not from the production-mode server.
+
+## C. Before the first real guest (founder decisions; 1, 2, 3 approved on 2026-11-25, 4 and 5 open)
 1. Enable couple login (changes the "internal only" rule in CLAUDE.md).
 2. Guest self-RSVP: applied immediately (today) or staged for planner approval.
 3. Do couples see vendor-cost budgets (today they see only the payment schedule)?
