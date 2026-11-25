@@ -712,9 +712,10 @@ describe("demo seed", () => {
     const token = again.demoLinks[0].url.split("/g/")[1];
     const view = (await as(token).get().expect(200)).body;
     expect(view.wedding.title).toBe(DEMO_TITLE);
-    expect(view.events.map((e: any) => e.name)).toEqual(["Welcome Dinner", "Haldi", "Sangeet", "Wedding Ceremony", "Wedding Reception"]);
+    expect(view.events.map((e: any) => e.name)).toEqual(["Welcome Dinner", "Haldi", "Mehendi & Poolside Lunch", "Sangeet", "Wedding Ceremony", "Wedding Reception", "Farewell Brunch"]);
     expect(view.events[0]).toMatchObject({ dressCode: "Indian Chic", date: "2027-02-12" });
-    expect(view.events[4]).toMatchObject({ date: "2027-02-14" });
+    expect(view.events[5]).toMatchObject({ date: "2027-02-14" });
+    expect(view.events[6]).toMatchObject({ name: "Farewell Brunch", date: "2027-02-15" });
     expect(view.unreadAnnouncements).toBe(2);
     const games = (await as(token).get("/games").expect(200)).body;
     expect(games).toHaveLength(2);
@@ -722,6 +723,15 @@ describe("demo seed", () => {
 
     const overview = (await request(app).get(`/api/ge/weddings/${first.weddingId}/overview`).expect(200)).body;
     expect(overview.rsvp).toMatchObject({ invited: 30, confirmed: 18, declined: 3, pending: 9 });
+
+    // Business layer: created once, and the couple is not linked (planner invites them).
+    const w = (await storage.getWeddings()).find((x) => x.title === DEMO_TITLE)!;
+    expect(w.clientId ?? null).toBeNull();
+    const pay = await storage.getPaymentSchedules({ weddingId: w.id });
+    expect(pay).toHaveLength(5);
+    expect(pay.reduce((a, p) => a + p.amount, 0)).toBe(10000000);
+    expect(await storage.getVendorsByWedding(w.id)).toHaveLength(3);
+    expect((await storage.getEventsByWedding(w.id)).filter((e) => e.name === "Farewell Brunch")).toHaveLength(1);
   });
 
   it("refuses to seed in production", async () => {

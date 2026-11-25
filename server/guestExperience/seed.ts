@@ -138,6 +138,8 @@ export async function seedGuestDemo(deps: { core: IStorage; repo: GeRepo; servic
     await repo.createPost({ weddingId, guestId: guests[8].id, body: "So excited to finally meet Aditi's side of the family!" });
   }
 
+  await ensureBusinessLayer(core, repo, weddingId);
+
   // Always (re)issue links for two demo guests so a fresh set of URLs is printed.
   const guests = await core.getGuestsByWedding(weddingId);
   const demo = guests.filter((g) => g.name === "Priya Mehra" || g.name === "Arjun Kapoor");
@@ -147,4 +149,54 @@ export async function seedGuestDemo(deps: { core: IStorage; repo: GeRepo; servic
     demoLinks.push({ name: g.name, url: l.url });
   }
   return { weddingId, guestCount: guests.length, created, demoLinks };
+}
+
+/**
+ * Idempotent: adds what a planner needs to see on a complete destination wedding
+ * (extra events, client-facing payment schedule, internal vendor costs). Each piece
+ * is created only if missing, so it also upgrades an older demo. All figures are invented.
+ * The couple is deliberately NOT linked here: the planner invites them through the real
+ * "Couple access" flow, using an email the founder controls.
+ */
+async function ensureBusinessLayer(core: IStorage, repo: GeRepo, weddingId: number) {
+  const events = await core.getEventsByWedding(weddingId);
+  const extra = [
+    { name: "Mehendi & Poolside Lunch", day: 2, startTime: "13:30", endTime: "16:30", venue: "The Palace Pool Terrace", dressCode: "Pastel Indian", description: "Henna artists, live ghazals and a long lunch above the lake. Shade and cold drinks all afternoon." },
+    { name: "Farewell Brunch", day: 4, startTime: "10:30", endTime: "13:00", venue: "The Lakeside Courtyard", dressCode: "Relaxed Resort", description: "A slow goodbye brunch. Airport and station transfers leave from the porch every thirty minutes." },
+  ];
+  for (const e of extra) {
+    if (events.some((x) => x.name === e.name)) continue;
+    const ev = await core.createEvent({ weddingId, name: e.name, day: e.day, startTime: e.startTime, endTime: e.endTime, expectedGuests: 30, status: "planned" });
+    await repo.upsertEventDetails({ eventId: ev.id, weddingId, venue: e.venue, dressCode: e.dressCode, description: e.description, mapUrl: null });
+    for (const g of await core.getGuestsByWedding(weddingId)) {
+      if (g.rsvpStatus === "confirmed") await core.createGuestEvent({ guestId: g.id, eventId: ev.id, attending: true });
+    }
+  }
+
+  // Client-facing payment schedule (the couple sees this).
+  if ((await core.getPaymentSchedules({ weddingId })).length === 0) {
+    const rows = [
+      { type: "advance", description: "Booking advance", amount: 1500000, paidAmount: 1500000, dueDate: "2026-09-15", status: "paid" },
+      { type: "installment", description: "Venue and hospitality instalment", amount: 2500000, paidAmount: 2500000, dueDate: "2026-11-01", status: "paid" },
+      { type: "installment", description: "Design and decor instalment", amount: 2000000, paidAmount: 0, dueDate: "2026-12-20", status: "pending" },
+      { type: "installment", description: "Guest travel and logistics instalment", amount: 1500000, paidAmount: 0, dueDate: "2027-01-10", status: "pending" },
+      { type: "final", description: "Final balance, due one week before the wedding", amount: 2500000, paidAmount: 0, dueDate: "2027-02-05", status: "pending" },
+    ];
+    for (const r of rows) await core.createPaymentSchedule({ weddingId, ...r } as any);
+  }
+
+  // Internal procurement data (must never reach the couple): vendors, costs, margin.
+  if ((await core.getVendorsByWedding(weddingId)).length === 0) {
+    const vendors = [
+      { name: "Aravali Banquets & Catering (demo)", category: "Catering", contactPerson: "Demo Contact", phone: "0000000001", email: "catering@example.com", status: "confirmed", cost: 3200000, paid: 1600000 },
+      { name: "Marigold Studio Decor (demo)", category: "Decoration", contactPerson: "Demo Contact", phone: "0000000002", email: "decor@example.com", status: "contracted", cost: 2600000, paid: 800000 },
+      { name: "Lens & Lantern Films (demo)", category: "Photography", contactPerson: "Demo Contact", phone: "0000000003", email: "photo@example.com", status: "confirmed", cost: 900000, paid: 300000 },
+    ];
+    for (const v of vendors) {
+      const created = await core.createVendor({ name: v.name, category: v.category, contactPerson: v.contactPerson, phone: v.phone, email: v.email, status: v.status, notes: "DEMO DATA. Internal rate, not for the couple." } as any);
+      await core.assignVendorToWedding(weddingId, created.id);
+      await core.createBudgetItem({ weddingId, vendorId: created.id, category: v.category.toLowerCase(), description: `${v.category} (internal cost)`, estimatedCost: v.cost, actualCost: v.cost, paidAmount: v.paid, status: "approved", paymentStatus: v.paid >= v.cost ? "paid" : "partial", notes: "Internal procurement cost" } as any);
+    }
+    await core.upsertBudget(weddingId, { totalClientBudget: 10000000, planningFee: 1500000, planningFeePaid: 1500000, vendorBudget: 6700000, totalVendorPaid: 2700000, totalVendorDue: 4000000, profitMargin: 1800000, notes: "DEMO DATA. Internal margin, never shown to the couple." } as any);
+  }
 }
