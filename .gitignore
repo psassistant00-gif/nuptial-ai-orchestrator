@@ -8,3 +8,8 @@ vite.config.ts.*
 *.tar.gz
 __pycache__/
 *.pyc
+
+# Guest photo uploads (local storage adapter)
+storage/guest-photos/
+# e2e screenshots
+e2e/shots/

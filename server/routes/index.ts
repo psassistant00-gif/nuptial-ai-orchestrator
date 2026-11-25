@@ -49,9 +49,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       "/api/couple-invites",
       requireAuth,
       createInviteRouter(async (email, redirectTo) => {
-        const { data, error } = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo } });
-        const link = data?.properties?.action_link;
-        return error || !link ? { error: error?.message || "No link returned" } : { link };
+        // The page at redirectTo exchanges token_hash for a session with verifyOtp, so no Supabase
+        // redirect-URL allow-list is needed and a link-preview fetch cannot consume the token.
+        const { data, error } = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email });
+        const hashed = data?.properties?.hashed_token;
+        return error || !hashed
+          ? { error: error?.message || "No token returned" }
+          : { link: `${redirectTo}?token_hash=${encodeURIComponent(hashed)}&type=magiclink` };
       }),
     );
   }

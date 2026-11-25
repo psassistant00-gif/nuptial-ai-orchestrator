@@ -8,6 +8,13 @@ const requiredProductionEnv = [
   "ADMIN_EMAILS",
 ] as const;
 
+const guestModuleEnv = [
+  "ENABLE_GUEST_EXPERIENCE",
+  "ENABLE_COUPLE_PORTAL",
+  "PUBLIC_BASE_URL",
+  "GE_SIGNING_SECRET",
+] as const;
+
 const optionalIntegrationEnv = [
   "ANTHROPIC_API_KEY",
   "HERMES_SERVICE_TOKEN",
@@ -32,6 +39,13 @@ export function getEnvironmentStatus() {
     configured: Boolean(process.env[name]),
   }));
 
+  // Required only when the module is switched on: reported separately so a flag-off deploy is not "unready".
+  const guestOn = process.env.ENABLE_GUEST_EXPERIENCE === "true" || process.env.ENABLE_COUPLE_PORTAL === "true";
+  const guestModule = guestModuleEnv.map((name) => ({ name, configured: Boolean(process.env[name]) }));
+  const missingForGuestModule = guestOn
+    ? guestModule.filter((i) => (i.name === "PUBLIC_BASE_URL" || i.name === "GE_SIGNING_SECRET") && !i.configured).map((i) => i.name)
+    : [];
+
   const missingRequired = required
     .filter((item) => !item.configured)
     .map((item) => item.name);
@@ -39,7 +53,9 @@ export function getEnvironmentStatus() {
   return {
     nodeEnv: process.env.NODE_ENV || "development",
     port: process.env.PORT || "5000",
-    readyForProduction: missingRequired.length === 0,
+    readyForProduction: missingRequired.length === 0 && missingForGuestModule.length === 0,
+    guestModule,
+    missingForGuestModule,
     missingRequired,
     required,
     optional,

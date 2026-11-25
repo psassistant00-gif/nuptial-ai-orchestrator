@@ -91,6 +91,14 @@ export default function Sidebar() {
       roles: ["admin", "partner", "wedding_planner_executive"],
       disabled: false 
     },
+    ...(featureFlags.guestExperience ? [{
+      icon: Users,
+      label: "Guest Experience",
+      path: "/workspace/guest-experience",
+      permission: "canViewGuests",
+      roles: ["admin", "partner", "wedding_planner_executive"],
+      disabled: false
+    }] : []),
     { 
       icon: Handshake, 
       label: "Vendor Directory", 

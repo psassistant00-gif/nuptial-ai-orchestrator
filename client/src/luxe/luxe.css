@@ -1,0 +1,35 @@
+/* Self-hosted fonts (CSP allows only 'self'). Imported only by the couple and guest bundles. */
+@import "@fontsource/cormorant-garamond/500.css";
+@import "@fontsource/cormorant-garamond/600.css";
+@import "@fontsource/cormorant-garamond/500-italic.css";
+
+.luxe {
+  --lx-bg: #F8F5EF; --lx-surface: #FFFFFF; --lx-ink: #2A1A20; --lx-muted: #6F5F65; --lx-line: #E8DFD3;
+  --lx-wine: #541F32; --lx-wine-2: #3E1524; --lx-gold: #B08D57; --lx-ok: #3F6B4F; --lx-warn: #94581A; --lx-bad: #8E2D3A;
+  background: var(--lx-bg); color: var(--lx-ink); min-height: 100vh; min-height: 100dvh;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+.luxe .lx-display { font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: .01em; }
+.luxe .lx-italic { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 500; }
+.luxe button, .luxe input, .luxe select, .luxe textarea { font: inherit; color: inherit; }
+.luxe input, .luxe select, .luxe textarea {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--lx-line); border-radius: 10px; background: #fff;
+}
+.luxe input:focus, .luxe select:focus, .luxe textarea:focus, .luxe button:focus-visible, .luxe a:focus-visible {
+  outline: 2px solid var(--lx-gold); outline-offset: 2px;
+}
+.luxe input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--lx-wine); }
+.luxe .lx-btn {
+  min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--lx-wine); background: var(--lx-wine);
+  color: #fff; font-weight: 600; cursor: pointer; transition: background .15s;
+}
+.luxe .lx-btn:hover { background: var(--lx-wine-2); }
+.luxe .lx-btn:disabled { opacity: .55; cursor: not-allowed; }
+.luxe .lx-btn.ghost { background: transparent; color: var(--lx-wine); }
+.luxe .lx-btn.ghost:hover { background: rgba(84,31,50,.07); }
+.luxe .lx-btn.danger { background: transparent; color: var(--lx-bad); border-color: var(--lx-bad); }
+.luxe .lx-card { background: var(--lx-surface); border: 1px solid var(--lx-line); border-radius: 16px; padding: 18px; }
+.luxe .lx-label { display: block; font-size: 13px; color: var(--lx-muted); margin-bottom: 4px; }
+.luxe .lx-rule { height: 1px; background: linear-gradient(90deg, transparent, var(--lx-gold), transparent); border: 0; margin: 14px 0; }
+@media (prefers-reduced-motion: reduce) { .luxe * { transition: none !important; animation: none !important; } }

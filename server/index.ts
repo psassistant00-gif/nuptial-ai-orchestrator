@@ -6,6 +6,12 @@ import { body, validationResult } from "express-validator";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
+// Express 4 does not catch rejected promises from async route handlers; on Node 15+ that would
+// terminate the whole process (one bad query = outage for every couple and guest). Log and keep serving.
+process.on("unhandledRejection", (reason) => {
+  console.error("[unhandledRejection]", reason instanceof Error ? reason.stack || reason.message : reason);
+});
+
 const app = express();
 const isDevelopment = process.env.NODE_ENV === "development";
 
@@ -20,7 +26,8 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", "https://*.supabase.co", "https://api.telegram.org", "ws:", "wss:"],
+      // CSP_CONNECT_SRC_EXTRA: space-separated origins, e.g. a Supabase custom domain.
+      connectSrc: ["'self'", "https://*.supabase.co", "https://api.telegram.org", "ws:", "wss:", ...(process.env.CSP_CONNECT_SRC_EXTRA || "").split(/\s+/).filter(Boolean)],
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
@@ -53,6 +60,8 @@ const limiter = rateLimit({
            req.url.startsWith('/assets/') ||
            req.url.startsWith('/@vite/') ||
            req.url.startsWith('/node_modules/') ||
+           // Dev only: Vite serves hundreds of /src/* modules per page load.
+           (isDevelopment && (req.url.startsWith('/src/') || req.url.startsWith('/@') || req.url.startsWith('/shared/'))) ||
            // Guest Experience: a whole wedding shares one venue/hotel Wi-Fi IP, so a per-IP
            // cap would lock guests out. These routes use per-token limits instead.
            (process.env.ENABLE_GUEST_EXPERIENCE === 'true' &&

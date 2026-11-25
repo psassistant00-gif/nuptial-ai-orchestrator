@@ -1,50 +1,54 @@
 # Nuptial AI: Execution Backlog
 
-Canonical code: GitHub `consolidation-sprint-1` + branch `claude/guest-experience-module` (see `docs/` handover set). Updated 2026-11-25.
+Canonical code: GitHub `consolidation-sprint-1` + branch `claude/guest-experience-module`. Updated 2026-11-25. Evidence for every "Done" line is in `docs/EXECUTION_LOG.md`.
 Definition of done (MVP): a real planner and couple can securely log in, create a wedding, manage its essential workflows, save their data and return to continue.
-Status values are verified facts only: **Done** = code + passing tests; **Built, untested live** = code exists, not run against real Supabase/WhatsApp/Anthropic; **Open**.
+Status values: **Done** = code + passing test/E2E run. **Built, untested live** = exists, not run against real Supabase / WhatsApp / Anthropic. **Open**. **Blocked** = needs the founder.
 
-## Done (tests: 112 passing, tsc clean)
-- Planner login, wedding/guest/event/task/vendor/budget/payment CRUD, activity log (pre-existing)
-- Guest Experience backend: personal links, RSVP, travel, announcements, posts, photos, games, concierge, requests, RSVP AI (proposal-only)
-- **Couple portal backend (new, flag `ENABLE_COUPLE_PORTAL`)**: couple login limited to planner-created, email-verified, wedding-linked profiles; DB-derived wedding scope; hard fence to `/api/couple/*`; overview (itinerary, RSVP, payments, planning, vendors); guest list add/edit/remove with audit log; no internal data leakage (tested)
+## Done (112 unit/API tests, tsc clean, browser E2E 27/27 on real Postgres)
+- Planner login, wedding/guest/event/task/vendor/budget/payment CRUD, activity log (pre-existing; create wedding, events and payment schedule re-verified in E2E)
+- Couple portal: backend + UI (`/couple`): invite link, single-use sign-in, overview, itinerary, guests add/edit/remove, payments, DB-derived scope, hard fence, no internal-data leakage
+- Planner page `/workspace/guest-experience`: create couple sign-in link, personal guest links (single + bulk), live reply table, revoke, announcements
+- Guest app `/g/:token` (mobile-first): home, journey, RSVP + travel, updates, concierge + hand-off
+- Migrations 0007 (missing tables), 0008 (missing guest columns), 0009 (RLS deny-all), verified on Postgres 16; DB shape equals code schema
+- Env registration, `.gitignore`, `npm run e2e:stack` / `e2e:journey`
 
-## P0: required for the definition of done
+## P0 before the first real wedding
 | # | Item | Status |
 |---|---|---|
-| 1 | Planner "Invite couple" action: create client profile + generate Supabase sign-in link to send over WhatsApp (no SMTP dependency) | **Done (backend, tested; UI button open)** |
-| 2 | Couple login screen + couple dashboard UI (`/couple`): overview, itinerary, guests, payments | Open |
-| 3 | Planner Guest Experience page (`/workspace/guest-experience`): links, travel board, announcements, moderation, RSVP AI inbox | Open |
-| 4 | Guest PWA (`/g/:token`): Home, Journey, Moments, Play, Profile | Open |
-| 5 | Planner "create wedding" flow end-to-end in UI with persistence check against real Postgres | Open (code exists; not verified in browser) |
-| 6 | Staging deploy: Railway + Supabase, apply migration 0006, set env vars | Blocked: needs founder access/approval |
-| 7 | Supabase Storage bucket for photos, live upload test | Blocked: needs bucket + keys |
-| 8 | Phone-width Playwright run: planner creates wedding → invites couple → couple logs in, adds guests → guest opens link, RSVPs | Open |
+| 1 | Run journey on a **real non-production Supabase** project and fix contract differences (hashed_token/verifyOtp, OTP expiry, sign-up off) | **Blocked**: needs Supabase access + approval |
+| 2 | Staging deploy (Railway + Supabase), apply 0001-0009, set env, run `docs/PILOT_DEPLOYMENT.md` section A | **Blocked**: approval for spend/access |
+| 3 | Supabase Storage bucket + live photo upload test | **Blocked**: needs bucket + keys |
+| 4 | Production-mode (NODE_ENV=production) browser run of the journey (CSP/HSTS) | Open: blocked in this session by a tool hook; command in EXECUTION_LOG |
+| 5 | Dependency upgrades for 5 critical + 11 high advisories, gated by tests + E2E | Open |
+| 6 | Guest data retention rule + privacy notice (counsel) | Open: founder + counsel |
+| 7 | Guest app: photos/moments, games, leaderboard screens (API exists, UI not built); service worker / offline (icons now exist, `client/public/guest-icon-*.png`) | Open |
+| 8 | Planner RSVP AI inbox screen (API + analyzer exist) | Open |
+| 9 | Planner UI check for events and payment schedule (E2E used the staff API, not the screens) | Open |
+| 10 | Staff role from `app_metadata` only (not editable `user_metadata`) | Open: check first that no staff would be locked out |
+| 11 | Restrict/log `PATCH /api/weddings/:id {clientId}` (older "Add Client" path) | Open |
 
 ## P1
-- Second partner and family members as separate logins (needs `wedding_members` table; today one client login per wedding)
-- Budget view for couples: category-level estimated vs paid (**decision**: vendor costs may reveal margin; currently payments schedule only)
-- Room allocation endpoint + screen; Hospitality role
-- Itinerary editing by planner with couple approval; couple comments/approvals
-- Concierge with LLM via Hermes bridge (deterministic today)
-- WhatsApp sending (blocked on Meta template approval and your approval)
-- Game edit/delete; RLS deny-all on `pspl_*`/`pspl_ge_*`; data retention + privacy notice
-
-## Security findings to fix
-- Existing: role is read from `user_metadata.role` (user-editable) for allow-listed staff; switch to `app_metadata` only (can lock out users whose role is set in metadata: needs a check first)
-- `/api/agents/*` now behind `requireAuth` (verified); other routes with auth-only checks are fenced from couples in `requireAuth`
-- `.gitignore` lacks `storage/guest-photos/`; GE env vars missing from `.env.example` and `server/env.ts`
+- Second partner / family logins (`wedding_members` table; today one client login per wedding)
+- Couple budget view (decision on vendor-cost visibility); itinerary editing with couple approval; comments
+- Room allocation screen + Hospitality role; per-wedding data export; delete-after-event job
+- Concierge with an LLM via the Hermes bridge (deterministic today); WhatsApp sending (needs Meta template approval + your approval)
+- Wrap legacy async routes in an error handler (today a global logger prevents crashes but the request hangs until timeout)
+- Reduce the 2.1 MB main bundle (guest pages load it); multi-tenant separation if selling to other planners
 
 ## Housekeeping
-- Mac clone `~/nuptial-ai-orchestrator` is stale and has uncommitted RSVP audit files in `pspl-wedding-os/` (11 files): copy or commit them deliberately
+- Mac clone `~/nuptial-ai-orchestrator` is stale and has uncommitted RSVP audit files in `pspl-wedding-os/` (11 files): copy or commit deliberately
 - Nov-15 Codex-imported transcripts describe uncommitted deploy/login edits that exist nowhere in git: re-derive only if still needed
 - Old Desktop copies `AI-ORCESTRATOR` (v1) and `AI-ORCESTRATOR-2` (v2) are ancestors of the canonical branch: archive, do not develop
-- Unmerged: `conflict_170626_1550` (Emergent), `claude/brave-pascal-kaa0s5` (VOW RSVP rename): decide archive/delete
-- Python `pspl-wedding-os/` RSVP app superseded by TypeScript port: mark deprecated after approval
+- Unmerged: `conflict_170626_1550` (Emergent), `claude/brave-pascal-kaa0s5` (VOW RSVP rename): archive/delete decision
+- Python `pspl-wedding-os/` RSVP app superseded by the TypeScript port: mark deprecated after approval
 
-## Approvals needed from founder (consequential)
-1. Enable couple login (changes the "internal only" rule)
-2. Staging/production deployment and any hosting spend
+## Founder approvals needed (consequential)
+1. Enable couple login (changes the "internal only" rule in CLAUDE.md)
+2. Staging then production deployment, and any hosting spend
 3. Whether couples see vendor-cost budget items
 4. Guest self-RSVP applies immediately vs staged for planner approval
-5. Pricing and pilot terms (see commercial pack when drafted)
+5. Retention period + privacy notice
+6. Pilot option, which 3 weddings, pricing (`docs/COMMERCIAL_PILOT.md`)
+
+## For the next agent (Hermes, Codex, other)
+Start: `docs/EXECUTION_LOG.md` (what is proven), `docs/SECURITY_REVIEW.md` (open findings), `docs/PILOT_DEPLOYMENT.md` (next actions). Reproduce the proof: start a local Postgres 16, create database `nuptial_test`, apply `migrations/0001`…`0009` with `psql`, then `npm run e2e:stack` (fake Supabase + app) and in another shell `npm run e2e:journey`. Never run `db:push` on a migrated database. Do not deploy, run migrations on real databases, or send real messages without founder approval.

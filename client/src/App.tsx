@@ -1,4 +1,6 @@
+import { lazy, Suspense } from "react";
 import { Switch, Route } from "wouter";
+import { featureFlags } from "@/lib/featureFlags";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -25,6 +27,11 @@ import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 
 // Email/password authentication - no OAuth redirect handling needed
 
+// Couple portal and guest app are separate lazy bundles (fonts + styles load only for them).
+const CouplePortal = lazy(() => import("@/pages/couple"));
+const GuestApp = lazy(() => import("@/pages/guest"));
+const GuestExperiencePage = lazy(() => import("@/pages/guest-experience"));
+
 function Router() {
   return (
     <Switch>
@@ -32,6 +39,23 @@ function Router() {
       <Route path="/terms" component={TermsOfService} />
       <Route path="/strategy-session" component={StrategySessionPage} />
       <Route path="/login" component={Login} />
+      {featureFlags.couplePortal && (
+        <Route path="/couple">
+          <Suspense fallback={null}><CouplePortal /></Suspense>
+        </Route>
+      )}
+      {featureFlags.guestExperience && (
+        <Route path="/g/:token">
+          <Suspense fallback={null}><GuestApp /></Suspense>
+        </Route>
+      )}
+      {featureFlags.guestExperience && (
+        <Route path="/workspace/guest-experience">
+          <ProtectedRoute>
+            <Suspense fallback={null}><GuestExperiencePage /></Suspense>
+          </ProtectedRoute>
+        </Route>
+      )}
       <Route path="/admin">
         <ProtectedRoute requiredRole="admin">
           <AdminPanel />
