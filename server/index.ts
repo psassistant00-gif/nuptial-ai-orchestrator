@@ -71,8 +71,11 @@ const limiter = rateLimit({
 app.use(limiter);
 
 // Body parsing with size limits
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: false, limit: '10mb' }));
+// Body limits: 1 MB everywhere (bounds memory use during validation), 10 MB only for guest photo upload.
+// body-parser skips a request already parsed, so the larger parser must be registered first.
+app.use('/api/g/:token/photos', express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
 // Log redaction for sensitive data
 function sanitizeLogData(data: any): any {
