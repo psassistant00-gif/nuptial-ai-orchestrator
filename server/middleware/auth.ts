@@ -2,6 +2,17 @@ import type { Request, Response, NextFunction } from 'express'
 import bcrypt from 'bcryptjs'
 import { isSupabaseServerConfigured, supabaseAdmin } from '../lib/supabaseServer'
 import { storage } from '../storage'
+import { authenticateClient, isCoupleApiPath } from '../couple/clientAuth'
+
+// Couple sessions are fenced to /api/couple/*: several existing routes only check
+// "logged in", so a client must never be allowed past this gate anywhere else.
+function admitClient(req: Request, res: Response, next: NextFunction, client: NonNullable<Request['user']>) {
+  if (!isCoupleApiPath(req.originalUrl)) {
+    return res.status(403).json({ error: 'Couple accounts can only use the couple portal' })
+  }
+  req.user = client
+  return next()
+}
 
 const rolePermissionMap: Record<string, string[]> = {
   admin: ['*'],
@@ -135,7 +146,10 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const allowedEmails = allowedEmailEnv.split(',').map(email => email.trim().toLowerCase()).filter(Boolean)
     
     if (!user.email || !allowedEmails.includes(user.email.toLowerCase())) {
-      return res.status(403).json({ 
+      // Not staff: allow only an existing, planner-created couple profile (feature-flagged).
+      const client = await authenticateClient(user)
+      if (client) return admitClient(req, res, next, client)
+      return res.status(403).json({
         error: 'Email not authorized', 
         email: user.email,
         message: 'Your email is not in the allow-list. Please contact an administrator.'
@@ -150,6 +164,10 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const role = isAdmin ? 'admin' : normalizeRole(profile.role || metadataRole)
 
     if (!internalRoles.has(role)) {
+      if (role === 'client') {
+        const client = await authenticateClient(user)
+        if (client) return admitClient(req, res, next, client)
+      }
       return res.status(403).json({
         error: 'External login disabled for MVP v1',
         currentRole: role,

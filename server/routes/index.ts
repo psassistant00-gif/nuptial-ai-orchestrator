@@ -12,6 +12,8 @@ import { requireAuth } from "../middleware/auth";
 import { requireServiceAuth } from "../middleware/serviceAuth";
 import { bridgeRouter } from "./bridge";
 import { mountGuestExperience } from "../guestExperience";
+import { couplePortalEnabled } from "../couple/clientAuth";
+import { createCoupleRouter, requireClient } from "../couple/routes";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/health", (_req, res) => {
@@ -36,6 +38,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Guest Experience module: mounts only when ENABLE_GUEST_EXPERIENCE=true (docs/GUEST_EXPERIENCE_SPEC.md).
   await mountGuestExperience(app);
+
+  // Couple portal: login for couples whose planner created their client profile.
+  // Fenced in requireAuth so a client session cannot reach any other API.
+  if (couplePortalEnabled()) {
+    app.use("/api/couple", requireAuth, requireClient, createCoupleRouter());
+  }
 
   return createServer(app);
 }
