@@ -197,6 +197,9 @@ export function createPlannerRouter(svc: GeService): Router {
   r.get("/weddings/:weddingId/overview", read, access, wrap(async (req, res) => res.json(await svc.overview(w(req)))));
   r.get("/weddings/:weddingId/guests", read, access, wrap(async (req, res) => res.json(await svc.guestRows(w(req)))));
 
+  r.get("/weddings/:weddingId/guests/:guestId/history", read, access, wrap(async (req, res) =>
+    res.json(await svc.guestHistory(w(req), id(req, "guestId")))));
+
   // Links: the raw token is returned ONCE, here, and never stored.
   r.post("/weddings/:weddingId/guests/:guestId/link", write, access, wrap(async (req, res) =>
     res.status(201).json(await svc.issueLink(w(req), id(req, "guestId"), actor(req), baseUrl(req)))));

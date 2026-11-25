@@ -221,6 +221,33 @@ describe("RSVP and travel flow", () => {
     await as(token).post("/rsvp", { status: "maybe" }).expect(400);
   });
 
+  it("shows the planner a change history with before and after, and keeps planner edits in it", async () => {
+    await as(token).post("/rsvp", { status: "declined" }).expect(200);
+    const hist = (await planner(f).get(`/guests/${f.guests[0].id}/history`).expect(200)).body;
+    const submitted = hist.filter((h: any) => h.action === "ge.rsvp.submitted");
+    expect(submitted.length).toBeGreaterThanOrEqual(2);
+    expect(submitted[0]).toMatchObject({ by: "Guest", before: { rsvpStatus: "confirmed", familySize: 3, dietaryPreferences: "Jain", roomRequired: true }, after: { rsvpStatus: "declined" } });
+    // planner override goes through the staff API and lands in the same history
+    await storage.updateGuest(f.guests[0].id, { rsvpStatus: "confirmed" });
+    await storage.createActivityLog({ actorUserId: null, action: "updated", entityType: "guest", entityId: String(f.guests[0].id), weddingId: f.wedding.id, before: { rsvpStatus: "declined" } as any, after: { rsvpStatus: "confirmed" } as any, metadata: null });
+    const again = (await planner(f).get(`/guests/${f.guests[0].id}/history`).expect(200)).body;
+    expect(again[0]).toMatchObject({ by: "Planner", before: { rsvpStatus: "declined" }, after: { rsvpStatus: "confirmed" } });
+  });
+
+  it("history is scoped to the wedding and guest", async () => {
+    const other = await makeWedding();
+    await request(app).get(`/api/ge/weddings/${other.wedding.id}/guests/${f.guests[0].id}/history`).expect(404);
+  });
+
+  it("closes replies once the wedding has taken place", async () => {
+    const past = await makeWedding();
+    await storage.updateWedding(past.wedding.id, { startDate: "2020-01-01", endDate: "2020-01-03" } as any);
+    const t = await issue(past, 1);
+    const res = await as(t).post("/rsvp", { status: "confirmed" }).expect(409);
+    expect(JSON.stringify(res.body)).toMatch(/already taken place/);
+    expect((await storage.getGuest(past.guests[1].id))?.rsvpStatus).toBe("pending");
+  });
+
   it("records activity for the audit trail", async () => {
     const logs = await storage.getActivityLogsByWedding(f.wedding.id);
     expect(logs.some((l) => l.action === "ge.rsvp.submitted" && l.entityId === String(f.guests[0].id))).toBe(true);

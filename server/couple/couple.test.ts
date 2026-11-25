@@ -130,6 +130,22 @@ describe("couple dashboard", () => {
     expect(o.vendors).toEqual([{ id: expect.any(Number), name: "Decor Alpha", category: "decoration", status: "contracted" }]);
   });
 
+  it("never exposes vendor costs, margins, commissions or internal budget lines (approved visibility rule)", async () => {
+    // Internal money data that exists for this wedding: vendor budget lines, vendor payments, margin.
+    await storage.createBudgetItem({ weddingId: A.weddingId, category: "decoration", description: "SECRET-BUDGET-LINE", estimatedCost: 8888881, actualCost: 8888882 } as any);
+    await storage.upsertBudget(A.weddingId, { vendorBudget: 7777771, profitMargin: 6666661, totalVendorPaid: 5555551, totalVendorDue: 4444441, planningFee: 3333331, notes: "SECRET-BUDGET-NOTE" } as any);
+    const bodies = JSON.stringify([
+      (await get(`/api/couple/weddings/${A.weddingId}/overview`, "alpha")).body,
+      (await get(`/api/couple/weddings/${A.weddingId}/payments`, "alpha")).body,
+      (await get(`/api/couple/weddings/${A.weddingId}/guests`, "alpha")).body,
+      (await get("/api/couple/weddings", "alpha")).body,
+    ]);
+    expect(bodies).not.toMatch(/SECRET-BUDGET|888888|777777|666666|555555|444444|333333|margin|commission|vendorBudget|estimatedCost|actualCost/i);
+    // And the couple still has no route to the budget itself.
+    await get(`/api/couple/weddings/${A.weddingId}/budget`, "alpha").expect(404);
+    // (staff budget routes are fenced from couples by requireAuth; see the fence test and the browser journey)
+  });
+
   it("never leaks internal planner data", async () => {
     const bodies = JSON.stringify([
       (await get(`/api/couple/weddings/${A.weddingId}/overview`, "alpha")).body,

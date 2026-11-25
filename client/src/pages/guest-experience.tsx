@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Sidebar from "@/components/layout/sidebar";
 import { apiRequest } from "@/lib/queryClient";
@@ -27,6 +27,22 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
     <Button type="button" size="sm" variant="outline" onClick={async () => {
       try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); } catch { /* clipboard blocked: the text is selectable below */ }
     }}>{done ? "Copied" : label}</Button>
+  );
+}
+
+type HistoryRow = { id: number; at: string; action: string; by: string; before: { rsvpStatus: string | null; familySize: number | null }; after: { rsvpStatus: string | null; familySize: number | null } };
+
+function History({ weddingId, guestId }: { weddingId: number; guestId: number }) {
+  const { data, isLoading } = useQuery<HistoryRow[]>({ queryKey: ["ge", weddingId, "history", guestId], queryFn: () => apiRequest(`/api/ge/weddings/${weddingId}/guests/${guestId}/history`) });
+  if (isLoading) return <p className="text-sm text-gray-500">Loading history…</p>;
+  if (!data?.length) return <p className="text-sm text-gray-500" data-testid="history-empty">No changes recorded yet.</p>;
+  const fmt = (r: HistoryRow["after"]) => `${r.rsvpStatus ?? "—"}${r.familySize ? ` · ${r.familySize}` : ""}`;
+  return (
+    <ul className="space-y-1 text-sm" data-testid="history-list">
+      {data.map((h) => (
+        <li key={h.id}><span className="font-medium">{h.by}</span> · {new Date(h.at).toLocaleString("en-IN")} · {fmt(h.before)} → <strong>{fmt(h.after)}</strong></li>
+      ))}
+    </ul>
   );
 }
 
@@ -61,6 +77,13 @@ export default function GuestExperiencePage() {
   const revoke = useMutation({
     mutationFn: (guestId: number) => apiRequest(`/api/ge/weddings/${id}/guests/${guestId}/link`, { method: "DELETE" }),
     onSuccess: (_r, guestId) => { setIssued((p) => p.filter((x) => x.guestId !== guestId)); qc.invalidateQueries({ queryKey: ["ge", id, "guests"] }); },
+  });
+
+  const [openHistory, setOpenHistory] = useState<number | null>(null);
+  const override = useMutation({
+    mutationFn: ({ guestId, rsvpStatus }: { guestId: number; rsvpStatus: string }) => apiRequest(`/api/guests/${guestId}`, { method: "PATCH", body: { rsvpStatus } }),
+    onSuccess: (_r, v) => { qc.invalidateQueries({ queryKey: ["ge", id, "guests"] }); qc.invalidateQueries({ queryKey: ["ge", id, "history", v.guestId] }); },
+    onError: () => setError("Could not change that reply."),
   });
 
   // Couple invite
@@ -152,20 +175,29 @@ export default function GuestExperiencePage() {
                   {guests.isLoading ? <p>Loading…</p> : rows.length === 0 ? <p className="text-gray-500">No guests yet. Add guests in the Workspace, or ask the couple to add theirs.</p> : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-sm">
-                        <thead className="border-b text-gray-500"><tr><th className="py-2 pr-3">Guest</th><th className="pr-3">Reply</th><th className="pr-3">People</th><th className="pr-3">Stage</th><th className="pr-3">Link</th><th /></tr></thead>
+                        <thead className="border-b text-gray-500"><tr><th className="py-2 pr-3">Guest</th><th className="pr-3">Reply (planner can override)</th><th className="pr-3">People</th><th className="pr-3">Stage</th><th className="pr-3">Link</th><th /></tr></thead>
                         <tbody>
                           {rows.map((g) => (
-                            <tr key={g.id} className="border-b last:border-0" data-testid="ge-guest-row">
+                            <Fragment key={g.id}>
+                            <tr className="border-b last:border-0" data-testid="ge-guest-row">
                               <td className="py-2 pr-3 font-medium">{g.name}{g.openRequests > 0 && <Badge className="ml-2" variant="secondary">{g.openRequests} request</Badge>}</td>
-                              <td className="pr-3"><Badge variant={rsvpVariant(g.rsvpStatus) as any} data-testid="ge-rsvp">{g.rsvpStatus}</Badge></td>
+                              <td className="pr-3">
+                                <Badge variant={rsvpVariant(g.rsvpStatus) as any} data-testid="ge-rsvp">{g.rsvpStatus}</Badge>
+                                <select aria-label={`Override reply for ${g.name}`} className="ml-2 rounded border bg-white px-1 py-0.5 text-xs" value={g.rsvpStatus} disabled={override.isPending} onChange={(e) => override.mutate({ guestId: g.id, rsvpStatus: e.target.value })}>
+                                  <option value="pending">pending</option><option value="confirmed">confirmed</option><option value="declined">declined</option>
+                                </select>
+                              </td>
                               <td className="pr-3">{g.familySize || 1}</td>
                               <td className="pr-3 text-gray-600">{g.stageLabel}</td>
                               <td className="pr-3 text-gray-600">{g.link.active ? (g.link.lastSeenAt ? "Opened" : "Sent, not opened") : "None"}</td>
                               <td className="space-x-2 py-2 text-right">
+                                <Button size="sm" variant="ghost" data-testid="show-history" onClick={() => setOpenHistory(openHistory === g.id ? null : g.id)}>History</Button>
                                 <Button size="sm" variant="outline" disabled={link.isPending} onClick={() => link.mutate(g.id)} data-testid="make-link">{g.link.active ? "New link" : "Create link"}</Button>
                                 {g.link.active && <Button size="sm" variant="ghost" onClick={() => revoke.mutate(g.id)}>Revoke</Button>}
                               </td>
                             </tr>
+                            {openHistory === g.id && id && <tr><td colSpan={6} className="bg-gray-50 px-3 py-2"><History weddingId={id} guestId={g.id} /></td></tr>}
+                            </Fragment>
                           ))}
                         </tbody>
                       </table>

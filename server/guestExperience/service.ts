@@ -187,6 +187,10 @@ export function createService(repo: GeRepo, core: IStorage, photoStorage: () => 
 
     async submitRsvp(ctx: GuestCtx, input: z.infer<typeof S.rsvpInput>) {
       const { guest, wedding } = ctx;
+      // Replies close once the wedding is over; the planner can still correct records from the staff side.
+      if (new Date(`${wedding.endDate}T23:59:59Z`).getTime() < Date.now()) {
+        throw new GeError(409, "This wedding has already taken place, so replies are closed. Please contact the wedding team.");
+      }
       const events = await core.getEventsByWedding(wedding.id);
       const valid = new Set(events.map((e) => e.id));
       if ((input.eventIds ?? []).some((id) => !valid.has(id))) throw new GeError(400, "One of those events is not part of this wedding");
@@ -213,9 +217,9 @@ export function createService(repo: GeRepo, core: IStorage, photoStorage: () => 
       }
       await logActivity({
         action: "ge.rsvp.submitted", entityType: "guest", entityId: guest.id, weddingId: wedding.id,
-        before: { rsvpStatus: guest.rsvpStatus, familySize: guest.familySize },
-        after: { rsvpStatus: updated.rsvpStatus, familySize: updated.familySize },
-        metadata: { via: "guest_link" },
+        before: { rsvpStatus: guest.rsvpStatus, familySize: guest.familySize, dietaryPreferences: guest.dietaryPreferences ?? null, roomRequired: !!guest.roomRequired },
+        after: { rsvpStatus: updated.rsvpStatus, familySize: updated.familySize, dietaryPreferences: updated.dietaryPreferences ?? null, roomRequired: !!updated.roomRequired },
+        metadata: { via: "guest_link", eventIds: Array.from(chosen) },
       });
       return this.bootstrap({ ...ctx, guest: updated });
     },
@@ -438,6 +442,25 @@ export function createService(repo: GeRepo, core: IStorage, photoStorage: () => 
           link: link ? { active: true, lastSeenAt: link.lastSeenAt, expiresAt: link.expiresAt } : { active: false },
         };
       });
+    },
+
+    /** Change history for one guest: who changed their reply/details, when, and what it was before. */
+    async guestHistory(weddingId: number, guestId: number) {
+      await requireGuest(weddingId, guestId);
+      const pick = (v: unknown) => {
+        const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+        return { rsvpStatus: o.rsvpStatus ?? null, familySize: o.familySize ?? null, dietaryPreferences: o.dietaryPreferences ?? null, roomRequired: o.roomRequired ?? null };
+      };
+      const logs = await core.getActivityLogsByWedding(weddingId);
+      return logs
+        .filter((l) => l.entityType === "guest" && String(l.entityId) === String(guestId))
+        .map((l) => ({
+          id: l.id, at: l.createdAt, action: l.action,
+          by: l.action.startsWith("ge.") ? "Guest" : l.action.startsWith("couple.") ? "Couple" : "Planner",
+          before: pick(l.before), after: pick(l.after),
+        }))
+        .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+        .slice(0, 50);
     },
 
     async issueLink(weddingId: number, guestId: number, createdBy: string | undefined, baseUrl: string) {
