@@ -4,7 +4,7 @@ Canonical code: GitHub `consolidation-sprint-1` + branch `claude/guest-experienc
 Definition of done (MVP): a real planner and couple can securely log in, create a wedding, manage its essential workflows, save their data and return to continue.
 Status values are verified facts only: **Done** = code + passing tests; **Built, untested live** = code exists, not run against real Supabase/WhatsApp/Anthropic; **Open**.
 
-## Done (tests: 105 passing, tsc clean)
+## Done (tests: 112 passing, tsc clean)
 - Planner login, wedding/guest/event/task/vendor/budget/payment CRUD, activity log (pre-existing)
 - Guest Experience backend: personal links, RSVP, travel, announcements, posts, photos, games, concierge, requests, RSVP AI (proposal-only)
 - **Couple portal backend (new, flag `ENABLE_COUPLE_PORTAL`)**: couple login limited to planner-created, email-verified, wedding-linked profiles; DB-derived wedding scope; hard fence to `/api/couple/*`; overview (itinerary, RSVP, payments, planning, vendors); guest list add/edit/remove with audit log; no internal data leakage (tested)
@@ -12,7 +12,7 @@ Status values are verified facts only: **Done** = code + passing tests; **Built,
 ## P0: required for the definition of done
 | # | Item | Status |
 |---|---|---|
-| 1 | Planner "Invite couple" action: create client profile + generate Supabase sign-in link to send over WhatsApp (no SMTP dependency) | Open |
+| 1 | Planner "Invite couple" action: create client profile + generate Supabase sign-in link to send over WhatsApp (no SMTP dependency) | **Done (backend, tested; UI button open)** |
 | 2 | Couple login screen + couple dashboard UI (`/couple`): overview, itinerary, guests, payments | Open |
 | 3 | Planner Guest Experience page (`/workspace/guest-experience`): links, travel board, announcements, moderation, RSVP AI inbox | Open |
 | 4 | Guest PWA (`/g/:token`): Home, Journey, Moments, Play, Profile | Open |

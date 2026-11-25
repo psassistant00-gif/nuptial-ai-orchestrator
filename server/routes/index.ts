@@ -14,6 +14,8 @@ import { bridgeRouter } from "./bridge";
 import { mountGuestExperience } from "../guestExperience";
 import { couplePortalEnabled } from "../couple/clientAuth";
 import { createCoupleRouter, requireClient } from "../couple/routes";
+import { createInviteRouter } from "../couple/invite";
+import { supabaseAdmin } from "../lib/supabaseServer";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/health", (_req, res) => {
@@ -43,6 +45,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Fenced in requireAuth so a client session cannot reach any other API.
   if (couplePortalEnabled()) {
     app.use("/api/couple", requireAuth, requireClient, createCoupleRouter());
+    app.use(
+      "/api/couple-invites",
+      requireAuth,
+      createInviteRouter(async (email, redirectTo) => {
+        const { data, error } = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email, options: { redirectTo } });
+        const link = data?.properties?.action_link;
+        return error || !link ? { error: error?.message || "No link returned" } : { link };
+      }),
+    );
   }
 
   return createServer(app);
